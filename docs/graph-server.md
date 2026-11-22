@@ -1,0 +1,60 @@
+# Graph server
+
+[← Back to README](../README.md) · [All docs](README.md)
+
+A small HTTP server returns the [contribution graph](cards/graph.md) for a URL, and serves a page that builds the URL for you. It is optional and not part of the Action image.
+
+```bash
+REPOBEATS_TOKEN=ghp_xxx cargo run --release --features server --bin repobeats-server
+# open http://localhost:5100
+curl 'http://localhost:5100/graph?username=spatelpatidar&days=31&area=true&theme=dark'
+```
+
+Then embed it:
+
+```md
+![Contribution graph](https://your-host/graph?username=spatelpatidar&days=31&area=true)
+```
+
+## Routes
+
+| Route | Returns |
+| --- | --- |
+| `GET /` | The page: a form for every parameter, a live preview, and Markdown/HTML/URL to copy. |
+| `GET /graph` | The SVG. Needs `username` (`user` also works), plus any [graph parameters](cards/graph.md#parameters), `theme`, `size` and `animate`. |
+| `GET /logo.svg` | The logo. |
+| `GET /themes` | JSON with the graph colors of every theme (used by the params page). |
+| `GET /healthz` | `ok`. |
+
+## Errors
+
+Errors are also SVG cards, with a status code:
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Bad parameter |
+| `404` | Unknown user |
+| `429` | GitHub rate limit |
+| `503` | No token set on the server |
+| `502` | Other GitHub failures |
+
+## Caching
+
+Successful responses are cached for 30 minutes (`Cache-Control: public, max-age=1800`). One GitHub request fetches a whole year for a user, so every `days` or `from`/`to` choice for that user is answered from the same cached data.
+
+## Settings
+
+All settings are environment variables:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `PORT` | `5100` | |
+| `REPOBEATS_TOKEN` or `GITHUB_TOKEN` | | Required. |
+| `GITHUB_API_URL` | | For GitHub Enterprise Server. |
+| `REPOBEATS_CACHE_SECONDS` | `1800` | |
+
+GitHub's GraphQL API refuses anonymous requests, so the server needs a token. A token with no extra permissions reads public profiles.
+
+> The server will draw the public contributions of any username that visitors enter, using your token's rate limit (5,000 points an hour).
+
+A `Dockerfile.server` is included.

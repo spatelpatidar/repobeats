@@ -1,0 +1,95 @@
+# Themes and colors
+
+[← Back to README](../README.md) · [All docs](README.md)
+
+Every card takes either a built-in `theme` or a custom `colors` list.
+
+## Theme gallery
+
+Set `theme:` to one of the names below. All examples are the [activity card](cards/activity.md).
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img alt="light theme" width="100%" src="assets/activity-light.svg"><br>
+      <sub><code>light</code> (default)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img alt="dark theme" width="100%" src="assets/activity-dark.svg"><br>
+      <sub><code>dark</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img alt="github-dimmed theme" width="100%" src="assets/activity-github-dimmed.svg"><br>
+      <sub><code>github-dimmed</code></sub>
+    </td>
+    <td width="50%" align="center">
+      <img alt="dracula theme" width="100%" src="assets/activity-dracula.svg"><br>
+      <sub><code>dracula</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img alt="nord theme" width="100%" src="assets/activity-nord.svg"><br>
+      <sub><code>nord</code></sub>
+    </td>
+    <td width="50%" align="center">
+      <img alt="tokyo-night theme" width="100%" src="assets/activity-tokyo-night.svg"><br>
+      <sub><code>tokyo-night</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img alt="solarized-light theme" width="100%" src="assets/activity-solarized-light.svg"><br>
+      <sub><code>solarized-light</code></sub>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+## Custom colors
+
+`colors` takes 4 or 5 hex codes. The position in the list decides what each color is used for, and the list replaces `theme`.
+
+| Index | Role | Used for |
+| --- | --- | --- |
+| `[0]` | background | Card background. `transparent` is allowed here only. Panel fill, borders and highlights are mixed from it. |
+| `[1]` | primary | Titles, header icon and day strip, the Issues series, top contributor names, bars and heat cells, first overview tiles. |
+| `[2]` | secondary | The Pull Requests series. |
+| `[3]` | text | Values and labels. Muted text (deltas, subtitles) is this color mixed into the background. |
+| `[4]` | tertiary, optional | The Pushes series. When omitted it is the primary color with its hue turned 120 degrees. |
+
+```yaml
+- uses: spatelpatidar/repobeats@v0.3.0
+  with:
+    repo: spatelpatidar/respondo-grpc
+    colors: "0b1020,ff4d8d,4dd2ff,eef1ff,ffd166"   # bg, primary, secondary, text, tertiary
+```
+
+### Accepted forms
+
+`#rrggbb` or `#rgb`, with or without the `#`, separated by commas or spaces, or a JSON array.
+
+> In a workflow file, leave out the `#` or quote the value, because YAML reads an unquoted `#` as the start of a comment.
+
+### Checking the mapping
+
+Every generated SVG starts with a comment that records the mapping, so you can check which position ended up where:
+
+```
+<!-- repobeats colors: [0] background=#0b1020, [1] primary=#ff4d8d, [2] secondary=#4dd2ff, [3] text=#eef1ff, [4] tertiary=#ffd166 -->
+```
+
+### What stays fixed
+
+- The green and red of trend arrows (a light or dark variant is picked from your background).
+- The GitHub language colors on the [languages card](cards/languages.md).
+
+### Errors
+
+An invalid list stops the run with a message naming the position, for example ``colors[1] (primary) is `#12345`: use #rgb or #rrggbb``.
+
+### Graph card
+
+The [graph card](cards/graph.md) does not use `colors`. It has its own per-part parameters (`bg_color`, `line`, `point`, ...).

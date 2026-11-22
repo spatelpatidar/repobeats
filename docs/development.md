@@ -1,0 +1,45 @@
+# Local use and development
+
+[← Back to README](../README.md) · [All docs](README.md)
+
+## Run it locally
+
+```bash
+cargo build --release
+GITHUB_TOKEN=ghp_xxx ./target/release/repobeats --repo owner/name --card languages --theme nord --filename card.svg
+
+# custom colors: background, primary, secondary, text, tertiary (optional)
+./target/release/repobeats --repo owner/name --colors "#0b1020,#ff4d8d,#4dd2ff,#eef1ff,#ffd166"
+```
+
+Every option is also available as a `REPOBEATS_<NAME>` environment variable (`REPOBEATS_REPO`, `REPOBEATS_CARD`, `REPOBEATS_PERIOD`, ...). `GITHUB_API_URL` is honored, so GitHub Enterprise Server works.
+
+## How it works
+
+- `src/collector.rs` reads commits and issues/pull requests for the last 730 days (two full 365-day windows, so any period can be compared with the one before it), plus languages, repository details and the latest release.
+- `src/model.rs` buckets activity per day, ranks contributors and parses repository details.
+- `src/card/colors.rs` parses the `colors` list and derives the extra shades.
+- `src/card/render.rs` draws the activity card and holds the themes and the animation CSS. `src/card/render/extra.rs` draws the languages, contributors and overview cards.
+- `src/card/graph_options.rs` parses the graph parameters and `src/card/render/graph.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
+- `src/main.rs` is the command line the Action calls. `src/server.rs` and `web/index.html` are the optional server and its page (`--features server`).
+
+## Development checks
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo clippy --all-targets --features server -- -D warnings
+cargo test
+```
+
+To preview the graph card from made-up data:
+
+```bash
+cargo run --example graph_preview -- "days=31&area=true" dark 4 > out.svg
+```
+
+## More
+
+- [CONTRIBUTING.md](../CONTRIBUTING.md): pull request steps
+- [BUILD_AND_TEST.md](../BUILD_AND_TEST.md): if you are new to Rust
+- [Releases](releases.md)
