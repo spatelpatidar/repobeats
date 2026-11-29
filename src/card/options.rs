@@ -1,7 +1,7 @@
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use thiserror::Error;
 
-use super::colors::ColorScheme;
+use super::{GRAPH_THEMES, GraphTheme, colors::ColorScheme};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -17,6 +17,14 @@ pub enum CardTheme {
 }
 
 impl CardTheme {
+    /// The id used in the `theme` parameter: `light`, `github-dimmed`, ...
+    pub fn id(self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_default()
+    }
+
     pub const ALL: [Self; 7] = [
         Self::Light,
         Self::Dark,
@@ -26,6 +34,44 @@ impl CardTheme {
         Self::TokyoNight,
         Self::SolarizedLight,
     ];
+}
+
+/// The themes of [`GRAPH_THEMES`] that a repository card has no copy of, in
+/// list order. A card that shares the graph's themes offers them besides its
+/// own.
+pub fn graph_only_themes() -> impl Iterator<Item = &'static GraphTheme> {
+    GRAPH_THEMES
+        .iter()
+        .filter(|theme| !CardTheme::ALL.iter().any(|own| own.id() == theme.id))
+}
+
+/// Reads the `theme` of a repository card: one of its own, or else a graph
+/// theme if the card [shares them](CardKind::shares_graph_themes). The pair is
+/// the card theme and, for a graph theme, that theme.
+pub fn parse_card_theme(kind: CardKind, value: &str) -> Option<(CardTheme, Option<GraphTheme>)> {
+    let value = value.trim();
+    if let Ok(own) =
+        serde_json::from_value::<CardTheme>(serde_json::Value::String(value.to_owned()))
+    {
+        return Some((own, None));
+    }
+    if !kind.shares_graph_themes() {
+        return None;
+    }
+    // The graph reads ids forgivingly (`Tokyo_Night`). A theme the card has
+    // itself still comes from the card, so no theme changes colors.
+    let theme = *graph_only_themes()
+        .find(|theme| Some(theme.id) == GraphTheme::parse(value).map(|g| g.id))?;
+    Some((CardTheme::default(), Some(theme)))
+}
+
+/// `light, dark, ...` for the error message of a bad `theme`.
+pub fn card_theme_ids(kind: CardKind) -> String {
+    let mut ids: Vec<String> = CardTheme::ALL.iter().map(|theme| theme.id()).collect();
+    if kind.shares_graph_themes() {
+        ids.extend(graph_only_themes().map(|theme| theme.id.to_owned()));
+    }
+    ids.join(", ")
 }
 
 /// Which card to draw.
@@ -43,6 +89,15 @@ pub enum CardKind {
     Overview,
     /// Line graph of daily contributions. See [`super::GraphOptions`].
     Graph,
+}
+
+impl CardKind {
+    /// True while the card has no theme list of its own to add to, so it also
+    /// offers the themes of [`GRAPH_THEMES`]. Set a kind to `false` here once
+    /// it has its own list, and it stops following the graph.
+    pub const fn shares_graph_themes(self) -> bool {
+        !matches!(self, Self::Graph)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq)]
@@ -131,8 +186,14 @@ pub struct PeriodDaysError(u16);
 pub struct CardOptions {
     #[serde(default)]
     pub kind: CardKind,
+    /// Theme of the repository cards. The graph card ignores it and reads
+    /// [`super::GraphOptions::theme`].
     #[serde(default)]
     pub theme: CardTheme,
+    /// A graph theme the card has no copy of (see [`graph_only_themes`]).
+    /// When set it is used instead of `theme`.
+    #[serde(skip)]
+    pub shared_theme: Option<GraphTheme>,
     #[serde(default)]
     pub size: CardSize,
     #[serde(default)]
@@ -156,6 +217,7 @@ impl Default for CardOptions {
         Self {
             kind: CardKind::default(),
             theme: CardTheme::default(),
+            shared_theme: None,
             size: CardSize::default(),
             period: PeriodDays::default(),
             colors: None,

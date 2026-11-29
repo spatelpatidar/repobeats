@@ -9,13 +9,11 @@ use svg::{
 };
 use thiserror::Error;
 
-use super::{CardOptions, CardTheme, ColorScheme, PeriodDays, Rgb};
+use super::{CardOptions, CardTheme, ColorScheme, GraphTheme, PeriodDays, Rgb};
 
 mod extra;
 mod graph;
-pub use graph::{
-    GraphError, graph_dates, render_error as render_graph_error, render_graph, theme_colors,
-};
+pub use graph::{GraphError, graph_dates, render_error as render_graph_error, render_graph};
 
 use crate::model::{ActivitySnapshot, ContributorActivity, DailyActivity};
 pub use extra::{render_contributors, render_languages, render_overview};
@@ -174,6 +172,34 @@ fn style(animate: bool) -> String {
     css
 }
 
+/// The colors of a repository card theme as `(name, color)` pairs, for the
+/// params page. The names match the graph's color parameters (`bg_color`,
+/// `border_color`, `title_color`, `color`, `line`, `point`, `area_color`), so
+/// every page draws its theme swatches the same way. The graph's themes are
+/// not here: see [`super::GraphTheme::colors`], and [`shared_theme_colors`]
+/// for how a repository card draws one.
+pub fn card_theme_colors(theme: CardTheme) -> [(&'static str, String); 7] {
+    palette_colors(&Palette::for_theme(theme))
+}
+
+/// Like [`card_theme_colors`], for a graph theme as the repository cards draw
+/// it (see [`super::CardKind::shares_graph_themes`]).
+pub fn shared_theme_colors(theme: &GraphTheme) -> [(&'static str, String); 7] {
+    palette_colors(&Palette::for_graph_theme(theme))
+}
+
+fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
+    [
+        ("bg_color", palette.background.to_string()),
+        ("border_color", palette.panel_stroke.to_string()),
+        ("title_color", palette.accent.to_string()),
+        ("color", palette.text.to_string()),
+        ("line", palette.issues.main.to_string()),
+        ("point", palette.accent.to_string()),
+        ("area_color", palette.issues.main.to_string()),
+    ]
+}
+
 /// An XML comment naming which list position became which color.
 fn color_comment(options: &CardOptions) -> svg::node::Comment {
     svg::node::Comment::new(match &options.colors {
@@ -259,9 +285,20 @@ struct Palette {
 impl Palette {
     /// Colors from `options.colors` when set, otherwise from the theme.
     fn resolve(options: &CardOptions) -> Self {
-        match &options.colors {
-            Some(colors) => Self::custom(colors),
-            None => Self::for_theme(options.theme),
+        match (&options.colors, &options.shared_theme) {
+            (Some(colors), _) => Self::custom(colors),
+            (None, Some(theme)) => Self::for_graph_theme(theme),
+            (None, None) => Self::for_theme(options.theme),
+        }
+    }
+
+    /// A graph theme drawn on a repository card: panels, muted text and the
+    /// series colors are derived from its background, text and accents, the
+    /// way a custom `colors` list is.
+    fn for_graph_theme(theme: &GraphTheme) -> Self {
+        match theme.scheme() {
+            Some(scheme) => Self::custom(&scheme),
+            None => Self::for_theme(CardTheme::default()),
         }
     }
 

@@ -7,8 +7,14 @@
 //! ```
 //!
 //! `GET /languages` and `GET /overview` return the repository cards of the
-//! same names (`?repo=owner/name`). `/languages.html` and `/overview.html` are
-//! the pages that build them; `/` is the graph page.
+//! same names (`?repo=owner/name`). Without a `repo` they show the page that
+//! builds the card instead, so the pages live at `/languages` and `/overview`
+//! with no `.html`. The old `/languages.html`, `/overview.html` and
+//! `/index.html` addresses redirect there. `/` is the graph page.
+//!
+//! `GET /themes?card=graph|languages|overview` lists the themes of one card.
+//! The graph's list is `GRAPH_THEMES`. A repository card lists its own themes,
+//! then any graph theme it lacks (`CardKind::shares_graph_themes`).
 //!
 //! Environment: `PORT` (default 5100), `REPOBEATS_TOKEN` or `GITHUB_TOKEN`
 //! (required: GitHub's GraphQL API refuses anonymous requests),
@@ -29,14 +35,15 @@ use axum::{
     Router,
     extract::{RawQuery, State},
     http::{HeaderValue, StatusCode, header},
-    response::{Html, IntoResponse, Response},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::get,
 };
 use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GraphOptions, graph_dates,
-        render_graph, render_graph_error, render_languages, render_overview, theme_colors,
+        CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GRAPH_THEMES, GraphOptions,
+        card_theme_colors, card_theme_ids, graph_dates, graph_only_themes, parse_card_theme,
+        render_graph, render_graph_error, render_languages, render_overview, shared_theme_colors,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -135,16 +142,11 @@ struct Request {
     graph: GraphOptions,
 }
 
-/// Theme, size, animation and custom colors, read the same way for every card.
+/// Size and animation, read the same way for every card. The theme is not
+/// read here: each card reads its own, so no card's themes depend on another's
+/// (the repository cards in `parse_repo_request`, the graph in `GraphOptions`).
 fn card_options<'a>(get: &impl Fn(&str) -> Option<&'a str>) -> Result<CardOptions, ParamError> {
     let mut card = CardOptions::default();
-    if let Some(theme) = get("theme") {
-        card.theme = parse_enum::<CardTheme>(
-            "theme",
-            theme,
-            "use light, dark, github-dimmed, dracula, nord, tokyo-night or solarized-light",
-        )?;
-    }
     if let Some(size) = get("size") {
         card.size = parse_enum::<CardSize>("size", size, "use small, medium or large")?;
     }
@@ -220,6 +222,12 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
 
     let mut card = card_options(&get)?;
     card.kind = kind;
+    if let Some(theme) = get("theme") {
+        let (own, shared) = parse_card_theme(kind, theme)
+            .ok_or_else(|| invalid("theme", theme, &format!("use {}", card_theme_ids(kind))))?;
+        card.theme = own;
+        card.shared_theme = shared;
+    }
     if let Some(colors) = get("colors") {
         card.colors = Some(colors.parse::<ColorScheme>().map_err(|_| {
             invalid(
@@ -298,12 +306,56 @@ async fn graph(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Respon
     }
 }
 
+/// True when the query names a repository. `/languages` and `/overview` draw
+/// the card then, and show the page that builds the card URL otherwise.
+fn names_a_repo(query: &str) -> bool {
+    form_urlencoded::parse(query.as_bytes())
+        .any(|(key, value)| key.eq_ignore_ascii_case("repo") && !value.trim().is_empty())
+}
+
 async fn languages(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
-    repository_card(&app, &query.unwrap_or_default(), CardKind::Languages).await
+    let query = query.unwrap_or_default();
+    if !names_a_repo(&query) {
+        return Html(LANGUAGES_PAGE).into_response();
+    }
+    repository_card(&app, &query, CardKind::Languages).await
 }
 
 async fn overview(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
-    repository_card(&app, &query.unwrap_or_default(), CardKind::Overview).await
+    let query = query.unwrap_or_default();
+    if !names_a_repo(&query) {
+        return Html(OVERVIEW_PAGE).into_response();
+    }
+    repository_card(&app, &query, CardKind::Overview).await
+}
+
+/// The old `/name.html` address of a page, kept so existing links still work.
+/// The query string goes along.
+fn moved(path: &str, query: Option<String>) -> Redirect {
+    match query.filter(|query| !query.is_empty()) {
+        Some(query) => Redirect::permanent(&format!("{path}?{query}")),
+        None => Redirect::permanent(path),
+    }
+}
+
+/// Like [`moved`], for the two repository card pages. `/overview.html?repo=x`
+/// used to open the page with `x` filled in. `/overview?repo=x` is the card
+/// now, so that link becomes `/overview?open=x`.
+fn moved_page(path: &str, query: Option<String>) -> Redirect {
+    let query = query.map(|query| {
+        let pairs = form_urlencoded::parse(query.as_bytes()).map(|(key, value)| {
+            let key = if key.eq_ignore_ascii_case("repo") {
+                "open".into()
+            } else {
+                key
+            };
+            (key, value)
+        });
+        form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(pairs)
+            .finish()
+    });
+    moved(path, query)
 }
 
 /// `/languages` and `/overview`: a repository card as SVG. A repository's data
@@ -362,47 +414,88 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
     svg(StatusCode::OK, "public, max-age=1800", body)
 }
 
-async fn languages_page() -> Html<&'static str> {
-    Html(LANGUAGES_PAGE)
-}
-
-async fn overview_page() -> Html<&'static str> {
-    Html(OVERVIEW_PAGE)
-}
-
 async fn page() -> Html<&'static str> {
     Html(PAGE)
 }
 
-/// The colors of every theme, so the page can show them as swatches.
-async fn themes() -> Response {
-    let list = CardTheme::ALL
-        .iter()
-        .map(|theme| {
-            let id = serde_json::to_value(theme)
-                .ok()
-                .and_then(|value| value.as_str().map(str::to_owned))
-                .unwrap_or_default();
-            let card = CardOptions {
-                theme: *theme,
-                ..CardOptions::default()
-            };
-            let mut entry = serde_json::Map::new();
-            entry.insert("id".into(), id.into());
-            for (name, color) in theme_colors(card) {
-                entry.insert(name.into(), color.into());
+/// The themes of one card as JSON, so its page can show them as swatches.
+/// `GET /themes?card=graph` (the default), `languages`, `overview`, `activity`
+/// or `contributors`. The graph's list is `GRAPH_THEMES`. The repository
+/// cards list their own `CardTheme`s, then the themes only the graph has,
+/// until the card gets its own copy (`CardKind::shares_graph_themes`).
+async fn themes(RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    let card = form_urlencoded::parse(query.as_bytes())
+        .find(|(key, _)| key.eq_ignore_ascii_case("card"))
+        .map(|(_, value)| value.trim().to_ascii_lowercase())
+        .filter(|value| !value.is_empty());
+    let kind = match card {
+        None => CardKind::Graph,
+        Some(card) => match parse_enum::<CardKind>(
+            "card",
+            &card,
+            "use graph, languages, overview, activity or contributors",
+        ) {
+            Ok(kind) => kind,
+            Err(error) => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    [(header::CONTENT_TYPE, "application/json")],
+                    serde_json::json!({ "error": error.to_string() }).to_string(),
+                )
+                    .into_response();
             }
-            serde_json::Value::Object(entry)
-        })
-        .collect::<Vec<_>>();
+        },
+    };
     (
         [
             (header::CONTENT_TYPE, "application/json"),
             (header::CACHE_CONTROL, "public, max-age=3600"),
         ],
-        serde_json::Value::Array(list).to_string(),
+        serde_json::Value::Array(themes_of(kind)).to_string(),
     )
         .into_response()
+}
+
+/// Each entry: `id`, the swatch colors, and a `name` where the card has one.
+fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
+    match kind {
+        CardKind::Graph => GRAPH_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Activity | CardKind::Languages | CardKind::Contributors | CardKind::Overview => {
+            let own = CardTheme::ALL.iter().map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id().into());
+                for (name, color) in card_theme_colors(*theme) {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            });
+            // Themes only the graph has, until the card gets its own copy.
+            let shared = graph_only_themes()
+                .filter(|_| kind.shares_graph_themes())
+                .map(|theme| {
+                    let mut entry = serde_json::Map::new();
+                    entry.insert("id".into(), theme.id.into());
+                    entry.insert("name".into(), theme.name.into());
+                    for (name, color) in shared_theme_colors(theme) {
+                        entry.insert(name.into(), color.into());
+                    }
+                    serde_json::Value::Object(entry)
+                });
+            own.chain(shared).collect()
+        }
+    }
 }
 
 /// The logo, shown in the page header and as its icon.
@@ -465,8 +558,18 @@ async fn main() -> Result<()> {
         .route("/graph", get(graph))
         .route("/languages", get(languages))
         .route("/overview", get(overview))
-        .route("/languages.html", get(languages_page))
-        .route("/overview.html", get(overview_page))
+        .route(
+            "/languages.html",
+            get(|RawQuery(query): RawQuery| async move { moved_page("/languages", query) }),
+        )
+        .route(
+            "/overview.html",
+            get(|RawQuery(query): RawQuery| async move { moved_page("/overview", query) }),
+        )
+        .route(
+            "/index.html",
+            get(|RawQuery(query): RawQuery| async move { moved("/", query) }),
+        )
         .route("/themes", get(themes))
         .route("/logo.svg", get(logo))
         .route("/main-logo.svg", get(main_logo))
@@ -524,6 +627,71 @@ mod tests {
         assert!(request.card.colors.is_some());
         assert!(parse("repo=a/b&colors=nothex").is_err());
         assert!(parse("repo=a/b&colors=fff,000").is_err());
+    }
+
+    #[test]
+    fn a_query_with_a_repo_is_a_card_and_without_one_is_the_page() {
+        assert!(!names_a_repo(""));
+        assert!(!names_a_repo("theme=dark"));
+        assert!(!names_a_repo("repo="));
+        assert!(!names_a_repo("open=octocat/hello"));
+        assert!(names_a_repo("repo=octocat/hello"));
+        assert!(names_a_repo("theme=dark&REPO=octocat%2Fhello"));
+    }
+
+    fn location(redirect: Redirect) -> (StatusCode, String) {
+        let response = redirect.into_response();
+        let target = response.headers()[header::LOCATION].to_str().unwrap();
+        (response.status(), target.to_owned())
+    }
+
+    #[test]
+    fn old_html_addresses_redirect_to_the_clean_ones() {
+        assert_eq!(
+            location(moved("/", None)),
+            (StatusCode::PERMANENT_REDIRECT, "/".to_owned())
+        );
+        assert_eq!(
+            location(moved("/", Some("username=octocat".into()))).1,
+            "/?username=octocat"
+        );
+        assert_eq!(location(moved_page("/overview", None)).1, "/overview");
+        assert_eq!(
+            location(moved_page(
+                "/overview",
+                Some("repo=a%2Fb&theme=nord".into())
+            ))
+            .1,
+            "/overview?open=a%2Fb&theme=nord"
+        );
+    }
+
+    fn ids(kind: CardKind) -> Vec<String> {
+        themes_of(kind)
+            .iter()
+            .map(|entry| entry["id"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn each_card_serves_its_own_theme_list() {
+        let graph = themes_of(CardKind::Graph);
+        assert_eq!(graph.len(), GRAPH_THEMES.len());
+        assert!(graph.iter().all(|entry| entry["name"].is_string()));
+        for key in [
+            "bg_color",
+            "border_color",
+            "title_color",
+            "color",
+            "line",
+            "point",
+            "area_color",
+        ] {
+            assert!(graph.iter().all(|entry| entry[key].is_string()), "{key}");
+        }
+        assert_eq!(ids(CardKind::Graph).len(), GRAPH_THEMES.len());
+        assert_eq!(ids(CardKind::Overview).len(), CardTheme::ALL.len());
+        assert_eq!(ids(CardKind::Languages), ids(CardKind::Overview));
     }
 
     #[test]

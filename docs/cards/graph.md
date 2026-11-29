@@ -56,10 +56,11 @@ To serve the graph over HTTP and embed a URL instead, see [Graph server](../grap
 
 - Booleans accept `true`/`false`, `on`/`off`, `yes`/`no`, `1`/`0`. Invalid values are an error, not silently ignored.
 - Parameters this card does not know are ignored, so `&v=2` works as a cache buster.
-- The graph also takes the usual `theme`, `size` and `animate` options (on the server they are query parameters too).
+- The graph also takes the usual `size` and `animate` options (on the server they are query parameters too).
+- `theme` is read from the graph's own theme list (`GRAPH_THEMES`). A theme added there also works on the repository cards until they get their own copy. A theme added only to the repository cards does not appear on the graph.
 - The `colors` list is **not** used by this card. Use the per-part parameters above.
 - Parameter names follow github-readme-activity-graph where they exist (`username`, `days`, `custom_title`, `hide_title`, `hide_axis_titles`, `hide_border`, `bg_color`, `color`, `line`, `point`, `area_color`, `area`, `radius`, `height`).
-- Themes are this project's: `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`. See [Themes and colors](../themes-and-colors.md).
+- Graph themes: `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`. To add one, add an entry to `GRAPH_THEMES` in `src/card/graph_theme.rs`. See [Themes and colors](../themes-and-colors.md).
 
 ## API cost
 

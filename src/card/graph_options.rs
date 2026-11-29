@@ -4,6 +4,7 @@
 //!
 //! | Parameter      | Meaning                                              | Default          |
 //! | -------------- | ---------------------------------------------------- | ---------------- |
+//! | `theme`        | One of the graph's own themes, see [`super::GRAPH_THEMES`] | `light`    |
 //! | `days`         | Days to plot, 1 to 365                               | `31`             |
 //! | `from`, `to`   | `YYYY-MM-DD` range, inclusive. Wins over `days`      |                  |
 //! | `area`         | Fill under the line                                  | `false`          |
@@ -21,7 +22,7 @@
 
 use chrono::NaiveDate;
 
-use super::colors::Rgb;
+use super::{colors::Rgb, graph_theme::GraphTheme};
 use crate::params::{ParamError, invalid, parse_bool};
 
 pub const DEFAULT_DAYS: u16 = 31;
@@ -92,6 +93,9 @@ pub struct GraphColors {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GraphOptions {
+    /// The graph's own theme. It is not [`super::CardTheme`], which the
+    /// repository cards use.
+    pub theme: GraphTheme,
     pub range: GraphRange,
     pub area: bool,
     pub grid: bool,
@@ -110,6 +114,7 @@ pub struct GraphOptions {
 impl Default for GraphOptions {
     fn default() -> Self {
         Self {
+            theme: GraphTheme::default(),
             range: GraphRange::Last(DEFAULT_DAYS),
             area: false,
             grid: true,
@@ -158,6 +163,11 @@ impl GraphOptions {
                 continue;
             }
             match key.as_ref().to_ascii_lowercase().as_str() {
+                "theme" => {
+                    options.theme = GraphTheme::parse(value).ok_or_else(|| {
+                        invalid("theme", value, &format!("use {}", GraphTheme::id_list()))
+                    })?;
+                }
                 "days" => {
                     let days = value
                         .parse::<u16>()

@@ -19,13 +19,13 @@ pub enum ParamError {
     Invalid {
         name: &'static str,
         value: String,
-        expected: &'static str,
+        expected: String,
     },
 }
 
 /// An `Invalid` error whose echoed value is shortened, so a hostile query
 /// cannot make an error message arbitrarily long.
-pub fn invalid(name: &'static str, value: &str, expected: &'static str) -> ParamError {
+pub fn invalid(name: &'static str, value: &str, expected: &str) -> ParamError {
     let value = if value.chars().count() > ECHO_LIMIT {
         format!("{}…", value.chars().take(ECHO_LIMIT).collect::<String>())
     } else {
@@ -34,7 +34,7 @@ pub fn invalid(name: &'static str, value: &str, expected: &'static str) -> Param
     ParamError::Invalid {
         name,
         value,
-        expected,
+        expected: expected.to_owned(),
     }
 }
 
