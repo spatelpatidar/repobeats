@@ -1152,6 +1152,9 @@ select.input { appearance: auto; }
                 <span>Repobeats</span>
             </a>
             <nav class="topbar__nav" aria-label="Project">
+                <a href="/" aria-current="page">Graph</a>
+                <a href="/languages">Languages</a>
+                <a href="/overview">Overview</a>
                 <a href="https://github.com/spatelpatidar/repobeats#contribution-graph">Docs</a>
                 <a href="https://github.com/spatelpatidar/repobeats#graph-server">Self-host</a>
                 <a
@@ -1600,6 +1603,7 @@ const fromServer = (value) => {
 const themeFromServer = (t) => ({
     id: t.id,
     name:
+        t.name ||
         THEME_NAMES[t.id] ||
         t.id.replace(/(^|-)([a-z])/g, (_, gap, c) => (gap ? ' ' : '') + c.toUpperCase()),
     bg: fromServer(t.bg_color),
@@ -1995,7 +1999,8 @@ syncThemeToggle();
 
 const init = async () => {
     try {
-        const response = await fetch('/themes');
+        // The graph's own themes: every card has its list, see /themes?card=
+        const response = await fetch('/themes?card=graph');
         THEMES = (await response.json()).map(themeFromServer);
         if (THEMES.length) state.theme = THEMES[0];
     } catch {

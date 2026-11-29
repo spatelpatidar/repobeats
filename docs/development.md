@@ -20,7 +20,7 @@ Every option is also available as a `REPOBEATS_<NAME>` environment variable (`RE
 - `src/model.rs` buckets activity per day, ranks contributors and parses repository details.
 - `src/card/colors.rs` parses the `colors` list and derives the extra shades.
 - `src/card/render.rs` draws the activity card and holds the themes and the animation CSS. `src/card/render/extra.rs` draws the languages, contributors and overview cards.
-- `src/card/graph_options.rs` parses the graph parameters and `src/card/render/graph.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
+- `src/card/graph_options.rs` parses the graph parameters, `src/card/graph_theme.rs` holds the graph's own themes (`GRAPH_THEMES`) and `src/card/render/graph.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
 - `src/main.rs` is the command line the Action calls. `src/server.rs` and `web/index.html` are the optional server and its page (`--features server`).
 
 ## Development checks

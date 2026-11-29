@@ -5,8 +5,8 @@ use chrono::Utc;
 use repobeats::{
     card::{
         CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GraphOptions,
-        PeriodDays, SvgCardRenderer, graph_dates, render_contributors, render_graph,
-        render_languages, render_overview,
+        PeriodDays, SvgCardRenderer, card_theme_ids, graph_dates, parse_card_theme,
+        render_contributors, render_graph, render_languages, render_overview,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -39,10 +39,12 @@ Example: --colors \"#0d1117,#58a6ff,#bc8cff,#e6edf3,#f78166\"
 
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and
-needs a token. Its extra options go in --graph-options as a URL query string
-(days, from, to, area, grid, smooth, hide_title, custom_title, hide_border,
-radius, height, bg_color, border_color, color, title_color, line, point,
-area_color).";
+needs a token. The graph has its own list of themes, so --theme is read from
+that list for it (light, dark, github-dimmed, dracula, nord, tokyo-night,
+solarized-light today). Its extra options go in --graph-options as a URL query
+string (theme, days, from, to, area, grid, smooth, hide_title, custom_title,
+hide_border, radius, height, bg_color, border_color, color, title_color, line,
+point, area_color).";
 
 #[derive(Default)]
 struct Args {
@@ -178,15 +180,30 @@ async fn repository_card(
 
 async fn run() -> Result<()> {
     let mut args = Args::parse()?;
+    let kind = enum_value::<CardKind>(
+        pick(args.card.take(), "CARD"),
+        "card (activity, languages, contributors, overview or graph)",
+    )?;
+    // The graph has its own themes (`GraphTheme`), so for it `--theme` is read
+    // as one of those and the repository card themes are not consulted.
+    let theme_arg = pick(args.theme.take(), "THEME");
+    let (theme, shared_theme, graph_theme) = if kind == CardKind::Graph {
+        (CardTheme::default(), None, theme_arg)
+    } else {
+        // A repository card takes its own themes, and the graph's until it
+        // has its own copy of them.
+        let (theme, shared) = match theme_arg {
+            None => (CardTheme::default(), None),
+            Some(value) => parse_card_theme(kind, &value).with_context(|| {
+                format!("invalid theme `{value}` (use {})", card_theme_ids(kind))
+            })?,
+        };
+        (theme, shared, None)
+    };
     let options = CardOptions {
-        kind: enum_value::<CardKind>(
-            pick(args.card.take(), "CARD"),
-            "card (activity, languages, contributors, overview or graph)",
-        )?,
-        theme: enum_value::<CardTheme>(
-            pick(args.theme.take(), "THEME"),
-            "theme (light, dark, github-dimmed, dracula, nord, tokyo-night or solarized-light)",
-        )?,
+        kind,
+        theme,
+        shared_theme,
         size: enum_value::<CardSize>(
             pick(args.size.take(), "SIZE"),
             "size (small, medium or large)",
@@ -205,9 +222,16 @@ async fn run() -> Result<()> {
     // Parsed before any network call, so a typo fails fast.
     let graph = (options.kind == CardKind::Graph)
         .then(|| {
-            GraphOptions::from_query(
-                &pick(args.graph_options.take(), "GRAPH_OPTIONS").unwrap_or_default(),
-            )
+            let query = pick(args.graph_options.take(), "GRAPH_OPTIONS").unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside --graph-options wins.
+            let query = match graph_theme {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            GraphOptions::from_query(&query)
         })
         .transpose()?;
     let filename = PathBuf::from(

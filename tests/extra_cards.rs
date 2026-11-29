@@ -3,8 +3,9 @@ use std::str::FromStr;
 use chrono::{Duration, TimeZone, Utc};
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, PeriodDays, SvgCardRenderer,
-        render_contributors, render_languages, render_overview,
+        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, GraphTheme, PeriodDays,
+        SvgCardRenderer, card_theme_ids, parse_card_theme, render_contributors, render_languages,
+        render_overview,
     },
     domain::RepositoryName,
     model::{ActivitySnapshot, ContributorActivity, DailyActivity, RepoOverview, parse_languages},
@@ -304,4 +305,75 @@ fn new_cards_scale_with_size() {
         assert!(svg.contains(&format!("width=\"{width}\"")));
         assert!(svg.contains("viewBox=\"0 0 814 "));
     }
+}
+
+/// A theme only the graph has (not in `CardTheme`) is drawn by every
+/// repository card, so a theme added to `GRAPH_THEMES` needs no card code.
+#[test]
+fn a_graph_only_theme_is_drawn_by_every_repository_card() {
+    let sunset = GraphTheme {
+        id: "sunset",
+        name: "Sunset",
+        background: "#2b1055",
+        border: "#7597de",
+        text: "#fde2e4",
+        title: "#ff9a8b",
+        line: "#ff6a88",
+        point: "#ffd166",
+        area: "#ff6a88",
+    };
+    let options = CardOptions {
+        shared_theme: Some(sunset),
+        ..CardOptions::default()
+    };
+    let overview = RepoOverview::from_json(
+        repository(),
+        Utc::now(),
+        &json!({"stargazers_count": 3}),
+        None,
+    );
+    let cards = [
+        SvgCardRenderer.render(&snapshot(), options).unwrap(),
+        render_contributors(&snapshot(), options).unwrap(),
+        render_languages(&repository(), &[("Rust".into(), 10)], options),
+        render_overview(&overview, options),
+    ];
+    // Every card shows the background. The text color appears on the languages
+    // and overview cards, the accent on the activity card, as with any
+    // built-in theme.
+    let expected = [("#ff9a8b"), ("#2b1055"), ("#fde2e4"), ("#fde2e4")];
+    for (index, (svg, color)) in cards.into_iter().zip(expected).enumerate() {
+        let svg = flat(&svg);
+        assert!(svg.contains("#2b1055"), "card {index}: background missing");
+        assert!(svg.contains(color), "card {index}: {color} missing");
+    }
+    // Custom colors still replace any theme.
+    let custom = CardOptions {
+        colors: Some("#010203,#aabbcc,#ddeeff,#ffffff".parse().unwrap()),
+        ..options
+    };
+    let svg = flat(&render_overview(&overview, custom));
+    assert!(svg.contains("#010203") && !svg.contains("#2b1055"));
+}
+
+#[test]
+fn card_themes_parse_their_own_names_first() {
+    for kind in [
+        CardKind::Activity,
+        CardKind::Languages,
+        CardKind::Contributors,
+        CardKind::Overview,
+    ] {
+        for theme in CardTheme::ALL {
+            assert_eq!(parse_card_theme(kind, &theme.id()), Some((theme, None)));
+        }
+        // Same strictness as before: no case folding for the card's own names.
+        assert_eq!(parse_card_theme(kind, "Dracula"), None);
+        assert_eq!(parse_card_theme(kind, "neon"), None);
+        for theme in CardTheme::ALL {
+            assert!(card_theme_ids(kind).contains(&theme.id()));
+        }
+    }
+    // The graph is not a repository card and reads its own list elsewhere.
+    assert!(!CardKind::Graph.shares_graph_themes());
 }

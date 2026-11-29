@@ -23,7 +23,7 @@ inputs:
     required: false
     default: activity
   theme:
-    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night` or `solarized-light`."
+    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night` or `solarized-light`. The graph card reads this from its own theme list."
     required: false
     default: light
   colors:

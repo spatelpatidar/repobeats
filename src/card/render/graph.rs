@@ -17,10 +17,11 @@ use svg::{
 };
 use thiserror::Error;
 
-use super::{CardOptions, Palette, color_comment, extra::ellipsize, style};
+use super::{CardOptions, Palette, extra::ellipsize, style};
 use crate::{
     card::CardSize,
     card::graph_options::{Background, GraphColors, GraphOptions, GraphRange, LabelMode},
+    card::graph_theme::GraphTheme,
     model::ContributionCalendar,
 };
 
@@ -52,6 +53,46 @@ pub enum GraphError {
     },
 }
 
+/// The colors the graph starts from, before the per-part overrides.
+struct Base {
+    background: String,
+    border: String,
+    text: String,
+    title: String,
+    line: String,
+    point: String,
+    area: String,
+}
+
+impl Base {
+    /// A custom `colors` list replaces the theme, as it does on every card.
+    /// Otherwise the colors come from the graph's theme list, the one the
+    /// other cards fall back to for themes they lack.
+    fn of(card: &CardOptions, theme: &GraphTheme) -> Self {
+        if card.colors.is_some() {
+            let palette = Palette::resolve(card);
+            return Self {
+                background: palette.background.to_string(),
+                border: palette.panel_stroke.to_string(),
+                text: palette.text.to_string(),
+                title: palette.accent.to_string(),
+                line: palette.issues.main.to_string(),
+                point: palette.accent.to_string(),
+                area: palette.issues.main.to_string(),
+            };
+        }
+        Self {
+            background: theme.background.to_owned(),
+            border: theme.border.to_owned(),
+            text: theme.text.to_owned(),
+            title: theme.title.to_owned(),
+            line: theme.line.to_owned(),
+            point: theme.point.to_owned(),
+            area: theme.area.to_owned(),
+        }
+    }
+}
+
 /// Colors for each part of the graph: the theme first, then the overrides.
 struct Colors {
     background: String,
@@ -64,7 +105,7 @@ struct Colors {
 }
 
 impl Colors {
-    fn resolve(palette: &Palette, over: &GraphColors, hide_border: bool) -> Self {
+    fn resolve(base: &Base, over: &GraphColors, hide_border: bool) -> Self {
         let pick = |color: Option<super::Rgb>, fallback: &str| {
             color.map_or_else(|| fallback.to_owned(), |color| color.to_string())
         };
@@ -72,37 +113,20 @@ impl Colors {
             background: match over.background {
                 Some(Background::Transparent) => "transparent".to_owned(),
                 Some(Background::Solid(color)) => color.to_string(),
-                None => palette.background.to_string(),
+                None => base.background.clone(),
             },
             border: if hide_border {
                 "none".to_owned()
             } else {
-                pick(over.border, &palette.panel_stroke)
+                pick(over.border, &base.border)
             },
-            text: pick(over.text, &palette.text),
-            title: pick(over.title, &palette.accent),
-            line: pick(over.line, &palette.issues.main),
-            point: pick(over.point, &palette.accent),
-            area: pick(over.area, &palette.issues.main),
+            text: pick(over.text, &base.text),
+            title: pick(over.title, &base.title),
+            line: pick(over.line, &base.line),
+            point: pick(over.point, &base.point),
+            area: pick(over.area, &base.area),
         }
     }
-}
-
-/// The graph colors of a theme as `(name, "#rrggbb")` pairs, for the params
-/// page: `bg_color`, `border_color`, `title_color`, `color`, `line`, `point`
-/// and `area_color`.
-pub fn theme_colors(card: CardOptions) -> [(&'static str, String); 7] {
-    let palette = Palette::resolve(&card);
-    let colors = Colors::resolve(&palette, &GraphColors::default(), false);
-    [
-        ("bg_color", colors.background),
-        ("border_color", colors.border),
-        ("title_color", colors.title),
-        ("color", colors.text),
-        ("line", colors.line),
-        ("point", colors.point),
-        ("area_color", colors.area),
-    ]
 }
 
 /// Draws the contribution graph of `calendar`. `today` (UTC) is the last day
@@ -117,8 +141,8 @@ pub fn render_graph(
     graph: &GraphOptions,
 ) -> Result<String, GraphError> {
     let days = select(calendar, today, graph)?;
-    let palette = Palette::resolve(&card);
-    let colors = Colors::resolve(&palette, &graph.colors, graph.hide_border);
+    let base = Base::of(&card, &graph.theme);
+    let colors = Colors::resolve(&base, &graph.colors, graph.hide_border);
     let height = f64::from(graph.height);
     let count = days.len();
 
@@ -335,7 +359,10 @@ pub fn render_graph(
         .set("height", pixel_height)
         .set("viewBox", (0, 0, 1200, graph.height))
         .set("fill", "none")
-        .add(color_comment(&card))
+        .add(svg::node::Comment::new(match &card.colors {
+            Some(colors) => colors.describe(),
+            None => format!("repobeats graph theme: {}", graph.theme.id),
+        }))
         .add(Style::new(css))
         .add(
             Rectangle::new()

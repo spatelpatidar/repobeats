@@ -1153,8 +1153,8 @@ select.input { appearance: auto; }
             </a>
             <nav class="topbar__nav" aria-label="Project">
                 <a href="/">Graph</a>
-                <a href="/languages.html">Languages</a>
-                <a href="/overview.html" aria-current="page">Overview</a>
+                <a href="/languages">Languages</a>
+                <a href="/overview" aria-current="page">Overview</a>
                 <a href="https://github.com/spatelpatidar/repobeats#contribution-graph">Docs</a>
                 <a href="https://github.com/spatelpatidar/repobeats#graph-server">Self-host</a>
                 <a
@@ -1345,6 +1345,7 @@ const fromServer = (value) => {
 const themeFromServer = (t) => ({
     id: t.id,
     name:
+        t.name ||
         THEME_NAMES[t.id] ||
         t.id.replace(/(^|-)([a-z])/g, (_, gap, c) => (gap ? ' ' : '') + c.toUpperCase()),
     bg: fromServer(t.bg_color),
@@ -1622,15 +1623,17 @@ syncThemeToggle();
 
 const init = async () => {
     try {
-        const response = await fetch('/themes');
+        // This card's own themes: every card has its list, see /themes?card=
+        const response = await fetch(`/themes?card=${CARD}`);
         THEMES = (await response.json()).map(themeFromServer);
         if (THEMES.length) state.theme = THEMES[0];
     } catch {
         THEMES = [state.theme]; // the page still works with the default colors
     }
     syncThemeButton();
-    // /overview.html?repo=owner/name opens the page with that card built
-    const repo = new URLSearchParams(location.search).get('repo');
+    // /overview?open=owner/name opens the page with that card built
+    // (`repo=` is the card itself, so it cannot be used for this)
+    const repo = new URLSearchParams(location.search).get('open');
     if (repo) {
         el.repo.value = repo;
         build();

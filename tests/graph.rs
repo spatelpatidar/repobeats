@@ -1,8 +1,8 @@
 use chrono::{Duration, NaiveDate};
 use repobeats::{
     card::{
-        Background, CardOptions, CardTheme, GraphError, GraphOptions, GraphRange, LabelMode,
-        graph_dates, render_graph, render_graph_error,
+        Background, CardOptions, CardTheme, GRAPH_THEMES, GraphError, GraphOptions, GraphRange,
+        GraphTheme, LabelMode, card_theme_colors, graph_dates, render_graph, render_graph_error,
     },
     domain::parse_username,
     model::ContributionCalendar,
@@ -111,7 +111,7 @@ fn radius_and_height_are_clamped() {
 
 #[test]
 fn empty_and_unknown_parameters_are_ignored() {
-    let parsed = options("days=&v=2&unknown=x&area=&username=octocat&theme=dark");
+    let parsed = options("days=&v=2&unknown=x&area=&username=octocat&theme=");
     assert_eq!(parsed, GraphOptions::default());
 }
 
@@ -446,7 +446,15 @@ fn colors_and_theme_apply() {
         assert!(svg.contains(color), "missing {color}");
     }
     assert!(render("days=5&hide_border=true").contains(r#"stroke="none""#));
-    let dark = flat(
+    let dark = render("days=5&theme=dracula");
+    assert!(dark.contains("#282a36"));
+}
+
+/// The graph has its own themes: the theme of the repository cards
+/// (`CardOptions::theme`) does not change it.
+#[test]
+fn the_repository_card_theme_does_not_reach_the_graph() {
+    let svg = flat(
         &render_graph(
             &calendar(),
             today(),
@@ -458,7 +466,44 @@ fn colors_and_theme_apply() {
         )
         .unwrap(),
     );
-    assert!(dark.contains("#282a36"));
+    assert!(!svg.contains("#282a36"), "Dracula leaked into the graph");
+    assert!(svg.contains("repobeats graph theme: light"));
+}
+
+#[test]
+fn every_graph_theme_renders_with_its_own_colors() {
+    for theme in GRAPH_THEMES {
+        let svg = render(&format!("days=5&theme={}", theme.id));
+        assert!(
+            svg.contains(&format!("repobeats graph theme: {}", theme.id)),
+            "{}",
+            theme.id
+        );
+        for color in [theme.background, theme.text, theme.title] {
+            if color != "transparent" {
+                assert!(svg.contains(color), "{} is missing {color}", theme.id);
+            }
+        }
+    }
+    assert_eq!(GraphTheme::default(), GRAPH_THEMES[0]);
+}
+
+#[test]
+fn unknown_graph_themes_are_rejected_and_the_error_lists_the_graph_themes() {
+    let error = GraphOptions::from_query("theme=neon")
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("neon"), "{error}");
+    for theme in GRAPH_THEMES {
+        assert!(error.contains(theme.id), "{error}");
+    }
+}
+
+#[test]
+fn a_color_parameter_still_wins_over_the_graph_theme() {
+    let svg = render("days=5&theme=dracula&bg_color=010203");
+    assert!(svg.contains("#010203"));
+    assert!(!svg.contains("#282a36"));
 }
 
 #[test]
@@ -545,21 +590,29 @@ fn usernames_are_validated() {
 
 #[test]
 fn theme_colors_list_every_graph_color() {
-    let colors = repobeats::card::theme_colors(CardOptions::default());
-    let names: Vec<_> = colors.iter().map(|(name, _)| *name).collect();
-    assert_eq!(
-        names,
-        [
-            "bg_color",
-            "border_color",
-            "title_color",
-            "color",
-            "line",
-            "point",
-            "area_color"
-        ]
-    );
-    assert!(colors.iter().all(|(_, value)| !value.is_empty()));
+    let expected = [
+        "bg_color",
+        "border_color",
+        "title_color",
+        "color",
+        "line",
+        "point",
+        "area_color",
+    ];
+    // The graph's own themes and the repository cards' themes name their
+    // colors alike, so one page script draws both.
+    for theme in GRAPH_THEMES {
+        let colors = theme.colors();
+        let names: Vec<_> = colors.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, expected);
+        assert!(colors.iter().all(|(_, value)| !value.is_empty()));
+    }
+    for theme in CardTheme::ALL {
+        let colors = card_theme_colors(theme);
+        let names: Vec<_> = colors.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, expected);
+        assert!(colors.iter().all(|(_, value)| !value.is_empty()));
+    }
 }
 
 /// The text of the summary row, if the card has one.
