@@ -47,7 +47,7 @@ inputs:
     required: false
     default: ''
   languages_options:
-    description: "Only for `card: languages`. URL query string with the languages options, for example `layout=donut&langs_count=10&hide=html,css`. Supported: theme, layout (bar, list, donut), langs_count, hide, exclude_repo, size_weight, count_weight, custom_title. Set `user` and no `repo` to add up the languages of all of a user's repositories."
+    description: "Only for `card: languages`. URL query string with the languages options, for example `layout=compact&langs_count=8&hide=html,css`. Supported: theme, layout (normal, compact, donut, donut-vertical, pie), langs_count, hide, hide_progress, stats_format, card_width, hide_title, hide_border, border_radius, title_color, text_color, bg_color, border_color, exclude_repo, size_weight, count_weight, custom_title. Set `user` and no `repo` to add up the languages of all of a user's repositories."
     required: false
     default: ''
   filename:

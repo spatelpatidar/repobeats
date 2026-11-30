@@ -20,7 +20,7 @@ Every option is also available as a `REPOBEATS_<NAME>` environment variable (`RE
 - `src/model.rs` buckets activity per day, ranks contributors and parses repository details.
 - `src/card/colors.rs` parses the `colors` list and derives the extra shades.
 - `src/card/render.rs` draws the activity card and holds the themes and the animation CSS. `src/card/render/extra.rs` draws the languages, contributors and overview cards.
-- `src/card/languages_options.rs` parses the languages parameters, `src/card/language_theme.rs` holds that card's own themes (`LANGUAGE_THEMES`), and `src/card/render/extra.rs` draws its bar, list and donut layouts. `Collector::user_languages` reads all of a user's repositories with one paged GraphQL query.
+- `src/card/languages_options.rs` parses the languages parameters, `src/card/language_theme.rs` holds that card's own themes (`LANGUAGE_THEMES`), and `src/card/render/languages.rs` draws its five layouts the way github-readme-stats does. `Collector::user_languages` reads all of a user's repositories with one paged GraphQL query.
 - `src/card/graph_options.rs` parses the graph parameters, `src/card/graph_theme.rs` holds the graph's own themes (`GRAPH_THEMES`) and `src/card/render/graph.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
 - `src/main.rs` is the command line the Action calls. `src/server.rs` and `web/index.html` are the optional server and its page (`--features server`).
 

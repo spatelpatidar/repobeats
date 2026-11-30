@@ -192,12 +192,15 @@ fn colors_replace_the_theme_on_every_card() {
         ),
         render_overview(&overview, options),
     ];
-    // [3] text: legend names on the languages card, values on the overview card
-    assert!(cards[2].contains("fill=\"#f2f2f2\""));
+    // [3] text: values on the overview card. The languages card writes its
+    // colors in its style sheet (title, text) and on the card (background).
     assert!(cards[3].contains("fill=\"#f2f2f2\""));
-    for svg in cards {
-        assert!(svg.contains("fill=\"#101820\""));
-        assert!(svg.contains("fill=\"#ff3366\""));
+    assert!(cards[2].contains("fill: #f2f2f2") && cards[2].contains("fill: #ff3366"));
+    for (index, svg) in cards.into_iter().enumerate() {
+        if index != 2 {
+            assert!(svg.contains("fill=\"#ff3366\""));
+        }
+        assert!(svg.contains("#101820"));
         assert!(svg.contains("[1] primary=#ff3366"));
         assert!(!svg.contains("#24292f"), "built-in text color leaked");
         assert!(!svg.contains("#282a36"), "dracula background leaked");
@@ -254,8 +257,14 @@ fn every_card_animates_and_stays_well_formed() {
         ),
         render_overview(&overview, options),
     ];
-    for svg in cards {
-        assert!(svg.contains("@keyframes rise"));
+    for (index, svg) in cards.into_iter().enumerate() {
+        // The languages card animates like github-readme-stats does.
+        let keyframes = if index == 2 {
+            "@keyframes fadeInAnimation"
+        } else {
+            "@keyframes rise"
+        };
+        assert!(svg.contains(keyframes), "card {index}");
         assert_eq!(
             svg.matches("<g ").count() + svg.matches("<g>").count(),
             svg.matches("</g>").count(),

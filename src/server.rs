@@ -796,7 +796,7 @@ mod tests {
         ));
         assert!(target("layout=donut").is_err());
         assert!(target("user=-bad-").is_err());
-        assert!(target("user=octocat&theme=neon").is_err());
+        assert!(target("user=octocat&theme=nope").is_err());
         // Graph-only themes are not languages themes.
         assert!(target("user=octocat&theme=github-dimmed").is_ok());
     }
@@ -858,7 +858,7 @@ mod tests {
 
     #[test]
     fn bad_options_are_rejected() {
-        assert!(parse("repo=a/b&theme=neon").is_err());
+        assert!(parse("repo=a/b&theme=nope").is_err());
         assert!(parse("repo=a/b&size=huge").is_err());
         assert!(parse("repo=a/b&animate=maybe").is_err());
     }
