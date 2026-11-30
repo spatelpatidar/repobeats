@@ -208,6 +208,126 @@ pub fn parse_languages(body: &Value) -> LanguageBreakdown {
     languages
 }
 
+/// The languages of one repository, as a profile's repository list reports them.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RepoLanguages {
+    pub name: String,
+    pub languages: LanguageBreakdown,
+}
+
+/// The language bytes of every repository a user owns (forks left out), kept
+/// per repository so one fetch answers every `exclude_repo` and weighting.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct UserLanguages {
+    pub login: String,
+    pub repositories: Vec<RepoLanguages>,
+}
+
+/// Names the user asked to leave out, compared the way GitHub does: ignoring
+/// case. `owner/name` works as well as `name`.
+fn is_excluded(name: &str, exclude: &[String]) -> bool {
+    exclude.iter().any(|entry| {
+        let entry = entry.rsplit('/').next().unwrap_or(entry);
+        entry.eq_ignore_ascii_case(name)
+    })
+}
+
+impl UserLanguages {
+    /// Repositories that count after `exclude_repo` and that have code.
+    pub fn repository_count(&self, exclude_repo: &[String]) -> usize {
+        self.repositories
+            .iter()
+            .filter(|repo| !is_excluded(&repo.name, exclude_repo) && !repo.languages.is_empty())
+            .count()
+    }
+
+    /// One list for the whole profile, largest first. A language is ranked by
+    /// `bytes ^ size_weight * repositories ^ count_weight`, where `repositories`
+    /// is how many repositories use it: `(1, 0)` ranks by bytes alone, `(0, 1)`
+    /// by repository count, and `(0.5, 0.5)` by both. The values are scores
+    /// times 1000, not bytes, and only their ratios mean anything.
+    pub fn breakdown(
+        &self,
+        exclude_repo: &[String],
+        size_weight: f64,
+        count_weight: f64,
+    ) -> LanguageBreakdown {
+        let mut totals: HashMap<&str, (u64, u32)> = HashMap::new();
+        for repo in &self.repositories {
+            if is_excluded(&repo.name, exclude_repo) {
+                continue;
+            }
+            for (name, bytes) in &repo.languages {
+                if *bytes == 0 {
+                    continue;
+                }
+                let entry = totals.entry(name.as_str()).or_default();
+                entry.0 = entry.0.saturating_add(*bytes);
+                entry.1 += 1;
+            }
+        }
+        let mut languages: LanguageBreakdown = totals
+            .into_iter()
+            .map(|(name, (bytes, repos))| {
+                let score = (bytes as f64).powf(size_weight) * f64::from(repos).powf(count_weight);
+                (name.to_owned(), (score * 1000.0).round() as u64)
+            })
+            .filter(|(_, score)| *score > 0)
+            .collect();
+        languages.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+        languages
+    }
+}
+
+/// One page of a user's repositories with their languages.
+#[derive(Debug, Eq, PartialEq)]
+pub struct LanguagesPage {
+    pub repositories: Vec<RepoLanguages>,
+    /// The cursor of the next page, when there is one.
+    pub next: Option<String>,
+}
+
+/// Reads the `data` of the `user.repositories` GraphQL query. `None` when
+/// the user is missing or the shape is not the expected one.
+pub fn parse_languages_page(data: &Value) -> Option<LanguagesPage> {
+    let repositories = &data["user"]["repositories"];
+    let nodes = repositories["nodes"].as_array()?;
+    let repositories_list = nodes
+        .iter()
+        .filter_map(|node| {
+            let name = node["name"].as_str()?.to_owned();
+            let mut languages: LanguageBreakdown = node["languages"]["edges"]
+                .as_array()
+                .map(|edges| {
+                    edges
+                        .iter()
+                        .filter_map(|edge| {
+                            Some((
+                                edge["node"]["name"].as_str()?.to_owned(),
+                                edge["size"].as_u64()?,
+                            ))
+                        })
+                        .filter(|(_, bytes)| *bytes > 0)
+                        .collect()
+                })
+                .unwrap_or_default();
+            languages
+                .sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+            Some(RepoLanguages { name, languages })
+        })
+        .collect();
+    let info = &repositories["pageInfo"];
+    let next = info["hasNextPage"]
+        .as_bool()
+        .unwrap_or(false)
+        .then(|| info["endCursor"].as_str().map(str::to_owned))
+        .flatten();
+    Some(LanguagesPage {
+        repositories: repositories_list,
+        next,
+    })
+}
+
 /// Headline facts about a repository.
 #[derive(Clone, Debug)]
 pub struct RepoOverview {

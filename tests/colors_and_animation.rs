@@ -3,8 +3,8 @@ use std::str::FromStr;
 use chrono::{TimeZone, Utc};
 use repobeats::{
     card::{
-        CardOptions, CardRenderer, CardTheme, ColorError, ColorScheme, SvgCardRenderer,
-        render_contributors, render_languages, render_overview,
+        CardOptions, CardRenderer, CardTheme, ColorError, ColorScheme, LanguagesOptions,
+        SvgCardRenderer, render_contributors, render_languages, render_overview,
     },
     domain::RepositoryName,
     model::{ActivitySnapshot, ContributorActivity, DailyActivity, RepoOverview},
@@ -184,7 +184,12 @@ fn colors_replace_the_theme_on_every_card() {
     let cards = [
         SvgCardRenderer.render(&snapshot(), options).unwrap(),
         render_contributors(&snapshot(), options).unwrap(),
-        render_languages(&repository(), &[("Rust".into(), 10)], options),
+        render_languages(
+            &repository(),
+            &[("Rust".into(), 10)],
+            options,
+            &LanguagesOptions::default(),
+        ),
         render_overview(&overview, options),
     ];
     // [3] text: legend names on the languages card, values on the overview card
@@ -241,7 +246,12 @@ fn every_card_animates_and_stays_well_formed() {
     let cards = [
         SvgCardRenderer.render(&snapshot(), options).unwrap(),
         render_contributors(&snapshot(), options).unwrap(),
-        render_languages(&repository(), &[("Rust".into(), 10)], options),
+        render_languages(
+            &repository(),
+            &[("Rust".into(), 10)],
+            options,
+            &LanguagesOptions::default(),
+        ),
         render_overview(&overview, options),
     ];
     for svg in cards {

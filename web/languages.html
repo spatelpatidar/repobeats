@@ -694,6 +694,14 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     background: var(--bg);
 }
 
+.group[hidden] {
+    display: none;
+}
+
+.segmented--three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
 .segmented label {
     position: relative;
     cursor: pointer;
@@ -1175,13 +1183,13 @@ select.input { appearance: auto; }
         <main class="column">
             <section class="intro">
                 <h1>Repobeats Languages</h1>
-                <p class="tagline">The language mix of any public GitHub repository as a card, ready to drop into your README.</p>
+                <p class="tagline">The language mix of a GitHub profile (all its repositories) or of a single repository, as a card ready to drop into your README.</p>
 
                 <form class="build" id="build-form" autocomplete="off">
-                    <label class="sr-only" for="repo">GitHub repository</label>
+                    <label class="sr-only" for="repo">GitHub username or repository</label>
                     <div class="field">
                         <span class="field__prefix" aria-hidden="true">github.com/</span>
-                        <input type="text" id="repo" name="repo" placeholder="owner/repository" spellcheck="false" autocapitalize="off" required />
+                        <input type="text" id="repo" name="repo" placeholder="username or owner/repository" spellcheck="false" autocapitalize="off" required />
                     </div>
                     <button type="submit" class="btn btn--primary" id="build-button">Build card</button>
                 </form>
@@ -1191,7 +1199,7 @@ select.input { appearance: auto; }
             <section class="builder">
                 <div class="controls" aria-label="Customize">
                     <h2>Customize <span class="est">01</span></h2>
-                    <p class="hint">Pick a theme.</p>
+                    <p class="hint">Enter a username for all their repositories, or owner/repository for one.</p>
 
                     <!-- Theme -->
                     <div class="group">
@@ -1222,12 +1230,43 @@ select.input { appearance: auto; }
 
                     <div class="group">
                         <span class="group__title">Layout</span>
+                        <div class="segmented segmented--three" role="radiogroup" aria-label="Layout">
+                            <label><input type="radio" name="layout" value="bar" checked /><span>Bar</span></label>
+                            <label><input type="radio" name="layout" value="list" /><span>List</span></label>
+                            <label><input type="radio" name="layout" value="donut" /><span>Donut</span></label>
+                        </div>
+                        <label class="control">
+                            <span class="control__label">Languages shown <output id="count-value">Auto</output></span>
+                            <input type="range" id="count" min="0" max="20" value="0" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Hide languages (comma separated)</span>
+                            <input class="input" type="text" id="hide" placeholder="html, css" spellcheck="false" autocapitalize="off" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Custom title</span>
+                            <input class="input" type="text" id="title" maxlength="60" placeholder="Default" />
+                        </label>
                         <div class="toggles">
                             <label class="toggle">
                                 <input type="checkbox" id="animate" checked />
                                 <span>Animate</span>
                             </label>
                         </div>
+                    </div>
+
+                    <!-- Only for a username: these work on the sum over all repositories -->
+                    <div class="group" id="profile-group" hidden>
+                        <span class="group__title">Profile only</span>
+                        <div class="segmented segmented--three" role="radiogroup" aria-label="Rank languages by">
+                            <label><input type="radio" name="rank" value="size" checked /><span>Code size</span></label>
+                            <label><input type="radio" name="rank" value="count" /><span>Repo count</span></label>
+                            <label><input type="radio" name="rank" value="mixed" /><span>Mixed</span></label>
+                        </div>
+                        <label class="control">
+                            <span class="control__label">Skip repositories (comma separated)</span>
+                            <input class="input" type="text" id="exclude" placeholder="old-site, playground" spellcheck="false" autocapitalize="off" />
+                        </label>
                     </div>
                 </div>
 
@@ -1290,6 +1329,12 @@ const el = {
     themeButton: $('theme-button'),
     themeList: $('theme-list'),
     animate: $('animate'),
+    count: $('count'),
+    countValue: $('count-value'),
+    hide: $('hide'),
+    title: $('title'),
+    exclude: $('exclude'),
+    profileGroup: $('profile-group'),
     preview: $('preview'),
     previewImage: $('preview-image'),
     markdown: $('markdown'),
@@ -1308,6 +1353,14 @@ const state = {
 };
 
 const REPO_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/;
+const USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
+
+// 'owner/name' is one repository, a bare name is a profile (all its repositories)
+const isProfile = () => !state.repo.includes('/');
+const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+const RANK = { size: [1, 0], count: [0, 1], mixed: [0.5, 0.5] };
+const listOf = (input) =>
+    input.value.split(',').map((v) => v.trim()).filter(Boolean).join(',');
 
 const setStatus = (message, tone) => {
     el.status.textContent = message || '';
@@ -1361,8 +1414,24 @@ const themeFromServer = (t) => ({
 
 // forPreview: turn the animation off once it has played, so a theme change does not replay it
 const cardUrl = (forPreview) => {
-    const params = [`repo=${state.repo}`]; // the slash stays readable
+    // the slash stays readable
+    const params = [isProfile() ? `user=${state.repo}` : `repo=${state.repo}`];
     if (state.theme.id !== 'light') params.push(`theme=${state.theme.id}`);
+    const layout = radio('layout');
+    if (layout !== 'bar') params.push(`layout=${layout}`);
+    if (Number(el.count.value) > 0) params.push(`langs_count=${el.count.value}`);
+    const hide = listOf(el.hide);
+    if (hide) params.push(`hide=${encodeURIComponent(hide).replace(/%2C/g, ',')}`);
+    const title = el.title.value.trim();
+    if (title) params.push(`custom_title=${encodeURIComponent(title)}`);
+    if (isProfile()) {
+        const rank = radio('rank');
+        if (rank !== 'size') {
+            params.push(`size_weight=${RANK[rank][0]}`, `count_weight=${RANK[rank][1]}`);
+        }
+        const exclude = listOf(el.exclude);
+        if (exclude) params.push(`exclude_repo=${encodeURIComponent(exclude).replace(/%2C/g, ',')}`);
+    }
     if (!el.animate.checked || (forPreview && state.rendered)) params.push('animate=false');
     return `${location.origin}/${CARD}?${params.join('&')}`;
 };
@@ -1370,7 +1439,8 @@ const cardUrl = (forPreview) => {
 const updateMarkdown = () => {
     if (!state.repo) return;
     const url = cardUrl(false);
-    el.markdown.value = `[![${state.repo} ${CARD} card](${url})](https://github.com/${state.repo})`;
+    const what = isProfile() ? `${state.repo} languages` : `${state.repo} ${CARD} card`;
+    el.markdown.value = `[![${what}](${url})](https://github.com/${state.repo})`;
     el.copyButton.disabled = false;
     el.openLink.href = url;
     el.openLink.hidden = false;
@@ -1382,7 +1452,7 @@ const showSvg = (svg) => {
     state.objectUrl = url;
     el.previewImage.onload = () => previous && URL.revokeObjectURL(previous);
     el.previewImage.src = url;
-    el.previewImage.alt = `${state.repo} ${CARD} card`;
+    el.previewImage.alt = isProfile() ? `${state.repo} languages` : `${state.repo} ${CARD} card`;
     el.previewImage.hidden = false;
     // The card has its own size, read from the SVG
     const box = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
@@ -1443,14 +1513,16 @@ const build = async (event) => {
         el.repo.focus();
         return;
     }
-    if (!REPO_PATTERN.test(repo)) {
-        setStatus('Use the form owner/name, for example spatelpatidar/repobeats.', 'error');
+    if (!REPO_PATTERN.test(repo) && !USER_PATTERN.test(repo)) {
+        setStatus('Use a username (spatelpatidar) or owner/name (spatelpatidar/repobeats).', 'error');
         el.repo.focus();
         return;
     }
     const previous = state.repo;
     setBusy(true);
-    setStatus('Fetching repository…');
+    state.repo = repo;
+    el.profileGroup.hidden = !isProfile();
+    setStatus(isProfile() ? 'Adding up the languages of all repositories…' : 'Fetching repository…');
     state.repo = repo;
     state.rendered = false; // play the animation for a new build
     try {
@@ -1461,6 +1533,7 @@ const build = async (event) => {
     } catch (error) {
         console.error(error);
         state.repo = previous;
+        el.profileGroup.hidden = !state.repo || !isProfile();
         el.preview.dataset.state = state.rendered ? 'ready' : 'empty';
         setStatus(error.message || 'Something went wrong. Please try again.', 'error');
     } finally {
@@ -1570,6 +1643,14 @@ document.addEventListener('pointerdown', (event) => {
 });
 
 el.animate.addEventListener('change', onChange);
+document.querySelectorAll('input[name="layout"], input[name="rank"]').forEach((input) =>
+    input.addEventListener('change', onChange),
+);
+el.count.addEventListener('input', () => {
+    el.countValue.textContent = el.count.value === '0' ? 'Auto' : el.count.value;
+    onChange();
+});
+[el.hide, el.title, el.exclude].forEach((input) => input.addEventListener('input', onChange));
 el.form.addEventListener('submit', build);
 
 /* ---------- Copy ---------- */
@@ -1631,7 +1712,7 @@ const init = async () => {
         THEMES = [state.theme]; // the page still works with the default colors
     }
     syncThemeButton();
-    // /languages?open=owner/name opens the page with that card built
+    // /languages?open=owner/name (or open=username) opens the page with that card built
     // (`repo=` is the card itself, so it cannot be used for this)
     const repo = new URLSearchParams(location.search).get('open');
     if (repo) {

@@ -19,11 +19,11 @@ inputs:
     required: false
     default: ''
   card:
-    description: "Which card to draw: `activity` (issues, pull requests, pushes, top contributors), `languages` (language breakdown), `contributors` (ranked contributors with bars) or `overview` (stars, forks, issues, license, last push, latest release) or `graph` (line graph of a GitHub profile's daily contributions: set `user`, see `graph_options`)."
+    description: "Which card to draw: `activity` (issues, pull requests, pushes, top contributors), `languages` (language breakdown of one repository, or of all of a user's repositories when you set `user` and no `repo`), `contributors` (ranked contributors with bars) or `overview` (stars, forks, issues, license, last push, latest release) or `graph` (line graph of a GitHub profile's daily contributions: set `user`, see `graph_options`)."
     required: false
     default: activity
   theme:
-    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night` or `solarized-light`. The graph card reads this from its own theme list."
+    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night` or `solarized-light`. The graph and languages cards read this from their own theme lists."
     required: false
     default: light
   colors:
@@ -44,6 +44,10 @@ inputs:
     default: '30'
   graph_options:
     description: "Only for `card: graph`. URL query string with the graph options, for example `days=31&area=true&line=58a6ff&point=f78166`. Supported: days, from, to, labels, area, grid, smooth, hide_title, hide_axis_titles, custom_title, hide_border, radius, height, bg_color, border_color, color, title_color, line, point, area_color."
+    required: false
+    default: ''
+  languages_options:
+    description: "Only for `card: languages`. URL query string with the languages options, for example `layout=donut&langs_count=10&hide=html,css`. Supported: theme, layout (bar, list, donut), langs_count, hide, exclude_repo, size_weight, count_weight, custom_title. Set `user` and no `repo` to add up the languages of all of a user's repositories."
     required: false
     default: ''
   filename:

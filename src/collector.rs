@@ -20,7 +20,7 @@ use crate::{
     domain::RepositoryName,
     model::{
         ActivitySnapshot, COLLECTION_DAYS, ContributionCalendar, EventKind, LanguageBreakdown,
-        RepoOverview, RepositoryEvent, parse_languages,
+        RepoOverview, RepositoryEvent, UserLanguages, parse_languages, parse_languages_page,
     },
 };
 
@@ -164,6 +164,62 @@ impl Collector {
         };
         ContributionCalendar::from_graphql(&data)
             .context("GitHub sent a contribution calendar in an unexpected shape")
+    }
+
+    /// The languages of every repository `login` owns, forks left out: one
+    /// GraphQL request per 100 repositories, at most 10 requests (the 1,000
+    /// most recently pushed). GraphQL refuses anonymous requests, so this
+    /// needs a token. Private repositories show only to a token that can see
+    /// them.
+    pub async fn user_languages(&self, login: &str) -> Result<UserLanguages> {
+        const PAGES: usize = 10;
+        const QUERY: &str = "query($login:String!,$after:String){user(login:$login){repositories(ownerAffiliations:OWNER,isFork:false,first:100,after:$after,orderBy:{field:PUSHED_AT,direction:DESC}){pageInfo{hasNextPage endCursor}nodes{name languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}}}";
+        if !self.authenticated {
+            bail!(
+                "the language card for a profile needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let mut repositories = Vec::new();
+        let mut after: Option<String> = None;
+        for _ in 0..PAGES {
+            let payload = serde_json::json!({
+                "query": QUERY,
+                "variables": { "login": login, "after": after },
+            });
+            // octocrab returns the `data` part, and turns GraphQL errors into `Err`.
+            let data: Value = match self.client.graphql(&payload).await {
+                Ok(data) => data,
+                Err(octocrab::Error::Graphql { source, .. }) => {
+                    let message = source
+                        .0
+                        .first()
+                        .map_or_else(String::new, |error| error.message.clone());
+                    if message.contains("Could not resolve to a User") {
+                        bail!("GitHub returned 404 for languages: user `{login}` does not exist");
+                    }
+                    if message.to_ascii_lowercase().contains("rate limit") {
+                        bail!("GitHub refused the languages request (403): rate limit hit");
+                    }
+                    bail!("GitHub GraphQL error: {message}");
+                }
+                Err(error) => {
+                    let hint = request_hint("languages", &error);
+                    return Err(anyhow::Error::new(error).context(hint));
+                }
+            };
+            let Some(page) = parse_languages_page(&data) else {
+                bail!("GitHub returned 404 for languages: user `{login}` does not exist");
+            };
+            repositories.extend(page.repositories);
+            match page.next {
+                Some(cursor) => after = Some(cursor),
+                None => break,
+            }
+        }
+        Ok(UserLanguages {
+            login: login.to_owned(),
+            repositories,
+        })
     }
 
     /// One request: bytes of code per language.

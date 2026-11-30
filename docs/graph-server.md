@@ -21,10 +21,10 @@ Then embed it:
 | Route | Returns |
 | --- | --- |
 | `GET /` | The graph page: a form for every parameter, a live preview, and Markdown/HTML/URL to copy. |
-| `GET /overview`, `GET /languages` | With `repo=owner/name`, the repository card as SVG. Without it, the page that builds that card. There is no `.html` in these addresses; the old `/overview.html`, `/languages.html` and `/index.html` redirect. A page opens with a repository filled in at `/overview?open=owner/name`. |
+| `GET /overview`, `GET /languages` | With `repo=owner/name`, the repository card as SVG. `/languages` also takes `user=name` alone for the languages of all that user's repositories (a token is needed). Without either, the page that builds the card. There is no `.html` in these addresses; the old `/overview.html`, `/languages.html` and `/index.html` redirect. A page opens with a repository filled in at `/overview?open=owner/name`. |
 | `GET /graph` | The SVG. Needs `username` (`user` also works), plus any [graph parameters](cards/graph.md#parameters), `theme`, `size` and `animate`. |
 | `GET /logo.svg` | The logo. |
-| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `overview`, `activity` or `contributors`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The other cards list their own themes, then any graph theme they lack. |
+| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `overview`, `activity` or `contributors`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`. The other cards list their own themes, then any graph theme they lack. |
 | `GET /healthz` | `ok`. |
 
 ## Errors
