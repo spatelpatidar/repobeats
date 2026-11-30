@@ -1,4 +1,6 @@
 # Copy to .github/workflows/repobeats.yml in the repository that should show the card.
+# Use the release tag that has the features you use (the languages options and the
+# profile languages card need the release after v0.4.6, or the tag you publish).
 name: Repobeats
 on:
   schedule:
@@ -40,6 +42,9 @@ jobs:
           output_action: none
 
       # Other card types: languages, contributors, overview.
+      # The languages card has its own themes (the github-readme-stats list: radical,
+      # tokyonight, dracula, gruvbox, ...) and layouts: normal, compact, donut,
+      # donut-vertical, pie. Options go in languages_options as a query string.
       - name: Repobeats - languages
         uses: spatelpatidar/repobeats@v0.3.0
         continue-on-error: true
@@ -48,8 +53,24 @@ jobs:
           user: spatelpatidar
           repo: respondo-grpc
           card: languages
-          theme: tokyo-night
+          theme: tokyonight
+          languages_options: layout=compact&langs_count=6
           filename: repobeats.respondo-grpc.languages.svg
+          output_action: none
+
+      # The languages of ALL the repositories of a user: set user and leave repo out.
+      # This needs a token that can read the user's repositories (not only GITHUB_TOKEN
+      # of another repository). Forks are skipped; exclude_repo skips more.
+      - name: Repobeats - languages of the whole profile
+        uses: spatelpatidar/repobeats@v0.3.0
+        continue-on-error: true
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: spatelpatidar
+          card: languages
+          theme: radical
+          languages_options: layout=donut&langs_count=8&exclude_repo=old-site,playground
+          filename: repobeats.languages.svg
           output_action: none
 
       # Custom colors: [0] background, [1] primary, [2] secondary, [3] text, [4] tertiary (optional).
