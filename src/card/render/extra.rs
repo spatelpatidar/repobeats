@@ -17,9 +17,10 @@ use svg::{
 
 use super::{
     CardOptions, CardRenderError, Palette, begin_section, color_comment, end_section, opacity,
-    panel, style, truncate_name,
+    panel, style, truncate_name, wave,
 };
 use crate::{
+    card::{LanguageLayout, LanguagesOptions},
     domain::RepositoryName,
     model::{ActivitySnapshot, RepoOverview},
 };
@@ -30,6 +31,18 @@ const INNER: u32 = 813;
 /// Wraps `body` in an SVG whose pixel size follows `options.size` and whose
 /// height follows the content (`view_height` in the 814-wide coordinate space).
 fn finish(body: String, view_height: u32, options: CardOptions, palette: &Palette) -> String {
+    let comment = color_comment(&options);
+    finish_with(body, view_height, options, palette, comment)
+}
+
+/// [`finish`] with the comment that names the theme chosen by the caller.
+fn finish_with(
+    body: String,
+    view_height: u32,
+    options: CardOptions,
+    palette: &Palette,
+    comment: svg::node::Comment,
+) -> String {
     let (width, _) = options.size.dimensions();
     let height = (f64::from(width) * f64::from(view_height) / f64::from(WIDTH)).round() as u32;
     Document::new()
@@ -37,7 +50,7 @@ fn finish(body: String, view_height: u32, options: CardOptions, palette: &Palett
         .set("height", height)
         .set("viewBox", (0, 0, WIDTH, view_height))
         .set("fill", "none")
-        .add(color_comment(&options))
+        .add(comment)
         .add(Style::new(style(options.animate)))
         .add(
             Rectangle::new()
@@ -176,16 +189,103 @@ fn percent(part: u64, total: u64) -> String {
     }
 }
 
-/// Language breakdown. Shows the 8 largest languages and groups the rest as "Other".
-pub fn render_languages(
-    repository: &RepositoryName,
+/// Who a languages card is about.
+#[derive(Clone, Copy, Debug)]
+pub enum LanguagesSubject<'a> {
+    /// The languages of one repository.
+    Repository(&'a RepositoryName),
+    /// The languages across the repositories a user owns.
+    User { login: &'a str, repositories: usize },
+}
+
+impl<'a> From<&'a RepositoryName> for LanguagesSubject<'a> {
+    fn from(repository: &'a RepositoryName) -> Self {
+        Self::Repository(repository)
+    }
+}
+
+impl LanguagesSubject<'_> {
+    fn title(&self) -> &'static str {
+        match self {
+            Self::Repository(_) => "Languages",
+            Self::User { .. } => "Most used languages",
+        }
+    }
+
+    /// The text at the right of the header.
+    fn caption(&self) -> String {
+        match self {
+            Self::Repository(repository) => repository.to_string(),
+            Self::User {
+                login,
+                repositories,
+            } => {
+                let noun = if *repositories == 1 { "repo" } else { "repos" };
+                format!("{login} · {repositories} {noun}")
+            }
+        }
+    }
+
+    fn name(&self) -> String {
+        match self {
+            Self::Repository(repository) => repository.to_string(),
+            Self::User { login, .. } => (*login).to_owned(),
+        }
+    }
+}
+
+/// The panel behind a languages card, with its title and the header caption.
+fn languages_header(
+    body: &mut String,
+    panel_height: u32,
+    title: &str,
+    caption: String,
+    palette: &Palette,
+) {
+    begin_section(body, 0);
+    panel(body, 0, 0, INNER, panel_height, palette);
+    label(
+        body,
+        plain(12, 29, "sans small bold", &palette.accent),
+        title,
+    );
+    label(
+        body,
+        Label {
+            end: true,
+            ..plain(801, 29, "mono smaller", &palette.secondary_text)
+        },
+        caption,
+    );
+    end_section(body);
+}
+
+/// Language breakdown of a repository or of a whole profile. Shows the largest
+/// languages (`langs_count`) and groups the rest as "Other", in one of three
+/// layouts. Languages named in `hide` are left out before the percentages are
+/// worked out.
+pub fn render_languages<'a>(
+    subject: impl Into<LanguagesSubject<'a>>,
     languages: &[(String, u64)],
     options: CardOptions,
+    card: &LanguagesOptions,
 ) -> String {
-    const SHOWN: usize = 8;
-    const COLUMNS: usize = 4;
-    let palette = &Palette::resolve(&options);
-    let total: u64 = languages.iter().map(|(_, bytes)| bytes).sum();
+    let subject = subject.into();
+    let palette = &Palette::for_languages(&options, card);
+    let comment = svg::node::Comment::new(match &options.colors {
+        Some(colors) => colors.describe(),
+        None => format!("repobeats languages theme: {}", card.theme.id),
+    });
+    let title = card
+        .title
+        .clone()
+        .unwrap_or_else(|| subject.title().to_owned());
+    let visible: Vec<(String, u64)> = languages
+        .iter()
+        .filter(|(name, _)| !card.hides(name))
+        .cloned()
+        .collect();
+    let total: u64 = visible.iter().map(|(_, bytes)| bytes).sum();
     let mut body = String::new();
 
     if total == 0 {
@@ -194,7 +294,7 @@ pub fn render_languages(
         label(
             &mut body,
             plain(12, 29, "sans small bold", &palette.accent),
-            "Languages",
+            title,
         );
         label(
             &mut body,
@@ -202,41 +302,46 @@ pub fn render_languages(
                 end: true,
                 ..plain(801, 29, "mono smaller", &palette.secondary_text)
             },
-            format!("No language data for {repository}"),
+            format!("No language data for {}", subject.name()),
         );
         end_section(&mut body);
-        return finish(body, 48, options, palette);
+        return finish_with(body, 48, options, palette, comment);
     }
 
-    let mut shown: Vec<(String, u64)> = languages.iter().take(SHOWN).cloned().collect();
-    let rest: u64 = languages.iter().skip(SHOWN).map(|(_, bytes)| bytes).sum();
+    let count = card.shown();
+    let mut shown: Vec<(String, u64)> = visible.iter().take(count).cloned().collect();
+    let rest: u64 = visible.iter().skip(count).map(|(_, bytes)| bytes).sum();
     if rest > 0 {
         shown.push(("Other".to_owned(), rest));
     }
+    let caption = subject.caption();
+    let view_height = match card.layout {
+        LanguageLayout::Bar => bar_layout(&mut body, &shown, total, &title, caption, palette),
+        LanguageLayout::List => list_layout(&mut body, &shown, total, &title, caption, palette),
+        LanguageLayout::Donut => donut_layout(&mut body, &shown, total, &title, caption, palette),
+    };
+    finish_with(body, view_height, options, palette, comment)
+}
+
+/// A stacked bar with the languages in a grid under it.
+fn bar_layout(
+    body: &mut String,
+    shown: &[(String, u64)],
+    total: u64,
+    title: &str,
+    caption: String,
+    palette: &Palette,
+) -> u32 {
+    const COLUMNS: usize = 4;
     let rows = shown.len().div_ceil(COLUMNS) as u32;
     let panel_height = 82 + (rows - 1) * 24 + 18;
-    begin_section(&mut body, 0);
-    panel(&mut body, 0, 0, INNER, panel_height, palette);
-    label(
-        &mut body,
-        plain(12, 29, "sans small bold", &palette.accent),
-        "Languages",
-    );
-    label(
-        &mut body,
-        Label {
-            end: true,
-            ..plain(801, 29, "mono smaller", &palette.secondary_text)
-        },
-        repository.to_string(),
-    );
-    end_section(&mut body);
+    languages_header(body, panel_height, title, caption, palette);
 
     body.push_str(
         r#"<clipPath id="lang-clip"><rect x="12" y="44" width="789" height="10" rx="5"/></clipPath><g clip-path="url(#lang-clip)"><g class="wipe w0">"#,
     );
     let mut cursor = 12.0_f64;
-    for (name, bytes) in &shown {
+    for (name, bytes) in shown {
         let width = *bytes as f64 / total as f64 * 789.0;
         write!(
             body,
@@ -251,7 +356,7 @@ pub fn render_languages(
     for (index, (name, bytes)) in shown.iter().enumerate() {
         let x = 12 + (index % COLUMNS) as u32 * 199;
         let y = 82 + (index / COLUMNS) as u32 * 24;
-        begin_section(&mut body, index + 2);
+        begin_section(body, index + 2);
         write!(
             body,
             r#"<circle cx="{}" cy="{}" r="5" fill="{}"/>"#,
@@ -261,21 +366,169 @@ pub fn render_languages(
         )
         .unwrap();
         label(
-            &mut body,
+            body,
             plain(x + 16, y, "sans smaller", &palette.text),
             ellipsize(name, 13),
         );
         label(
-            &mut body,
+            body,
             Label {
                 end: true,
                 ..plain(x + 178, y, "mono smaller", &palette.secondary_text)
             },
             percent(*bytes, total),
         );
-        end_section(&mut body);
+        end_section(body);
     }
-    finish(body, panel_height + 1, options, palette)
+    panel_height + 1
+}
+
+/// One row per language: its name and share, and a bar of that share.
+fn list_layout(
+    body: &mut String,
+    shown: &[(String, u64)],
+    total: u64,
+    title: &str,
+    caption: String,
+    palette: &Palette,
+) -> u32 {
+    const TOP: u32 = 72;
+    const PITCH: u32 = 34;
+    let rows = shown.len() as u32;
+    let panel_height = TOP + (rows - 1) * PITCH + 17 + 14;
+    languages_header(body, panel_height, title, caption, palette);
+
+    for (index, (name, bytes)) in shown.iter().enumerate() {
+        let y = TOP + index as u32 * PITCH;
+        let width = (*bytes as f64 / total as f64 * 789.0).max(2.0);
+        begin_section(body, index + 1);
+        write!(
+            body,
+            r#"<rect x="12" y="{bar}" width="789" height="8" rx="4" fill="{track}" fill-opacity="0.25"/><rect class="hbar w{wave}" x="12" y="{bar}" width="{width:.2}" height="8" rx="4" fill="{color}"/>"#,
+            bar = y + 9,
+            track = palette.secondary_text,
+            wave = wave(index, shown.len()),
+            color = language_color(name),
+        )
+        .unwrap();
+        label(
+            body,
+            plain(12, y, "sans smaller", &palette.text),
+            ellipsize(name, 40),
+        );
+        label(
+            body,
+            Label {
+                end: true,
+                ..plain(801, y, "mono smaller", &palette.secondary_text)
+            },
+            percent(*bytes, total),
+        );
+        end_section(body);
+    }
+    panel_height + 1
+}
+
+/// A ring chart on the left, the languages in a list (two lists, when there
+/// are many) on the right.
+fn donut_layout(
+    body: &mut String,
+    shown: &[(String, u64)],
+    total: u64,
+    title: &str,
+    caption: String,
+    palette: &Palette,
+) -> u32 {
+    const RADIUS: f64 = 58.0;
+    const THICKNESS: f64 = 22.0;
+    const PITCH: u32 = 26;
+    const HEADER: f64 = 52.0;
+    let columns: usize = if shown.len() > 9 { 2 } else { 1 };
+    let per_column = shown.len().div_ceil(columns) as u32;
+    let panel_height = (HEADER as u32 + per_column * PITCH + 24).max(206);
+    languages_header(body, panel_height, title, caption, palette);
+
+    let body_height = f64::from(panel_height) - HEADER;
+    let (cx, cy) = (118.0_f64, HEADER + body_height / 2.0);
+    let circumference = 2.0 * std::f64::consts::PI * RADIUS;
+    begin_section(body, 1);
+    let mut offset = 0.0_f64;
+    for (name, bytes) in shown {
+        let length = *bytes as f64 / total as f64 * circumference;
+        // A hairline gap between slices, unless there is only one.
+        let drawn = if shown.len() > 1 {
+            (length - 1.5).max(0.5)
+        } else {
+            length
+        };
+        write!(
+            body,
+            r#"<circle cx="{cx}" cy="{cy:.1}" r="{RADIUS}" fill="none" stroke="{color}" stroke-width="{THICKNESS}" stroke-dasharray="{drawn:.2} {circumference:.2}" stroke-dashoffset="-{offset:.2}" transform="rotate(-90 {cx} {cy:.1})"/>"#,
+            color = language_color(name),
+        )
+        .unwrap();
+        offset += length;
+    }
+    let (top_name, top_bytes) = &shown[0];
+    for (text, y, class, fill) in [
+        (
+            ellipsize(top_name, 12),
+            cy - 4.0,
+            "sans smaller",
+            &palette.secondary_text,
+        ),
+        (
+            percent(*top_bytes, total),
+            cy + 16.0,
+            "sans small bold",
+            &palette.text,
+        ),
+    ] {
+        body.push_str(
+            &Text::new(text)
+                .set("x", cx)
+                .set("y", format!("{y:.1}"))
+                .set("class", class)
+                .set("fill", fill.to_string())
+                .set("text-anchor", "middle")
+                .to_string(),
+        );
+    }
+    end_section(body);
+
+    let legend_top = HEADER + (body_height - f64::from(per_column * PITCH)) / 2.0;
+    let span = if columns == 1 { 520 } else { 250 };
+    let name_width = if columns == 1 { 30 } else { 14 };
+    for (index, (name, bytes)) in shown.iter().enumerate() {
+        let column = index as u32 / per_column;
+        let row = index as u32 % per_column;
+        let x = 252 + column * 280;
+        let y = (legend_top + f64::from(row * PITCH) + 17.0).round() as u32;
+        begin_section(body, index + 2);
+        write!(
+            body,
+            r#"<circle cx="{}" cy="{}" r="5" fill="{}"/>"#,
+            x + 5,
+            y - 4,
+            language_color(name)
+        )
+        .unwrap();
+        label(
+            body,
+            plain(x + 16, y, "sans smaller", &palette.text),
+            ellipsize(name, name_width),
+        );
+        label(
+            body,
+            Label {
+                end: true,
+                ..plain(x + span, y, "mono smaller", &palette.secondary_text)
+            },
+            percent(*bytes, total),
+        );
+        end_section(body);
+    }
+    panel_height + 1
 }
 
 // ------------------------------------------------------------- contributors

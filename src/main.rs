@@ -5,8 +5,9 @@ use chrono::Utc;
 use repobeats::{
     card::{
         CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GraphOptions,
-        PeriodDays, SvgCardRenderer, card_theme_ids, graph_dates, parse_card_theme,
-        render_contributors, render_graph, render_languages, render_overview,
+        LanguagesOptions, LanguagesSubject, PeriodDays, SvgCardRenderer, card_theme_ids,
+        graph_dates, parse_card_theme, render_contributors, render_graph, render_languages,
+        render_overview,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -37,6 +38,13 @@ Every option can also be set with a REPOBEATS_<NAME> environment variable.
 Example: --colors \"#0d1117,#58a6ff,#bc8cff,#e6edf3,#f78166\"
 --animate false writes a static card (animations are on by default).
 
+--card languages draws the languages of one repository (--repo OWNER/NAME) or,
+with only --user, of all the repositories that user owns (a token is needed).
+It has its own themes (light, dark, github-dimmed, dracula, nord, tokyo-night,
+solarized-light today). Extra options go in --languages-options as a URL query
+string (theme, layout=bar|list|donut, langs_count, hide, exclude_repo,
+size_weight, count_weight, custom_title).
+
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and
 needs a token. The graph has its own list of themes, so --theme is read from
@@ -57,6 +65,7 @@ struct Args {
     colors: Option<String>,
     animate: Option<String>,
     graph_options: Option<String>,
+    languages_options: Option<String>,
     filename: Option<String>,
     max_pages: Option<String>,
 }
@@ -80,6 +89,7 @@ impl Args {
                 "--colors" => &mut args.colors,
                 "--animate" => &mut args.animate,
                 "--graph-options" => &mut args.graph_options,
+                "--languages-options" => &mut args.languages_options,
                 "--filename" => &mut args.filename,
                 "--max-pages" => &mut args.max_pages,
                 other => bail!("unknown argument `{other}`\n\n{USAGE}"),
@@ -166,10 +176,7 @@ async fn repository_card(
             let snapshot = collector.collect(repository).await?;
             render_contributors(&snapshot, options)?
         }
-        CardKind::Languages => {
-            let languages = collector.languages(repository).await?;
-            render_languages(repository, &languages, options)
-        }
+        CardKind::Languages => bail!("the languages card is drawn by `run`"),
         CardKind::Overview => {
             let overview = collector.overview(repository).await?;
             render_overview(&overview, options)
@@ -187,19 +194,21 @@ async fn run() -> Result<()> {
     // The graph has its own themes (`GraphTheme`), so for it `--theme` is read
     // as one of those and the repository card themes are not consulted.
     let theme_arg = pick(args.theme.take(), "THEME");
-    let (theme, shared_theme, graph_theme) = if kind == CardKind::Graph {
-        (CardTheme::default(), None, theme_arg)
-    } else {
-        // A repository card takes its own themes, and the graph's until it
-        // has its own copy of them.
-        let (theme, shared) = match theme_arg {
-            None => (CardTheme::default(), None),
-            Some(value) => parse_card_theme(kind, &value).with_context(|| {
-                format!("invalid theme `{value}` (use {})", card_theme_ids(kind))
-            })?,
+    // The languages card has its own themes too (`LanguageTheme`).
+    let (theme, shared_theme, graph_theme) =
+        if matches!(kind, CardKind::Graph | CardKind::Languages) {
+            (CardTheme::default(), None, theme_arg)
+        } else {
+            // A repository card takes its own themes, and the graph's until it
+            // has its own copy of them.
+            let (theme, shared) = match theme_arg {
+                None => (CardTheme::default(), None),
+                Some(value) => parse_card_theme(kind, &value).with_context(|| {
+                    format!("invalid theme `{value}` (use {})", card_theme_ids(kind))
+                })?,
+            };
+            (theme, shared, None)
         };
-        (theme, shared, None)
-    };
     let options = CardOptions {
         kind,
         theme,
@@ -224,7 +233,7 @@ async fn run() -> Result<()> {
         .then(|| {
             let query = pick(args.graph_options.take(), "GRAPH_OPTIONS").unwrap_or_default();
             // `--theme` goes first, so a `theme=` inside --graph-options wins.
-            let query = match graph_theme {
+            let query = match graph_theme.clone() {
                 Some(theme) => format!(
                     "theme={}&{query}",
                     form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
@@ -232,6 +241,21 @@ async fn run() -> Result<()> {
                 None => query,
             };
             GraphOptions::from_query(&query)
+        })
+        .transpose()?;
+    let languages = (options.kind == CardKind::Languages)
+        .then(|| {
+            let query =
+                pick(args.languages_options.take(), "LANGUAGES_OPTIONS").unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside --languages-options wins.
+            let query = match graph_theme {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            LanguagesOptions::from_query(&query)
         })
         .transpose()?;
     let filename = PathBuf::from(
@@ -261,6 +285,31 @@ async fn run() -> Result<()> {
         eprintln!("repobeats: collecting contributions of {username} ({from} to {to})");
         let calendar = collector.contributions(&username, from, to).await?;
         render_graph(&calendar, today, options, &graph)?
+    } else if let Some(languages) = languages {
+        // `repo` draws one repository. With only a `user`, the card adds up
+        // all the repositories that user owns.
+        let wants_profile =
+            pick(args.repo.clone(), "REPO").is_none() && pick(args.user.clone(), "USER").is_some();
+        if wants_profile {
+            let login = username(&mut args)?;
+            eprintln!("repobeats: collecting the languages of all repositories of {login}");
+            let data = collector.user_languages(&login).await?;
+            let breakdown = data.breakdown(
+                &languages.exclude_repo,
+                languages.size_weight,
+                languages.count_weight,
+            );
+            let subject = LanguagesSubject::User {
+                login: &login,
+                repositories: data.repository_count(&languages.exclude_repo),
+            };
+            render_languages(subject, &breakdown, options, &languages)
+        } else {
+            let repository = repository(&mut args)?;
+            eprintln!("repobeats: collecting languages of {repository}");
+            let data = collector.languages(&repository).await?;
+            render_languages(&repository, &data, options, &languages)
+        }
     } else {
         let repository = repository(&mut args)?;
         eprintln!(

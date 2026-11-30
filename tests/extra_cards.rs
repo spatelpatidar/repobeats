@@ -3,9 +3,9 @@ use std::str::FromStr;
 use chrono::{Duration, TimeZone, Utc};
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, GraphTheme, PeriodDays,
-        SvgCardRenderer, card_theme_ids, parse_card_theme, render_contributors, render_languages,
-        render_overview,
+        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, GraphTheme, LanguagesOptions,
+        PeriodDays, SvgCardRenderer, card_theme_ids, parse_card_theme, render_contributors,
+        render_languages, render_overview,
     },
     domain::RepositoryName,
     model::{ActivitySnapshot, ContributorActivity, DailyActivity, RepoOverview, parse_languages},
@@ -119,7 +119,12 @@ fn every_theme_renders_every_card_with_its_own_background() {
         let cards = [
             SvgCardRenderer.render(&snapshot(), options).unwrap(),
             render_contributors(&snapshot(), options).unwrap(),
-            render_languages(&repository(), &[("Rust".into(), 10)], options),
+            render_languages(
+                &repository(),
+                &[("Rust".into(), 10)],
+                options,
+                &LanguagesOptions::default(),
+            ),
             render_overview(&overview, options),
         ];
         for svg in cards {
@@ -144,7 +149,12 @@ fn languages_card_shows_percentages_groups_the_tail_and_escapes_names() {
     for index in 0..8 {
         languages.push((format!("Tiny{index}"), 1));
     }
-    let svg = render_languages(&repository(), &languages, options(CardTheme::Dark));
+    let svg = render_languages(
+        &repository(),
+        &languages,
+        options(CardTheme::Dark),
+        &LanguagesOptions::from_query("theme=dark").unwrap(),
+    );
     let svg = flat(&svg);
 
     assert!(svg.contains(">Rust<"));
@@ -163,7 +173,12 @@ fn languages_card_shows_percentages_groups_the_tail_and_escapes_names() {
 
 #[test]
 fn languages_card_handles_a_repository_without_code() {
-    let svg = render_languages(&repository(), &[], CardOptions::default());
+    let svg = render_languages(
+        &repository(),
+        &[],
+        CardOptions::default(),
+        &LanguagesOptions::default(),
+    );
     let svg = flat(&svg);
     assert!(svg.contains("No language data for acme/widgets"));
 }
@@ -300,6 +315,7 @@ fn new_cards_scale_with_size() {
                 size,
                 ..CardOptions::default()
             },
+            &LanguagesOptions::default(),
         );
         let svg = flat(&svg);
         assert!(svg.contains(&format!("width=\"{width}\"")));
@@ -335,13 +351,12 @@ fn a_graph_only_theme_is_drawn_by_every_repository_card() {
     let cards = [
         SvgCardRenderer.render(&snapshot(), options).unwrap(),
         render_contributors(&snapshot(), options).unwrap(),
-        render_languages(&repository(), &[("Rust".into(), 10)], options),
         render_overview(&overview, options),
     ];
-    // Every card shows the background. The text color appears on the languages
-    // and overview cards, the accent on the activity card, as with any
-    // built-in theme.
-    let expected = [("#ff9a8b"), ("#2b1055"), ("#fde2e4"), ("#fde2e4")];
+    // Every card shows the background. The text color appears on the overview
+    // card, the accent on the activity card, as with any built-in theme. The
+    // languages card has its own themes and does not follow the graph.
+    let expected = [("#ff9a8b"), ("#2b1055"), ("#fde2e4")];
     for (index, (svg, color)) in cards.into_iter().zip(expected).enumerate() {
         let svg = flat(&svg);
         assert!(svg.contains("#2b1055"), "card {index}: background missing");
@@ -354,6 +369,26 @@ fn a_graph_only_theme_is_drawn_by_every_repository_card() {
     };
     let svg = flat(&render_overview(&overview, custom));
     assert!(svg.contains("#010203") && !svg.contains("#2b1055"));
+}
+
+/// The languages card reads its own list, so a graph theme it has no copy of
+/// is refused and a theme it has is drawn.
+#[test]
+fn the_languages_card_has_its_own_themes() {
+    assert!(LanguagesOptions::from_query("theme=sunset").is_err());
+    assert!(parse_card_theme(CardKind::Languages, "dracula").is_some());
+    let languages = [("Rust".into(), 10)];
+    let draw = |query: &str| {
+        flat(&render_languages(
+            &repository(),
+            &languages,
+            CardOptions::default(),
+            &LanguagesOptions::from_query(query).unwrap(),
+        ))
+    };
+    assert!(draw("theme=dracula").contains("#282a36"));
+    assert_ne!(draw("layout=donut"), draw("layout=list"));
+    assert_ne!(draw("layout=bar"), draw("layout=list"));
 }
 
 #[test]

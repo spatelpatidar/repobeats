@@ -6,10 +6,11 @@
 //! curl 'http://localhost:5100/graph?username=octocat&days=31&area=true'
 //! ```
 //!
-//! `GET /languages` and `GET /overview` return the repository cards of the
-//! same names (`?repo=owner/name`). Without a `repo` they show the page that
-//! builds the card instead, so the pages live at `/languages` and `/overview`
-//! with no `.html`. The old `/languages.html`, `/overview.html` and
+//! `GET /languages` and `GET /overview` return the cards of the same names:
+//! `?repo=owner/name` for one repository, and on `/languages` also `?user=name`
+//! for the languages across all the repositories that user owns. Without
+//! either they show the page that builds the card instead, so the pages live
+//! at `/languages` and `/overview` with no `.html`. The old `/languages.html`, `/overview.html` and
 //! `/index.html` addresses redirect there. `/` is the graph page.
 //!
 //! `GET /themes?card=graph|languages|overview` lists the themes of one card.
@@ -42,12 +43,13 @@ use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
         CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GRAPH_THEMES, GraphOptions,
-        card_theme_colors, card_theme_ids, graph_dates, graph_only_themes, parse_card_theme,
-        render_graph, render_graph_error, render_languages, render_overview, shared_theme_colors,
+        LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, card_theme_colors, card_theme_ids,
+        graph_dates, graph_only_themes, parse_card_theme, render_graph, render_graph_error,
+        render_languages, render_overview, shared_theme_colors,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
-    model::{ContributionCalendar, LanguageBreakdown, RepoOverview},
+    model::{ContributionCalendar, LanguageBreakdown, RepoOverview, UserLanguages},
     params::{ParamError, invalid, parse_bool, parse_enum},
 };
 
@@ -101,6 +103,8 @@ struct App {
     ttl: Duration,
     cache: Mutex<Cache>,
     languages: Memo<LanguageBreakdown>,
+    /// The languages of every repository of a user, by lowercased login.
+    user_languages: Memo<UserLanguages>,
     overviews: Memo<RepoOverview>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
     allowed_owners: HashSet<String>,
@@ -222,22 +226,84 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
 
     let mut card = card_options(&get)?;
     card.kind = kind;
-    if let Some(theme) = get("theme") {
+    // The languages card reads its own theme, in `LanguagesOptions`.
+    if kind != CardKind::Languages
+        && let Some(theme) = get("theme")
+    {
         let (own, shared) = parse_card_theme(kind, theme)
             .ok_or_else(|| invalid("theme", theme, &format!("use {}", card_theme_ids(kind))))?;
         card.theme = own;
         card.shared_theme = shared;
     }
     if let Some(colors) = get("colors") {
-        card.colors = Some(colors.parse::<ColorScheme>().map_err(|_| {
-            invalid(
-                "colors",
-                colors,
-                "use 4 or 5 hex codes: background, primary, secondary, text, tertiary (optional)",
-            )
-        })?);
+        card.colors = Some(parse_colors(colors)?);
     }
     Ok(RepoRequest { repository, card })
+}
+
+fn parse_colors(colors: &str) -> Result<ColorScheme, ParamError> {
+    colors.parse::<ColorScheme>().map_err(|_| {
+        invalid(
+            "colors",
+            colors,
+            "use 4 or 5 hex codes: background, primary, secondary, text, tertiary (optional)",
+        )
+    })
+}
+
+/// What a languages card is about.
+enum LanguagesTarget {
+    Repository(RepositoryName),
+    User(String),
+}
+
+struct LanguagesRequest {
+    target: LanguagesTarget,
+    card: CardOptions,
+    languages: LanguagesOptions,
+}
+
+/// `repo=owner/name` (or `user=owner&repo=name`) for one repository, as for
+/// the other cards. With no `repo`, `user=name` (`username` and `owner` work
+/// too) is every repository that user owns, forks left out.
+fn parse_languages_request(query: &str) -> Result<LanguagesRequest, ParamError> {
+    let languages = LanguagesOptions::from_query(query)?;
+    let pairs = form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
+        .filter(|(_, value)| !value.is_empty())
+        .collect::<Vec<_>>();
+    let get = |name: &str| {
+        pairs
+            .iter()
+            .rev()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    };
+    if get("repo").is_some() {
+        let RepoRequest { repository, card } = parse_repo_request(query, CardKind::Languages)?;
+        return Ok(LanguagesRequest {
+            target: LanguagesTarget::Repository(repository),
+            card,
+            languages,
+        });
+    }
+    let user = get("user")
+        .or_else(|| get("username"))
+        .or_else(|| get("owner"))
+        .ok_or(ParamError::Conflict(
+            "give repo=owner/name for one repository, or user=name for all of a user's repositories",
+        ))?;
+    let login = parse_username(user).map_err(|_| invalid("user", user, "use a GitHub username"))?;
+    let mut card = card_options(&get)?;
+    card.kind = CardKind::Languages;
+    if let Some(colors) = get("colors") {
+        card.colors = Some(parse_colors(colors)?);
+    }
+    Ok(LanguagesRequest {
+        target: LanguagesTarget::User(login),
+        card,
+        languages,
+    })
 }
 
 fn svg(status: StatusCode, cache: &'static str, body: String) -> Response {
@@ -306,24 +372,27 @@ async fn graph(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Respon
     }
 }
 
-/// True when the query names a repository. `/languages` and `/overview` draw
+/// True when the query names what to draw. `/languages` and `/overview` draw
 /// the card then, and show the page that builds the card URL otherwise.
-fn names_a_repo(query: &str) -> bool {
-    form_urlencoded::parse(query.as_bytes())
-        .any(|(key, value)| key.eq_ignore_ascii_case("repo") && !value.trim().is_empty())
+/// `names` are the parameters that count: `repo`, and on `/languages` also
+/// `user`, `username` and `owner`.
+fn names_a_target(query: &str, names: &[&str]) -> bool {
+    form_urlencoded::parse(query.as_bytes()).any(|(key, value)| {
+        !value.trim().is_empty() && names.iter().any(|name| key.eq_ignore_ascii_case(name))
+    })
 }
 
 async fn languages(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
-    if !names_a_repo(&query) {
+    if !names_a_target(&query, &["repo", "user", "username", "owner"]) {
         return Html(LANGUAGES_PAGE).into_response();
     }
-    repository_card(&app, &query, CardKind::Languages).await
+    languages_card(&app, &query).await
 }
 
 async fn overview(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
-    if !names_a_repo(&query) {
+    if !names_a_target(&query, &["repo"]) {
         return Html(OVERVIEW_PAGE).into_response();
     }
     repository_card(&app, &query, CardKind::Overview).await
@@ -366,23 +435,59 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
         Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
     };
     let RepoRequest { repository, card } = request;
-    if !app.allowed_owners.is_empty()
-        && !app
-            .allowed_owners
-            .contains(&repository.owner().to_ascii_lowercase())
-    {
-        return failure(
-            StatusCode::FORBIDDEN,
-            &format!(
-                "this server does not draw cards for `{}`",
-                repository.owner()
-            ),
-        );
+    if let Some(refusal) = refuse_owner(app, repository.owner()) {
+        return refusal;
     }
     let key = repository.to_string().to_ascii_lowercase();
     let ttl = app.ttl;
-    let body = match kind {
-        CardKind::Languages => {
+    let data = match app.overviews.get(&key, ttl) {
+        Some(data) => data,
+        None => match app.collector.overview(&repository).await {
+            Ok(data) => {
+                let data = Arc::new(data);
+                app.overviews.put(key, Arc::clone(&data), ttl);
+                data
+            }
+            Err(error) => return github_failure(&repository.to_string(), &error),
+        },
+    };
+    svg(
+        StatusCode::OK,
+        "public, max-age=1800",
+        render_overview(&data, card),
+    )
+}
+
+/// The refusal for an owner the server is not set up to draw cards for, when
+/// `REPOBEATS_ALLOWED_OWNERS` limits them.
+fn refuse_owner(app: &App, owner: &str) -> Option<Response> {
+    (!app.allowed_owners.is_empty() && !app.allowed_owners.contains(&owner.to_ascii_lowercase()))
+        .then(|| {
+            failure(
+                StatusCode::FORBIDDEN,
+                &format!("this server does not draw cards for `{owner}`"),
+            )
+        })
+}
+
+/// The languages card of one repository, or of all of a user's repositories.
+async fn languages_card(app: &App, query: &str) -> Response {
+    let request = match parse_languages_request(query) {
+        Ok(request) => request,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    let LanguagesRequest {
+        target,
+        card,
+        languages,
+    } = request;
+    let ttl = app.ttl;
+    let body = match target {
+        LanguagesTarget::Repository(repository) => {
+            if let Some(refusal) = refuse_owner(app, repository.owner()) {
+                return refusal;
+            }
+            let key = repository.to_string().to_ascii_lowercase();
             let data = match app.languages.get(&key, ttl) {
                 Some(data) => data,
                 None => match app.collector.languages(&repository).await {
@@ -394,21 +499,36 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
                     Err(error) => return github_failure(&repository.to_string(), &error),
                 },
             };
-            render_languages(&repository, &data, card)
+            render_languages(&repository, &data, card, &languages)
         }
-        _ => {
-            let data = match app.overviews.get(&key, ttl) {
+        LanguagesTarget::User(login) => {
+            if let Some(refusal) = refuse_owner(app, &login) {
+                return refusal;
+            }
+            // The data is cached whole, so every `exclude_repo`, weighting,
+            // theme and layout of a profile is answered from one fetch.
+            let key = login.to_ascii_lowercase();
+            let data = match app.user_languages.get(&key, ttl) {
                 Some(data) => data,
-                None => match app.collector.overview(&repository).await {
+                None => match app.collector.user_languages(&login).await {
                     Ok(data) => {
                         let data = Arc::new(data);
-                        app.overviews.put(key, Arc::clone(&data), ttl);
+                        app.user_languages.put(key, Arc::clone(&data), ttl);
                         data
                     }
-                    Err(error) => return github_failure(&repository.to_string(), &error),
+                    Err(error) => return github_failure(&login, &error),
                 },
             };
-            render_overview(&data, card)
+            let breakdown = data.breakdown(
+                &languages.exclude_repo,
+                languages.size_weight,
+                languages.count_weight,
+            );
+            let subject = LanguagesSubject::User {
+                login: &login,
+                repositories: data.repository_count(&languages.exclude_repo),
+            };
+            render_languages(subject, &breakdown, card, &languages)
         }
     };
     svg(StatusCode::OK, "public, max-age=1800", body)
@@ -420,9 +540,10 @@ async fn page() -> Html<&'static str> {
 
 /// The themes of one card as JSON, so its page can show them as swatches.
 /// `GET /themes?card=graph` (the default), `languages`, `overview`, `activity`
-/// or `contributors`. The graph's list is `GRAPH_THEMES`. The repository
-/// cards list their own `CardTheme`s, then the themes only the graph has,
-/// until the card gets its own copy (`CardKind::shares_graph_themes`).
+/// or `contributors`. The graph's list is `GRAPH_THEMES` and the languages
+/// card's is `LANGUAGE_THEMES`. The other repository cards list their own
+/// `CardTheme`s, then the themes only the graph has, until they get their own
+/// copy (`CardKind::shares_graph_themes`).
 async fn themes(RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     let card = form_urlencoded::parse(query.as_bytes())
@@ -472,7 +593,19 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
                 serde_json::Value::Object(entry)
             })
             .collect(),
-        CardKind::Activity | CardKind::Languages | CardKind::Contributors | CardKind::Overview => {
+        CardKind::Languages => LANGUAGE_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Activity | CardKind::Contributors | CardKind::Overview => {
             let own = CardTheme::ALL.iter().map(|theme| {
                 let mut entry = serde_json::Map::new();
                 entry.insert("id".into(), theme.id().into());
@@ -545,6 +678,7 @@ async fn main() -> Result<()> {
         ttl: Duration::from_secs(ttl),
         cache: Mutex::new(HashMap::new()),
         languages: Memo::new(),
+        user_languages: Memo::new(),
         overviews: Memo::new(),
         allowed_owners: env::var("REPOBEATS_ALLOWED_OWNERS")
             .unwrap_or_default()
@@ -594,7 +728,7 @@ mod tests {
     use super::*;
 
     fn parse(query: &str) -> Result<RepoRequest, ParamError> {
-        parse_repo_request(query, CardKind::Languages)
+        parse_repo_request(query, CardKind::Overview)
     }
 
     #[test]
@@ -602,7 +736,7 @@ mod tests {
         let request = parse("repo=spatelpatidar/repobeats&theme=dracula").unwrap();
         assert_eq!(request.repository.to_string(), "spatelpatidar/repobeats");
         assert_eq!(request.card.theme, CardTheme::Dracula);
-        assert_eq!(request.card.kind, CardKind::Languages);
+        assert_eq!(request.card.kind, CardKind::Overview);
     }
 
     #[test]
@@ -630,13 +764,41 @@ mod tests {
     }
 
     #[test]
-    fn a_query_with_a_repo_is_a_card_and_without_one_is_the_page() {
-        assert!(!names_a_repo(""));
-        assert!(!names_a_repo("theme=dark"));
-        assert!(!names_a_repo("repo="));
-        assert!(!names_a_repo("open=octocat/hello"));
-        assert!(names_a_repo("repo=octocat/hello"));
-        assert!(names_a_repo("theme=dark&REPO=octocat%2Fhello"));
+    fn a_query_with_a_target_is_a_card_and_without_one_is_the_page() {
+        let repo = ["repo"];
+        let languages = ["repo", "user", "username", "owner"];
+        assert!(!names_a_target("", &repo));
+        assert!(!names_a_target("theme=dark", &repo));
+        assert!(!names_a_target("repo=", &repo));
+        assert!(!names_a_target("open=octocat/hello", &languages));
+        assert!(names_a_target("repo=octocat/hello", &repo));
+        assert!(names_a_target("theme=dark&REPO=octocat%2Fhello", &repo));
+        // A user alone is a languages card, but not an overview card.
+        assert!(names_a_target("user=octocat", &languages));
+        assert!(!names_a_target("user=octocat", &repo));
+    }
+
+    #[test]
+    fn the_languages_request_is_a_repository_or_a_user() {
+        let target = |query: &str| parse_languages_request(query).map(|r| r.target);
+        assert!(matches!(
+            target("repo=octocat/hello&theme=nord"),
+            Ok(LanguagesTarget::Repository(_))
+        ));
+        assert!(matches!(
+            target("user=octocat&layout=donut&exclude_repo=a,b"),
+            Ok(LanguagesTarget::User(login)) if login == "octocat"
+        ));
+        // A repository wins when both are given, and `user=` is its owner.
+        assert!(matches!(
+            target("user=octocat&repo=hello"),
+            Ok(LanguagesTarget::Repository(_))
+        ));
+        assert!(target("layout=donut").is_err());
+        assert!(target("user=-bad-").is_err());
+        assert!(target("user=octocat&theme=neon").is_err());
+        // Graph-only themes are not languages themes.
+        assert!(target("user=octocat&theme=github-dimmed").is_ok());
     }
 
     fn location(redirect: Redirect) -> (StatusCode, String) {
@@ -691,7 +853,7 @@ mod tests {
         }
         assert_eq!(ids(CardKind::Graph).len(), GRAPH_THEMES.len());
         assert_eq!(ids(CardKind::Overview).len(), CardTheme::ALL.len());
-        assert_eq!(ids(CardKind::Languages), ids(CardKind::Overview));
+        assert_eq!(ids(CardKind::Languages).len(), LANGUAGE_THEMES.len());
     }
 
     #[test]

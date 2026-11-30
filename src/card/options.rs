@@ -96,7 +96,9 @@ impl CardKind {
     /// offers the themes of [`GRAPH_THEMES`]. Set a kind to `false` here once
     /// it has its own list, and it stops following the graph.
     pub const fn shares_graph_themes(self) -> bool {
-        !matches!(self, Self::Graph)
+        // The graph is the list the others follow. The languages card has its
+        // own (`LANGUAGE_THEMES`).
+        !matches!(self, Self::Graph | Self::Languages)
     }
 }
 

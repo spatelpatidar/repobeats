@@ -9,14 +9,17 @@ use svg::{
 };
 use thiserror::Error;
 
-use super::{CardOptions, CardTheme, ColorScheme, GraphTheme, PeriodDays, Rgb};
+use super::{
+    CardOptions, CardTheme, ColorScheme, GraphTheme, LanguageTheme, LanguagesOptions, PeriodDays,
+    Rgb,
+};
 
 mod extra;
 mod graph;
 pub use graph::{GraphError, graph_dates, render_error as render_graph_error, render_graph};
 
 use crate::model::{ActivitySnapshot, ContributorActivity, DailyActivity};
-pub use extra::{render_contributors, render_languages, render_overview};
+pub use extra::{LanguagesSubject, render_contributors, render_languages, render_overview};
 
 pub trait CardRenderer {
     fn render(
@@ -289,6 +292,28 @@ impl Palette {
             (Some(colors), _) => Self::custom(colors),
             (None, Some(theme)) => Self::for_graph_theme(theme),
             (None, None) => Self::for_theme(options.theme),
+        }
+    }
+
+    /// The languages card has its own themes (`LANGUAGE_THEMES`). A custom
+    /// `colors` list still replaces the theme, as on every card.
+    fn for_languages(options: &CardOptions, card: &LanguagesOptions) -> Self {
+        match &options.colors {
+            Some(colors) => Self::custom(colors),
+            None => Self::for_language_theme(&card.theme),
+        }
+    }
+
+    fn for_language_theme(theme: &LanguageTheme) -> Self {
+        Self {
+            background: c(theme.background),
+            panel_fill: c(theme.panel),
+            panel_stroke: c(theme.border),
+            panel_highlight: c(theme.highlight),
+            secondary_text: c(theme.muted),
+            text: c(theme.text),
+            accent: c(theme.title),
+            ..Self::for_theme(CardTheme::Light)
         }
     }
 
