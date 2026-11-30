@@ -10,7 +10,10 @@ pub use colors::{COLOR_ROLES, ColorError, ColorScheme, Rgb};
 pub use graph_options::{Background, GraphColors, GraphOptions, GraphRange, LabelMode};
 pub use graph_theme::{GRAPH_THEMES, GraphTheme};
 pub use language_theme::{LANGUAGE_THEMES, LanguageTheme};
-pub use languages_options::{LanguageLayout, LanguagesOptions, MAX_LANGUAGES};
+pub use languages_options::{
+    ColorOverrides, LanguageLayout, LanguagesOptions, MAX_LANGUAGES, MAX_WIDTH, MIN_WIDTH,
+    StatsFormat,
+};
 pub use options::{
     CardKind, CardOptions, CardSize, CardTheme, PeriodDays, PeriodDaysError, card_theme_ids,
     graph_only_themes, parse_card_theme,

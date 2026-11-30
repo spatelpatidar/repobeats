@@ -40,10 +40,12 @@ Example: --colors \"#0d1117,#58a6ff,#bc8cff,#e6edf3,#f78166\"
 
 --card languages draws the languages of one repository (--repo OWNER/NAME) or,
 with only --user, of all the repositories that user owns (a token is needed).
-It has its own themes (light, dark, github-dimmed, dracula, nord, tokyo-night,
-solarized-light today). Extra options go in --languages-options as a URL query
-string (theme, layout=bar|list|donut, langs_count, hide, exclude_repo,
-size_weight, count_weight, custom_title).
+It has its own themes, the list of github-readme-stats (default, radical,
+tokyonight, dracula, ...). Extra options go in --languages-options as a URL
+query string (theme, layout=normal|compact|donut|donut-vertical|pie,
+langs_count, hide, hide_progress, stats_format, card_width, hide_title,
+hide_border, border_radius, title_color, text_color, bg_color, border_color,
+exclude_repo, size_weight, count_weight, custom_title).
 
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and

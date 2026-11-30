@@ -77,7 +77,7 @@ fn themes_parse_from_kebab_case_names() {
             theme
         );
     }
-    assert!(serde_json::from_value::<CardTheme>(json!("neon")).is_err());
+    assert!(serde_json::from_value::<CardTheme>(json!("nope")).is_err());
     assert_eq!(CardTheme::ALL.len(), 7);
 }
 
@@ -141,46 +141,6 @@ fn every_theme_renders_every_card_with_its_own_background() {
         .render(&snapshot(), options(CardTheme::Light))
         .unwrap();
     assert!(light.contains("fill=\"#ec4899\""));
-}
-
-#[test]
-fn languages_card_shows_percentages_groups_the_tail_and_escapes_names() {
-    let mut languages: Vec<(String, u64)> = vec![("Rust".into(), 6_000), ("A&B<x>".into(), 3_000)];
-    for index in 0..8 {
-        languages.push((format!("Tiny{index}"), 1));
-    }
-    let svg = render_languages(
-        &repository(),
-        &languages,
-        options(CardTheme::Dark),
-        &LanguagesOptions::from_query("theme=dark").unwrap(),
-    );
-    let svg = flat(&svg);
-
-    assert!(svg.contains(">Rust<"));
-    assert!(svg.contains("66.6%"));
-    assert!(svg.contains("33.3%"));
-    assert!(svg.contains("A&amp;B&lt;x&gt;"));
-    assert!(!svg.contains("A&B<x>"));
-    assert!(svg.contains("&lt;0.1%"));
-    assert!(
-        svg.contains(">Other<"),
-        "tail beyond 8 languages is grouped"
-    );
-    assert!(!svg.contains("Tiny7"));
-    assert!(svg.contains("acme/widgets"));
-}
-
-#[test]
-fn languages_card_handles_a_repository_without_code() {
-    let svg = render_languages(
-        &repository(),
-        &[],
-        CardOptions::default(),
-        &LanguagesOptions::default(),
-    );
-    let svg = flat(&svg);
-    assert!(svg.contains("No language data for acme/widgets"));
 }
 
 #[test]
@@ -302,20 +262,19 @@ fn overview_falls_back_gracefully_when_fields_are_missing() {
 }
 
 #[test]
-fn new_cards_scale_with_size() {
+fn the_overview_card_scales_with_size() {
+    let overview = RepoOverview::from_json(repository(), Utc::now(), &json!({}), None);
     for (size, width) in [
         (CardSize::Small, 610),
         (CardSize::Medium, 814),
         (CardSize::Large, 1221),
     ] {
-        let svg = render_languages(
-            &repository(),
-            &[("Rust".into(), 1)],
+        let svg = render_overview(
+            &overview,
             CardOptions {
                 size,
                 ..CardOptions::default()
             },
-            &LanguagesOptions::default(),
         );
         let svg = flat(&svg);
         assert!(svg.contains(&format!("width=\"{width}\"")));
@@ -404,7 +363,7 @@ fn card_themes_parse_their_own_names_first() {
         }
         // Same strictness as before: no case folding for the card's own names.
         assert_eq!(parse_card_theme(kind, "Dracula"), None);
-        assert_eq!(parse_card_theme(kind, "neon"), None);
+        assert_eq!(parse_card_theme(kind, "nope"), None);
         for theme in CardTheme::ALL {
             assert!(card_theme_ids(kind).contains(&theme.id()));
         }

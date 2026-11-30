@@ -95,7 +95,7 @@ Then embed the file:
 | --- | --- |
 | [`activity`](docs/cards/activity.md) | Contributions, issue ratio, pull requests, pushes, charts, top contributors, change against the previous period. |
 | [`contributors`](docs/cards/contributors.md) | Up to 10 contributors for the period, with a bar and share per person. |
-| [`languages`](docs/cards/languages.md) | Stacked bar and legend of the 8 largest languages. |
+| [`languages`](docs/cards/languages.md) | The languages of one repository, or of all of a user's repositories, in five layouts with the github-readme-stats themes. |
 | [`overview`](docs/cards/overview.md) | Stars, forks, open issues, watchers, license, language, last push, latest release. |
 | [`graph`](docs/cards/graph.md) | Contribution graph of a GitHub profile over 1 to 365 days. |
 
@@ -120,3 +120,5 @@ The original project was a web service with GitHub OAuth sign-in, a GitHub App w
 ## License
 
 MIT. This project is a clean-room implementation and is not affiliated with Axiom.
+
+The theme list and the look of the languages card come from [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) (MIT). Its copyright notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
