@@ -164,6 +164,10 @@ fn card_options<'a>(get: &impl Fn(&str) -> Option<&'a str>) -> Result<CardOption
     if let Some(animate) = get("animate") {
         card.animate = parse_bool("animate", animate)?;
     }
+    // The name github-readme-streak-stats uses; it wins when both are given.
+    if let Some(disable) = get("disable_animations") {
+        card.animate = !parse_bool("disable_animations", disable)?;
+    }
     Ok(card)
 }
 

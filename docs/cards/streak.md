@@ -25,7 +25,9 @@ Set `user` and put the options in `streak_options` as a query string. A token is
     filename: streak.svg
 ```
 
-On the server: `/streak?username=spatelpatidar&theme=radical`. The page at `/streak` builds the URL.
+On the server: `/streak?username=spatelpatidar&theme=radical`. The page at `/streak` builds the URL and has three deployment options for the result: **Markdown**, **HTML**, and **GitHub Actions**. The last one gives a ready workflow for `.github/workflows/streak-stats.yml` in your profile repository. It runs every day, draws `streak.svg` with this Action and commits it. For private contributions, put a token of that user in a secret named `STREAK_STATS_TOKEN` and use it in place of `GITHUB_TOKEN`.
+
+The server also accepts `disable_animations=true`, the name github-readme-streak-stats uses, next to `animate=false`.
 
 ## Options
 
