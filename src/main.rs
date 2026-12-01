@@ -5,9 +5,9 @@ use chrono::Utc;
 use repobeats::{
     card::{
         CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GraphOptions,
-        LanguagesOptions, LanguagesSubject, PeriodDays, SvgCardRenderer, card_theme_ids,
-        graph_dates, parse_card_theme, render_contributors, render_graph, render_languages,
-        render_overview,
+        LanguagesOptions, LanguagesSubject, PeriodDays, StreakOptions, SvgCardRenderer,
+        card_theme_ids, compute_streak, graph_dates, parse_card_theme, render_contributors,
+        render_graph, render_languages, render_overview, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -17,11 +17,12 @@ const USAGE: &str = "\
 repobeats: write a GitHub repository activity card to an SVG file.
 
 Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
-                 [--card activity|languages|contributors|overview]
+                 [--card activity|languages|contributors|overview|graph|streak]
                  [--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light]
                  [--size small|medium|large] [--period 7|14|30|90|180|365]
                  [--colors \"#bg,#primary,#secondary,#text[,#tertiary]\"]
                  [--animate true|false]
+                 [--streak-options \"theme=radical&mode=weekly\"]
                  [--graph-options \"days=31&area=true&line=58a6ff\"]
                  [--filename FILE.svg] [--max-pages N]
 
@@ -47,6 +48,16 @@ langs_count, hide, hide_progress, stats_format, card_width, hide_title,
 hide_border, border_radius, title_color, text_color, bg_color, border_color,
 exclude_repo, size_weight, count_weight, custom_title).
 
+--card streak draws total contributions, the current streak and the longest
+streak of a GitHub profile (needs --user and a token). It has its own themes,
+the list of github-readme-streak-stats (default, radical, tokyonight, ...).
+Extra options go in --streak-options as a URL query string (theme, mode=daily|
+weekly, starting_year, exclude_days, hide_total_contributions,
+hide_current_streak, hide_longest_streak, short_numbers, card_width,
+card_height, hide_border, border_radius, date_format, background, border,
+stroke, ring, fire, currStreakNum, sideNums, currStreakLabel, sideLabels,
+dates, excludeDaysLabel).
+
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and
 needs a token. The graph has its own list of themes, so --theme is read from
@@ -68,6 +79,7 @@ struct Args {
     animate: Option<String>,
     graph_options: Option<String>,
     languages_options: Option<String>,
+    streak_options: Option<String>,
     filename: Option<String>,
     max_pages: Option<String>,
 }
@@ -92,6 +104,7 @@ impl Args {
                 "--animate" => &mut args.animate,
                 "--graph-options" => &mut args.graph_options,
                 "--languages-options" => &mut args.languages_options,
+                "--streak-options" => &mut args.streak_options,
                 "--filename" => &mut args.filename,
                 "--max-pages" => &mut args.max_pages,
                 other => bail!("unknown argument `{other}`\n\n{USAGE}"),
@@ -184,6 +197,7 @@ async fn repository_card(
             render_overview(&overview, options)
         }
         CardKind::Graph => bail!("the graph card is of a user, not a repository"),
+        CardKind::Streak => bail!("the streak card is of a user, not a repository"),
     })
 }
 
@@ -191,26 +205,28 @@ async fn run() -> Result<()> {
     let mut args = Args::parse()?;
     let kind = enum_value::<CardKind>(
         pick(args.card.take(), "CARD"),
-        "card (activity, languages, contributors, overview or graph)",
+        "card (activity, languages, contributors, overview, graph or streak)",
     )?;
     // The graph has its own themes (`GraphTheme`), so for it `--theme` is read
     // as one of those and the repository card themes are not consulted.
     let theme_arg = pick(args.theme.take(), "THEME");
     // The languages card has its own themes too (`LanguageTheme`).
-    let (theme, shared_theme, graph_theme) =
-        if matches!(kind, CardKind::Graph | CardKind::Languages) {
-            (CardTheme::default(), None, theme_arg)
-        } else {
-            // A repository card takes its own themes, and the graph's until it
-            // has its own copy of them.
-            let (theme, shared) = match theme_arg {
-                None => (CardTheme::default(), None),
-                Some(value) => parse_card_theme(kind, &value).with_context(|| {
-                    format!("invalid theme `{value}` (use {})", card_theme_ids(kind))
-                })?,
-            };
-            (theme, shared, None)
+    let (theme, shared_theme, graph_theme) = if matches!(
+        kind,
+        CardKind::Graph | CardKind::Languages | CardKind::Streak
+    ) {
+        (CardTheme::default(), None, theme_arg)
+    } else {
+        // A repository card takes its own themes, and the graph's until it
+        // has its own copy of them.
+        let (theme, shared) = match theme_arg {
+            None => (CardTheme::default(), None),
+            Some(value) => parse_card_theme(kind, &value).with_context(|| {
+                format!("invalid theme `{value}` (use {})", card_theme_ids(kind))
+            })?,
         };
+        (theme, shared, None)
+    };
     let options = CardOptions {
         kind,
         theme,
@@ -243,6 +259,20 @@ async fn run() -> Result<()> {
                 None => query,
             };
             GraphOptions::from_query(&query)
+        })
+        .transpose()?;
+    let streak = (options.kind == CardKind::Streak)
+        .then(|| {
+            let query = pick(args.streak_options.take(), "STREAK_OPTIONS").unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside --streak-options wins.
+            let query = match graph_theme.clone() {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            StreakOptions::from_query(&query)
         })
         .transpose()?;
     let languages = (options.kind == CardKind::Languages)
@@ -287,6 +317,14 @@ async fn run() -> Result<()> {
         eprintln!("repobeats: collecting contributions of {username} ({from} to {to})");
         let calendar = collector.contributions(&username, from, to).await?;
         render_graph(&calendar, today, options, &graph)?
+    } else if let Some(streak) = streak {
+        let login = username(&mut args)?;
+        let today = Utc::now().date_naive();
+        eprintln!("repobeats: collecting the contributions of {login} since they joined");
+        let days = collector.streak_contributions(&login, today).await?;
+        let stats = compute_streak(&days, today, &streak)
+            .with_context(|| format!("no contributions found for `{login}`"))?;
+        render_streak(&login, &stats, today, options, &streak)
     } else if let Some(languages) = languages {
         // `repo` draws one repository. With only a `user`, the card adds up
         // all the repositories that user owns.
