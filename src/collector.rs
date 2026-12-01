@@ -6,7 +6,7 @@
 //! App or server is involved, and nothing is sent anywhere except api.github.com.
 
 use anyhow::{Context, Result, bail};
-use chrono::{DateTime, Duration, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use octocrab::{
     Octocrab, Page,
     models::{issues::Issue, repos::RepoCommit},
@@ -15,6 +15,7 @@ use octocrab::{
 use serde::de::DeserializeOwned;
 
 use serde_json::Value;
+use tokio::task::JoinSet;
 
 use crate::{
     domain::RepositoryName,
@@ -24,6 +25,7 @@ use crate::{
     },
 };
 
+#[derive(Clone)]
 pub struct Collector {
     client: Octocrab,
     max_pages: u32,
@@ -164,6 +166,78 @@ impl Collector {
         };
         ContributionCalendar::from_graphql(&data)
             .context("GitHub sent a contribution calendar in an unexpected shape")
+    }
+
+    /// Every day with its contribution count since the account was made, for
+    /// the streak card: one GraphQL request for the years the user has
+    /// contributions in, then one per year (8 at a time). Needs a token.
+    pub async fn streak_contributions(
+        &self,
+        username: &str,
+        today: NaiveDate,
+    ) -> Result<Vec<(NaiveDate, u32)>> {
+        if !self.authenticated {
+            bail!(
+                "the streak card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        const QUERY: &str =
+            "query($login:String!){user(login:$login){contributionsCollection{contributionYears}}}";
+        let payload = serde_json::json!({ "query": QUERY, "variables": { "login": username } });
+        let data: Value = match self.client.graphql(&payload).await {
+            Ok(data) => data,
+            Err(octocrab::Error::Graphql { source, .. }) => {
+                let message = source
+                    .0
+                    .first()
+                    .map_or_else(String::new, |error| error.message.clone());
+                if message.contains("Could not resolve to a User") {
+                    bail!(
+                        "GitHub returned 404 for contributions: user `{username}` does not exist"
+                    );
+                }
+                if message.to_ascii_lowercase().contains("rate limit") {
+                    bail!("GitHub refused the contributions request (403): rate limit hit");
+                }
+                bail!("GitHub GraphQL error: {message}");
+            }
+            Err(error) => {
+                let hint = request_hint("contributions", &error);
+                return Err(anyhow::Error::new(error).context(hint));
+            }
+        };
+        let mut years: Vec<i32> = data["user"]["contributionsCollection"]["contributionYears"]
+            .as_array()
+            .context("GitHub sent the contribution years in an unexpected shape")?
+            .iter()
+            .filter_map(|year| year.as_i64().and_then(|year| i32::try_from(year).ok()))
+            .filter(|year| (2005..=today.year()).contains(year))
+            .collect();
+        years.sort_unstable();
+        years.dedup();
+
+        let mut days: Vec<(NaiveDate, u32)> = Vec::new();
+        for batch in years.chunks(8) {
+            let mut set = JoinSet::new();
+            for &year in batch {
+                let collector = self.clone();
+                let username = username.to_owned();
+                set.spawn(async move {
+                    let from = NaiveDate::from_ymd_opt(year, 1, 1).context("invalid year")?;
+                    let to = NaiveDate::from_ymd_opt(year, 12, 31)
+                        .context("invalid year")?
+                        .min(today);
+                    collector.contributions(&username, from, to).await
+                });
+            }
+            while let Some(done) = set.join_next().await {
+                let calendar = done.context("a contribution request stopped unexpectedly")??;
+                days.extend(calendar.days);
+            }
+        }
+        days.sort_by_key(|(date, _)| *date);
+        days.dedup_by_key(|(date, _)| *date);
+        Ok(days)
     }
 
     /// The languages of every repository `login` owns, forks left out: one

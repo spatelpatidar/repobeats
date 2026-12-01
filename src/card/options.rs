@@ -89,6 +89,8 @@ pub enum CardKind {
     Overview,
     /// Line graph of daily contributions. See [`super::GraphOptions`].
     Graph,
+    /// Total contributions, current streak and longest streak of a user.
+    Streak,
 }
 
 impl CardKind {
@@ -97,8 +99,8 @@ impl CardKind {
     /// it has its own list, and it stops following the graph.
     pub const fn shares_graph_themes(self) -> bool {
         // The graph is the list the others follow. The languages card has its
-        // own (`LANGUAGE_THEMES`).
-        !matches!(self, Self::Graph | Self::Languages)
+        // own (`LANGUAGE_THEMES`), and so does the streak card (`STREAK_THEMES`).
+        !matches!(self, Self::Graph | Self::Languages | Self::Streak)
     }
 }
 

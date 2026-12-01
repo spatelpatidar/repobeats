@@ -41,7 +41,7 @@ jobs:
           filename: repobeats.respondo-grpc.dark.svg
           output_action: none
 
-      # Other card types: languages, contributors, overview.
+      # Other card types: languages, contributors, overview, graph, streak.
       # The languages card has its own themes (the github-readme-stats list: radical,
       # tokyonight, dracula, gruvbox, ...) and layouts: normal, compact, donut,
       # donut-vertical, pie. Options go in languages_options as a query string.
@@ -71,6 +71,20 @@ jobs:
           theme: radical
           languages_options: layout=donut&langs_count=8&exclude_repo=old-site,playground
           filename: repobeats.languages.svg
+          output_action: none
+
+      # The streak card: total contributions, current streak, longest streak.
+      # It has its own themes (167, from github-readme-streak-stats) and needs a token.
+      - name: Repobeats - streak
+        uses: spatelpatidar/repobeats@v0.3.0
+        continue-on-error: true
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: spatelpatidar
+          card: streak
+          theme: radical
+          streak_options: mode=daily&exclude_days=Sat,Sun
+          filename: repobeats.streak.svg
           output_action: none
 
       # Custom colors: [0] background, [1] primary, [2] secondary, [3] text, [4] tertiary (optional).

@@ -38,6 +38,12 @@ Language breakdown by bytes of code.
   <img alt="Languages card" src="https://raw.githubusercontent.com/spatelpatidar/repobeats/output/languages-light.svg">
 </picture>
 
+### [`card: streak`](docs/cards/streak.md)
+
+Total contributions, current streak and longest streak of a GitHub profile, with the 167 themes of github-readme-streak-stats.
+
+<img alt="Streak card" src="docs/assets/streak-radical.svg">
+
 ### [`card: overview`](docs/cards/overview.md)
 
 Stars, forks, open issues, watchers, license, last push, latest release.
@@ -98,6 +104,7 @@ Then embed the file:
 | [`languages`](docs/cards/languages.md) | The languages of one repository, or of all of a user's repositories, in five layouts with the github-readme-stats themes. |
 | [`overview`](docs/cards/overview.md) | Stars, forks, open issues, watchers, license, language, last push, latest release. |
 | [`graph`](docs/cards/graph.md) | Contribution graph of a GitHub profile over 1 to 365 days. |
+| [`streak`](docs/cards/streak.md) | Total contributions, current streak and longest streak of a GitHub profile, in days or weeks. |
 
 ### Guides
 
@@ -121,4 +128,4 @@ The original project was a web service with GitHub OAuth sign-in, a GitHub App w
 
 MIT. This project is a clean-room implementation and is not affiliated with Axiom.
 
-The theme list and the look of the languages card come from [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) (MIT). Its copyright notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The theme list and the look of the languages card come from [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) (MIT), and the streak card and its themes from [github-readme-streak-stats](https://github.com/DenverCoder1/github-readme-streak-stats) (MIT). Its copyright notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
