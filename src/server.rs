@@ -852,7 +852,12 @@ mod tests {
             assert!(graph.iter().all(|entry| entry[key].is_string()), "{key}");
         }
         assert_eq!(ids(CardKind::Graph).len(), GRAPH_THEMES.len());
-        assert_eq!(ids(CardKind::Overview).len(), CardTheme::ALL.len());
+        // The overview card has its own themes and, until it has a copy, the ones
+        // only the graph has.
+        assert_eq!(
+            ids(CardKind::Overview).len(),
+            CardTheme::ALL.len() + graph_only_themes().count()
+        );
         assert_eq!(ids(CardKind::Languages).len(), LANGUAGE_THEMES.len());
     }
 

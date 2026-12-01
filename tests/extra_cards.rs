@@ -282,6 +282,35 @@ fn the_overview_card_scales_with_size() {
     }
 }
 
+/// Every theme in the graph's list can be asked for on the activity,
+/// contributors and overview cards and parses there, so the themes taken from
+/// github-readme-activity-graph work on all of them.
+#[test]
+fn every_graph_theme_is_accepted_and_drawn_by_the_repository_cards() {
+    use repobeats::card::GRAPH_THEMES;
+    let overview = RepoOverview::from_json(repository(), Utc::now(), &json!({}), None);
+    for theme in GRAPH_THEMES {
+        let (own, shared) = parse_card_theme(CardKind::Overview, theme.id)
+            .unwrap_or_else(|| panic!("{} is not accepted", theme.id));
+        let options = CardOptions {
+            theme: own,
+            shared_theme: shared,
+            ..CardOptions::default()
+        };
+        for svg in [
+            SvgCardRenderer.render(&snapshot(), options).unwrap(),
+            render_contributors(&snapshot(), options).unwrap(),
+            render_overview(&overview, options),
+        ] {
+            assert!(
+                svg.starts_with("<svg") || svg.contains("<svg"),
+                "{}",
+                theme.id
+            );
+        }
+    }
+}
+
 /// A theme only the graph has (not in `CardTheme`) is drawn by every
 /// repository card, so a theme added to `GRAPH_THEMES` needs no card code.
 #[test]
