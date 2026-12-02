@@ -56,7 +56,7 @@ Given as `languages_options` in the action (a query string), `--languages-option
 
 ## Themes
 
-The card has its own theme list, `LANGUAGE_THEMES` in `src/card/language_theme.rs`. It is the theme list of github-readme-stats (about 70 themes), so `radical`, `tokyonight`, `dracula`, `gruvbox`, `shadow-red` and the rest work. Ids are lowercase with `-` where github-readme-stats has `_`, and `_` is accepted. The themes with a gradient background are left out. The old names `light`, `github-dimmed` and `tokyo-night` still work. `/themes?card=languages` lists them all, and a theme added to `LANGUAGE_THEMES` shows up on the page with no other change.
+The card has its own theme list, `LANGUAGE_THEMES` in `src/card/languages/theme.rs`. It is the theme list of github-readme-stats (about 70 themes), so `radical`, `tokyonight`, `dracula`, `gruvbox`, `shadow-red` and the rest work. Ids are lowercase with `-` where github-readme-stats has `_`, and `_` is accepted. The themes with a gradient background are left out. The old names `light`, `github-dimmed` and `tokyo-night` still work. `/themes?card=languages` lists them all, and a theme added to `LANGUAGE_THEMES` shows up on the page with no other change.
 
 ## Usage
 

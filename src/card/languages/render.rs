@@ -11,9 +11,8 @@
 use std::f64::consts::PI;
 use std::fmt::Write as _;
 
-use super::CardOptions;
 use crate::{
-    card::{ColorScheme, LanguageLayout, LanguagesOptions, Rgb, StatsFormat},
+    card::{CardOptions, ColorScheme, LanguageLayout, LanguagesOptions, Rgb, StatsFormat},
     domain::RepositoryName,
 };
 

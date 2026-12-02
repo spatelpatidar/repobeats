@@ -2,7 +2,7 @@
 
 ## github-readme-stats
 
-The theme list in `src/card/language_theme.rs` and the layouts, sizes and options of the languages card (`src/card/render/languages.rs`, `src/card/languages_options.rs`) are adapted from the top-languages card of [github-readme-stats](https://github.com/anuraghazra/github-readme-stats), used under the MIT License:
+The theme list in `src/card/languages/theme.rs` and the layouts, sizes and options of the languages card (`src/card/languages/render.rs`, `src/card/languages/options.rs`) are adapted from the top-languages card of [github-readme-stats](https://github.com/anuraghazra/github-readme-stats), used under the MIT License:
 
 ```
 MIT License

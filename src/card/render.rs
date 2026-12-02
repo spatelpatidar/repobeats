@@ -12,12 +12,10 @@ use thiserror::Error;
 use super::{CardOptions, CardTheme, ColorScheme, GraphTheme, PeriodDays, Rgb};
 
 mod extra;
-mod languages;
 
 use crate::model::{ActivitySnapshot, ContributorActivity, DailyActivity};
 pub(crate) use extra::ellipsize;
 pub use extra::{render_contributors, render_overview};
-pub use languages::{LanguagesSubject, render_languages};
 
 pub trait CardRenderer {
     fn render(
