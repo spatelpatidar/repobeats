@@ -7,7 +7,7 @@
 //! The data comes from `Collector::overview` in `src/collector.rs` and the
 //! HTTP side from `src/server.rs` and `web/overview.html`. The panel, fonts and
 //! helpers it shares with the activity and contributors cards are in
-//! `../render.rs` and `../render/extra.rs`.
+//! `../render.rs` and `../render/helpers.rs`.
 
 mod options;
 mod render;

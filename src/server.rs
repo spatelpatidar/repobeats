@@ -17,8 +17,8 @@
 //! current and longest streak) and `/streak` alone the page that builds it.
 //!
 //! `GET /themes?card=graph|languages|overview|streak` lists the themes of one card.
-//! The graph's list is `GRAPH_THEMES`. A repository card lists its own themes,
-//! then any graph theme it lacks (`CardKind::shares_graph_themes`).
+//! Every card has its own list (`GRAPH_THEMES`, `LANGUAGE_THEMES`,
+//! `STREAK_THEMES`, `OVERVIEW_THEMES`, `ACTIVITY_THEMES`, `CONTRIBUTORS_THEMES`).
 //!
 //! Environment: `PORT` (default 5100), `REPOBEATS_TOKEN` or `GITHUB_TOKEN`
 //! (required: GitHub's GraphQL API refuses anonymous requests),
@@ -45,12 +45,11 @@ use axum::{
 use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
-        ACTIVITY_THEMES, CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GRAPH_THEMES,
-        GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES,
-        STREAK_THEMES, StreakOptions, card_theme_colors, card_theme_ids, compute_streak,
-        graph_dates, graph_only_themes, overview_theme_ids, parse_card_theme, parse_overview_theme,
-        render_graph, render_graph_error, render_languages, render_overview, render_streak,
-        shared_theme_colors,
+        ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardSize, ColorScheme,
+        GRAPH_THEMES, GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject,
+        OVERVIEW_THEMES, STREAK_THEMES, StreakOptions, compute_streak, graph_dates,
+        overview_theme_ids, parse_overview_theme, render_graph, render_graph_error,
+        render_languages, render_overview, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -238,19 +237,11 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
 
     let mut card = card_options(&get)?;
     card.kind = kind;
-    // The languages card reads its own theme, in `LanguagesOptions`.
     if kind == CardKind::Overview
         && let Some(theme) = get("theme")
     {
         card.theme = parse_overview_theme(theme)
             .ok_or_else(|| invalid("theme", theme, &format!("use {}", overview_theme_ids())))?;
-    } else if kind != CardKind::Languages
-        && let Some(theme) = get("theme")
-    {
-        let (own, shared) = parse_card_theme(kind, theme)
-            .ok_or_else(|| invalid("theme", theme, &format!("use {}", card_theme_ids(kind))))?;
-        card.theme = own;
-        card.shared_theme = shared;
     }
     if let Some(colors) = get("colors") {
         card.colors = Some(parse_colors(colors)?);
@@ -632,10 +623,7 @@ async fn page() -> Html<&'static str> {
 
 /// The themes of one card as JSON, so its page can show them as swatches.
 /// `GET /themes?card=graph` (the default), `languages`, `overview`, `activity`
-/// or `contributors`. The graph's list is `GRAPH_THEMES` and the languages
-/// card's is `LANGUAGE_THEMES`. The other repository cards list their own
-/// `CardTheme`s, then the themes only the graph has, until they get their own
-/// copy (`CardKind::shares_graph_themes`).
+/// or `contributors`. Each card's list lives in its own folder under `src/card/`.
 async fn themes(RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     let card = form_urlencoded::parse(query.as_bytes())
@@ -733,29 +721,18 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
                 serde_json::Value::Object(entry)
             })
             .collect(),
-        CardKind::Contributors => {
-            let own = CardTheme::ALL.iter().map(|theme| {
+        CardKind::Contributors => CONTRIBUTORS_THEMES
+            .iter()
+            .map(|theme| {
                 let mut entry = serde_json::Map::new();
-                entry.insert("id".into(), theme.id().into());
-                for (name, color) in card_theme_colors(*theme) {
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
                     entry.insert(name.into(), color.into());
                 }
                 serde_json::Value::Object(entry)
-            });
-            // Themes only the graph has, until the card gets its own copy.
-            let shared = graph_only_themes()
-                .filter(|_| kind.shares_graph_themes())
-                .map(|theme| {
-                    let mut entry = serde_json::Map::new();
-                    entry.insert("id".into(), theme.id.into());
-                    entry.insert("name".into(), theme.name.into());
-                    for (name, color) in shared_theme_colors(theme) {
-                        entry.insert(name.into(), color.into());
-                    }
-                    serde_json::Value::Object(entry)
-                });
-            own.chain(shared).collect()
-        }
+            })
+            .collect(),
     }
 }
 
@@ -859,6 +836,8 @@ async fn main() -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use repobeats::card::CardTheme;
+
     use super::*;
 
     fn parse(query: &str) -> Result<RepoRequest, ParamError> {
@@ -987,10 +966,8 @@ mod tests {
         }
         assert_eq!(ids(CardKind::Graph).len(), GRAPH_THEMES.len());
         assert_eq!(ids(CardKind::Overview).len(), OVERVIEW_THEMES.len());
-        assert_eq!(
-            ids(CardKind::Contributors).len(),
-            CardTheme::ALL.len() + graph_only_themes().count()
-        );
+        assert_eq!(ids(CardKind::Contributors).len(), CONTRIBUTORS_THEMES.len());
+        assert_eq!(ids(CardKind::Activity).len(), ACTIVITY_THEMES.len());
         assert_eq!(ids(CardKind::Languages).len(), LANGUAGE_THEMES.len());
         assert_eq!(ids(CardKind::Streak).len(), STREAK_THEMES.len());
     }

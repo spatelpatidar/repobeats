@@ -1,5 +1,6 @@
 mod activity;
 mod colors;
+mod contributors;
 mod graph;
 mod languages;
 mod options;
@@ -12,6 +13,10 @@ pub use activity::{
     parse_theme as parse_activity_theme, render, theme_ids as activity_theme_ids,
 };
 pub use colors::{COLOR_ROLES, ColorError, ColorScheme, Rgb};
+pub use contributors::{
+    CONTRIBUTORS_THEMES, ContributorsTheme, parse_theme as parse_contributors_theme,
+    render_contributors, theme_ids as contributors_theme_ids,
+};
 pub use graph::{
     Background, GRAPH_THEMES, GraphColors, GraphError, GraphOptions, GraphRange, GraphTheme,
     LabelMode, graph_dates, render_graph, render_graph_error,
@@ -20,15 +25,12 @@ pub use languages::{
     ColorOverrides, LANGUAGE_THEMES, LanguageLayout, LanguageTheme, LanguagesOptions,
     LanguagesSubject, MAX_LANGUAGES, MAX_WIDTH, MIN_WIDTH, StatsFormat, render_languages,
 };
-pub use options::{
-    CardKind, CardOptions, CardSize, CardTheme, PeriodDays, PeriodDaysError, card_theme_ids,
-    graph_only_themes, parse_card_theme,
-};
+pub use options::{CardKind, CardOptions, CardSize, CardTheme, PeriodDays, PeriodDaysError};
 pub use overview::{
     OVERVIEW_THEMES, OverviewTheme, parse_theme as parse_overview_theme, render_overview,
     theme_ids as overview_theme_ids,
 };
-pub use render::{card_theme_colors, render_contributors, shared_theme_colors};
+pub use render::card_theme_colors;
 pub use streak::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, STREAK_THEMES, Streak, StreakColors, StreakMode, StreakOptions,
     StreakStats, StreakTheme, compute_streak, counted_days, render_streak,

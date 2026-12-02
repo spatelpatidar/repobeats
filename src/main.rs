@@ -6,8 +6,9 @@ use repobeats::{
     card::{
         CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GraphOptions,
         LanguagesOptions, LanguagesSubject, PeriodDays, StreakOptions, SvgCardRenderer,
-        card_theme_ids, compute_streak, graph_dates, parse_card_theme, render_contributors,
-        render_graph, render_languages, render_overview, render_streak,
+        activity_theme_ids, compute_streak, contributors_theme_ids, graph_dates,
+        overview_theme_ids, parse_activity_theme, parse_contributors_theme, parse_overview_theme,
+        render_contributors, render_graph, render_languages, render_overview, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -207,30 +208,28 @@ async fn run() -> Result<()> {
         pick(args.card.take(), "CARD"),
         "card (activity, languages, contributors, overview, graph or streak)",
     )?;
-    // The graph has its own themes (`GraphTheme`), so for it `--theme` is read
-    // as one of those and the repository card themes are not consulted.
+    // Every card has its own theme list, in its own folder under `src/card/`.
     let theme_arg = pick(args.theme.take(), "THEME");
-    // The languages card has its own themes too (`LanguageTheme`).
-    let (theme, shared_theme, graph_theme) = if matches!(
-        kind,
-        CardKind::Graph | CardKind::Languages | CardKind::Streak
-    ) {
-        (CardTheme::default(), None, theme_arg)
-    } else {
-        // A repository card takes its own themes, and the graph's until it
-        // has its own copy of them.
-        let (theme, shared) = match theme_arg {
-            None => (CardTheme::default(), None),
-            Some(value) => parse_card_theme(kind, &value).with_context(|| {
-                format!("invalid theme `{value}` (use {})", card_theme_ids(kind))
-            })?,
-        };
-        (theme, shared, None)
+    let (theme, graph_theme) = match kind {
+        CardKind::Graph | CardKind::Languages | CardKind::Streak => {
+            (CardTheme::default(), theme_arg)
+        }
+        CardKind::Activity => (
+            repository_theme(theme_arg, parse_activity_theme, activity_theme_ids)?,
+            None,
+        ),
+        CardKind::Contributors => (
+            repository_theme(theme_arg, parse_contributors_theme, contributors_theme_ids)?,
+            None,
+        ),
+        CardKind::Overview => (
+            repository_theme(theme_arg, parse_overview_theme, overview_theme_ids)?,
+            None,
+        ),
     };
     let options = CardOptions {
         kind,
         theme,
-        shared_theme,
         size: enum_value::<CardSize>(
             pick(args.size.take(), "SIZE"),
             "size (small, medium or large)",
@@ -378,6 +377,20 @@ async fn main() -> ExitCode {
         Err(error) => {
             eprintln!("repobeats: error: {error:#}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+/// Reads `--theme` of a repository card from that card's own list.
+fn repository_theme(
+    value: Option<String>,
+    parse: fn(&str) -> Option<CardTheme>,
+    ids: fn() -> String,
+) -> Result<CardTheme> {
+    match value {
+        None => Ok(CardTheme::default()),
+        Some(value) => {
+            parse(&value).with_context(|| format!("invalid theme `{value}` (use {})", ids()))
         }
     }
 }
