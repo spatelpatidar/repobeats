@@ -3,8 +3,9 @@ use std::str::FromStr;
 use chrono::{Duration, TimeZone, Utc};
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, GraphTheme, LanguagesOptions,
-        PeriodDays, SvgCardRenderer, card_theme_ids, parse_card_theme, render_contributors,
+        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, LanguagesOptions, PeriodDays,
+        SvgCardRenderer, activity_theme_ids, contributors_theme_ids, overview_theme_ids,
+        parse_activity_theme, parse_contributors_theme, parse_overview_theme, render_contributors,
         render_languages, render_overview,
     },
     domain::RepositoryName,
@@ -282,62 +283,21 @@ fn the_overview_card_scales_with_size() {
     }
 }
 
-/// Every theme in the graph's list can be asked for on the activity,
-/// contributors and overview cards and parses there, so the themes taken from
-/// github-readme-activity-graph work on all of them.
+/// Custom colors replace the theme on the overview card.
 #[test]
-fn every_graph_theme_is_accepted_and_drawn_by_the_repository_cards() {
-    use repobeats::card::GRAPH_THEMES;
-    for theme in GRAPH_THEMES {
-        let (own, shared) = parse_card_theme(CardKind::Contributors, theme.id)
-            .unwrap_or_else(|| panic!("{} is not accepted", theme.id));
-        let options = CardOptions {
-            theme: own,
-            shared_theme: shared,
-            ..CardOptions::default()
-        };
-        let svg = render_contributors(&snapshot(), options).unwrap();
-        assert!(svg.contains("<svg"), "{}", theme.id);
-    }
-}
-
-/// A theme only the graph has (not in `CardTheme`) is drawn by the activity and
-/// contributors cards, so a theme added to `GRAPH_THEMES` needs no card code.
-#[test]
-fn a_graph_only_theme_is_drawn_by_every_repository_card() {
-    let sunset = GraphTheme {
-        id: "sunset",
-        name: "Sunset",
-        background: "#2b1055",
-        border: "#7597de",
-        text: "#fde2e4",
-        title: "#ff9a8b",
-        line: "#ff6a88",
-        point: "#ffd166",
-        area: "#ff6a88",
-    };
-    let options = CardOptions {
-        shared_theme: Some(sunset),
-        ..CardOptions::default()
-    };
+fn custom_colors_replace_the_overview_theme() {
     let overview = RepoOverview::from_json(
         repository(),
         Utc::now(),
         &json!({"stargazers_count": 3}),
         None,
     );
-    // The contributors card shows the background. The activity, languages,
-    // streak and overview cards have their own themes and do not follow the
-    // graph.
-    let svg = flat(&render_contributors(&snapshot(), options).unwrap());
-    assert!(svg.contains("#2b1055"), "background missing");
-    // Custom colors still replace any theme.
     let custom = CardOptions {
         colors: Some("#010203,#aabbcc,#ddeeff,#ffffff".parse().unwrap()),
-        ..options
+        ..CardOptions::default()
     };
     let svg = flat(&render_overview(&overview, custom));
-    assert!(svg.contains("#010203") && !svg.contains("#2b1055"));
+    assert!(svg.contains("#010203"));
 }
 
 /// The languages card reads its own list, so a graph theme it has no copy of
@@ -345,10 +305,8 @@ fn a_graph_only_theme_is_drawn_by_every_repository_card() {
 #[test]
 fn the_languages_card_has_its_own_themes() {
     assert!(LanguagesOptions::from_query("theme=sunset").is_err());
-    assert!(parse_card_theme(CardKind::Languages, "dracula").is_some());
     // The overview card has its own list of seven too.
-    assert!(parse_card_theme(CardKind::Overview, "dracula").is_some());
-    assert!(parse_card_theme(CardKind::Overview, "radical").is_none());
+
     let languages = [("Rust".into(), 10)];
     let draw = |query: &str| {
         flat(&render_languages(
@@ -363,24 +321,24 @@ fn the_languages_card_has_its_own_themes() {
     assert_ne!(draw("layout=bar"), draw("layout=list"));
 }
 
+/// Each repository card reads its own list: the seven names, strictly, and
+/// nothing from the graph's list.
 #[test]
-fn card_themes_parse_their_own_names_first() {
-    for kind in [
-        CardKind::Activity,
-        CardKind::Languages,
-        CardKind::Contributors,
-        CardKind::Overview,
-    ] {
+fn repository_cards_parse_their_own_names_only() {
+    type Parse = fn(&str) -> Option<CardTheme>;
+    let cards: [(Parse, fn() -> String); 3] = [
+        (parse_activity_theme, activity_theme_ids),
+        (parse_contributors_theme, contributors_theme_ids),
+        (parse_overview_theme, overview_theme_ids),
+    ];
+    for (parse, ids) in cards {
         for theme in CardTheme::ALL {
-            assert_eq!(parse_card_theme(kind, &theme.id()), Some((theme, None)));
+            assert_eq!(parse(&theme.id()), Some(theme));
+            assert!(ids().contains(&theme.id()));
         }
-        // Same strictness as before: no case folding for the card's own names.
-        assert_eq!(parse_card_theme(kind, "Dracula"), None);
-        assert_eq!(parse_card_theme(kind, "nope"), None);
-        for theme in CardTheme::ALL {
-            assert!(card_theme_ids(kind).contains(&theme.id()));
-        }
+        // No case folding for the card's own names, and no graph-only theme.
+        assert_eq!(parse("Dracula"), None);
+        assert_eq!(parse("nope"), None);
+        assert_eq!(parse("radical"), None);
     }
-    // The graph is not a repository card and reads its own list elsewhere.
-    assert!(!CardKind::Graph.shares_graph_themes());
 }

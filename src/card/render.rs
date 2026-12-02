@@ -1,11 +1,10 @@
 use std::{borrow::Cow, fmt::Write as _};
 use svg::node::element::Rectangle;
 
-use super::{CardOptions, CardTheme, ColorScheme, GraphTheme, Rgb};
+use super::{CardOptions, CardTheme, ColorScheme, Rgb};
 
-mod extra;
-pub use extra::render_contributors;
-pub(crate) use extra::{INNER, Label, compact, ellipsize, finish, label, plain, relative};
+mod helpers;
+pub(crate) use helpers::{INNER, Label, compact, ellipsize, finish, label, plain, relative};
 
 pub(crate) const BASE_STYLE: &str = r#".sans{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:12px;letter-spacing:-.5px}.bold{font-weight:500}.small{font-size:14px}.smaller{font-size:12px}.glow{paint-order:stroke}"#;
 
@@ -55,16 +54,9 @@ pub(crate) fn style(animate: bool) -> String {
 /// params page. The names match the graph's color parameters (`bg_color`,
 /// `border_color`, `title_color`, `color`, `line`, `point`, `area_color`), so
 /// every page draws its theme swatches the same way. The graph's themes are
-/// not here: see [`super::GraphTheme::colors`], and [`shared_theme_colors`]
-/// for how a repository card draws one.
+/// not here: see [`super::GraphTheme::colors`].
 pub fn card_theme_colors(theme: CardTheme) -> [(&'static str, String); 7] {
     palette_colors(&Palette::for_theme(theme))
-}
-
-/// Like [`card_theme_colors`], for a graph theme as the repository cards draw
-/// it (see [`super::CardKind::shares_graph_themes`]).
-pub fn shared_theme_colors(theme: &GraphTheme) -> [(&'static str, String); 7] {
-    palette_colors(&Palette::for_graph_theme(theme))
 }
 
 pub(crate) fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
@@ -157,25 +149,6 @@ pub(crate) struct Palette {
 }
 
 impl Palette {
-    /// Colors from `options.colors` when set, otherwise from the theme.
-    pub(crate) fn resolve(options: &CardOptions) -> Self {
-        match (&options.colors, &options.shared_theme) {
-            (Some(colors), _) => Self::custom(colors),
-            (None, Some(theme)) => Self::for_graph_theme(theme),
-            (None, None) => Self::for_theme(options.theme),
-        }
-    }
-
-    /// A graph theme drawn on a repository card: panels, muted text and the
-    /// series colors are derived from its background, text and accents, the
-    /// way a custom `colors` list is.
-    fn for_graph_theme(theme: &GraphTheme) -> Self {
-        match theme.scheme() {
-            Some(scheme) => Self::custom(&scheme),
-            None => Self::for_theme(CardTheme::default()),
-        }
-    }
-
     /// Series, icon and stripe colors that every built-in theme shares.
     pub(crate) fn brand() -> Self {
         Self {

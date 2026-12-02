@@ -68,11 +68,10 @@ struct Base {
 
 impl Base {
     /// A custom `colors` list replaces the theme, as it does on every card.
-    /// Otherwise the colors come from the graph's theme list, the one the
-    /// other cards fall back to for themes they lack.
+    /// Otherwise the colors come from the graph's theme list.
     fn of(card: &CardOptions, theme: &GraphTheme) -> Self {
-        if card.colors.is_some() {
-            let palette = Palette::resolve(card);
+        if let Some(colors) = &card.colors {
+            let palette = Palette::custom(colors);
             return Self {
                 background: palette.background.to_string(),
                 border: palette.panel_stroke.to_string(),

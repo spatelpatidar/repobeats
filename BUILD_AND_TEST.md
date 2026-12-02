@@ -143,7 +143,10 @@ After the first release, set the `repobeats` package to Public (profile, Package
 | `src/card/activity/render.rs` | Draws the activity card. |
 | `src/card/activity/theme.rs` | The activity card's own themes (`ACTIVITY_THEMES`). |
 | `src/card/activity/options.rs` | Reads the activity card's `theme`. |
-| `src/card/render/extra.rs` | Draws the contributors card and holds the helpers shared with the overview card. |
+| `src/card/render/helpers.rs` | Small drawing helpers shared by the contributors and overview cards. |
+| `src/card/contributors/render.rs` | Draws the contributors card. |
+| `src/card/contributors/theme.rs` | The contributors card's own themes (`CONTRIBUTORS_THEMES`). |
+| `src/card/contributors/options.rs` | Reads the contributors card's `theme`. |
 | `src/card/overview/render.rs` | Draws the overview card. |
 | `src/card/overview/theme.rs` | The overview card's own themes (`OVERVIEW_THEMES`). |
 | `src/card/overview/options.rs` | Reads the overview card's `theme`. |
@@ -155,7 +158,7 @@ After the first release, set the `repobeats` package to Public (profile, Package
 | `.github/workflows/release.yml` | On merge to `main`: reads the version from `Cargo.toml`, tests, builds and pushes the image, tags, creates a pre-release or a stable release. |
 | `.github/workflows/showcase.yml` | Makes the example cards and publishes them to the `output` branch. |
 
-To change theme colors, edit `ACTIVITY_THEMES` (`src/card/activity/theme.rs`) or `OVERVIEW_THEMES` (`src/card/overview/theme.rs`); the contributors card still reads `Palette::for_theme` in `src/card/render.rs`. To add a theme, add a name in `src/card/options.rs` and an entry in each card's theme list. To change a card's layout or text, edit `src/card/activity/render.rs` (activity), `src/card/overview/render.rs` (overview) or `src/card/render/extra.rs` (contributors). After a change, run `cargo test`. Some tests check exact text such as "Contributions in the Last 30 Days", so update the matching test in `tests/card.rs` if you change a label on purpose.
+To change theme colors, edit `ACTIVITY_THEMES` (`src/card/activity/theme.rs`) or `OVERVIEW_THEMES` (`src/card/overview/theme.rs`) or `CONTRIBUTORS_THEMES` (`src/card/contributors/theme.rs`). To add a theme, add a name in `src/card/options.rs` and an entry in each card's theme list. To change a card's layout or text, edit `src/card/activity/render.rs` (activity), `src/card/overview/render.rs` (overview) or `src/card/contributors/render.rs` (contributors). After a change, run `cargo test`. Some tests check exact text such as "Contributions in the Last 30 Days", so update the matching test in `tests/card.rs` if you change a label on purpose.
 
 ## 9. Common problems
 
