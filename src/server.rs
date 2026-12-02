@@ -46,10 +46,11 @@ use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
         CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GRAPH_THEMES, GraphOptions,
-        LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, STREAK_THEMES, StreakOptions,
-        card_theme_colors, card_theme_ids, compute_streak, graph_dates, graph_only_themes,
-        parse_card_theme, render_graph, render_graph_error, render_languages, render_overview,
-        render_streak, shared_theme_colors,
+        LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, STREAK_THEMES,
+        StreakOptions, card_theme_colors, card_theme_ids, compute_streak, graph_dates,
+        graph_only_themes, overview_theme_ids, parse_card_theme, parse_overview_theme,
+        render_graph, render_graph_error, render_languages, render_overview, render_streak,
+        shared_theme_colors,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -238,7 +239,12 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
     let mut card = card_options(&get)?;
     card.kind = kind;
     // The languages card reads its own theme, in `LanguagesOptions`.
-    if kind != CardKind::Languages
+    if kind == CardKind::Overview
+        && let Some(theme) = get("theme")
+    {
+        card.theme = parse_overview_theme(theme)
+            .ok_or_else(|| invalid("theme", theme, &format!("use {}", overview_theme_ids())))?;
+    } else if kind != CardKind::Languages
         && let Some(theme) = get("theme")
     {
         let (own, shared) = parse_card_theme(kind, theme)
@@ -703,7 +709,19 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
                 serde_json::Value::Object(entry)
             })
             .collect(),
-        CardKind::Activity | CardKind::Contributors | CardKind::Overview => {
+        CardKind::Overview => OVERVIEW_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Activity | CardKind::Contributors => {
             let own = CardTheme::ALL.iter().map(|theme| {
                 let mut entry = serde_json::Map::new();
                 entry.insert("id".into(), theme.id().into());
@@ -956,10 +974,9 @@ mod tests {
             assert!(graph.iter().all(|entry| entry[key].is_string()), "{key}");
         }
         assert_eq!(ids(CardKind::Graph).len(), GRAPH_THEMES.len());
-        // The overview card has its own themes and, until it has a copy, the ones
-        // only the graph has.
+        assert_eq!(ids(CardKind::Overview).len(), OVERVIEW_THEMES.len());
         assert_eq!(
-            ids(CardKind::Overview).len(),
+            ids(CardKind::Contributors).len(),
             CardTheme::ALL.len() + graph_only_themes().count()
         );
         assert_eq!(ids(CardKind::Languages).len(), LANGUAGE_THEMES.len());

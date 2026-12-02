@@ -19,20 +19,25 @@ use super::{
     CardOptions, CardRenderError, Palette, begin_section, color_comment, end_section, opacity,
     panel, style, truncate_name,
 };
-use crate::model::{ActivitySnapshot, RepoOverview};
+use crate::model::ActivitySnapshot;
 
-const WIDTH: u32 = 814;
-const INNER: u32 = 813;
+pub(crate) const WIDTH: u32 = 814;
+pub(crate) const INNER: u32 = 813;
 
 /// Wraps `body` in an SVG whose pixel size follows `options.size` and whose
 /// height follows the content (`view_height` in the 814-wide coordinate space).
-fn finish(body: String, view_height: u32, options: CardOptions, palette: &Palette) -> String {
+pub(crate) fn finish(
+    body: String,
+    view_height: u32,
+    options: CardOptions,
+    palette: &Palette,
+) -> String {
     let comment = color_comment(&options);
     finish_with(body, view_height, options, palette, comment)
 }
 
 /// [`finish`] with the comment that names the theme chosen by the caller.
-fn finish_with(
+pub(crate) fn finish_with(
     body: String,
     view_height: u32,
     options: CardOptions,
@@ -60,16 +65,16 @@ fn finish_with(
         .to_string()
 }
 
-struct Label<'a> {
-    x: u32,
-    y: u32,
-    class: &'a str,
-    fill: &'a str,
-    end: bool,
-    size: Option<u32>,
+pub(crate) struct Label<'a> {
+    pub(crate) x: u32,
+    pub(crate) y: u32,
+    pub(crate) class: &'a str,
+    pub(crate) fill: &'a str,
+    pub(crate) end: bool,
+    pub(crate) size: Option<u32>,
 }
 
-fn label(svg: &mut String, spec: Label<'_>, content: impl Into<String>) {
+pub(crate) fn label(svg: &mut String, spec: Label<'_>, content: impl Into<String>) {
     let mut text = Text::new(content.into())
         .set("x", spec.x)
         .set("y", spec.y)
@@ -84,7 +89,7 @@ fn label(svg: &mut String, spec: Label<'_>, content: impl Into<String>) {
     svg.push_str(&text.to_string());
 }
 
-fn plain<'a>(x: u32, y: u32, class: &'a str, fill: &'a str) -> Label<'a> {
+pub(crate) fn plain<'a>(x: u32, y: u32, class: &'a str, fill: &'a str) -> Label<'a> {
     Label {
         x,
         y,
@@ -107,7 +112,7 @@ pub(crate) fn ellipsize(text: &str, max: usize) -> String {
 }
 
 /// 950 -> "950", 1_234 -> "1.2k", 12_345 -> "12.3k", 1_250_000 -> "1.3M".
-fn compact(value: u64) -> String {
+pub(crate) fn compact(value: u64) -> String {
     fn one_decimal(number: f64, suffix: &str) -> String {
         let text = format!("{number:.1}");
         format!("{}{suffix}", text.strip_suffix(".0").unwrap_or(&text))
@@ -119,7 +124,7 @@ fn compact(value: u64) -> String {
     }
 }
 
-fn relative(from: DateTime<Utc>, now: DateTime<Utc>) -> String {
+pub(crate) fn relative(from: DateTime<Utc>, now: DateTime<Utc>) -> String {
     let days = (now - from).num_days();
     match days {
         i64::MIN..=0 => "today".to_owned(),
@@ -235,164 +240,6 @@ pub fn render_contributors(
 fn trim_percent(value: f64) -> String {
     let text = format!("{value:.1}");
     text.strip_suffix(".0").unwrap_or(&text).to_owned()
-}
-
-// ----------------------------------------------------------------- overview
-
-struct Tile<'a> {
-    x: u32,
-    y: u32,
-    width: u32,
-    height: u32,
-    stripe: &'a str,
-    name: &'a str,
-    value: String,
-    value_size: u32,
-    step: usize,
-}
-
-fn tile(svg: &mut String, tile: Tile<'_>, palette: &Palette) {
-    begin_section(svg, tile.step);
-    panel(svg, tile.x, tile.y, tile.width, tile.height, palette);
-    write!(
-        svg,
-        r#"<rect x="{}" y="{}" width="3" height="{}" rx="1.5" fill="{}"/>"#,
-        tile.x + 8,
-        tile.y + 10,
-        tile.height - 20,
-        tile.stripe
-    )
-    .unwrap();
-    label(
-        svg,
-        plain(
-            tile.x + 20,
-            tile.y + 24,
-            "sans smaller",
-            &palette.secondary_text,
-        ),
-        tile.name,
-    );
-    label(
-        svg,
-        Label {
-            size: Some(tile.value_size),
-            ..plain(
-                tile.x + 20,
-                tile.y + tile.height - 13,
-                "sans bold",
-                &palette.text,
-            )
-        },
-        tile.value,
-    );
-    end_section(svg);
-}
-
-/// Stars, forks, open issues, watchers, license, language, last push and latest release.
-pub fn render_overview(overview: &RepoOverview, options: CardOptions) -> String {
-    let palette = &Palette::resolve(&options);
-    let mut body = String::new();
-
-    let header = if overview.description.is_some() {
-        66
-    } else {
-        47
-    };
-    begin_section(&mut body, 0);
-    panel(&mut body, 0, 0, INNER, header, palette);
-    label(
-        &mut body,
-        plain(12, 29, "sans small bold", &palette.accent),
-        overview.repository.to_string(),
-    );
-    if let Some(description) = &overview.description {
-        label(
-            &mut body,
-            plain(12, 52, "sans smaller", &palette.secondary_text),
-            ellipsize(description, 110),
-        );
-    }
-    end_section(&mut body);
-
-    let top = header + 10;
-    let stripes = &palette.stripes;
-    let first = [
-        (&stripes[0], "Stars", compact(overview.stars)),
-        (&stripes[1], "Forks", compact(overview.forks)),
-        (&stripes[2], "Open issues", compact(overview.open_issues)),
-        (&stripes[3], "Watchers", compact(overview.watchers)),
-    ];
-    for (index, (stripe, name, value)) in first.into_iter().enumerate() {
-        tile(
-            &mut body,
-            Tile {
-                x: index as u32 * 206,
-                y: top,
-                width: 195,
-                height: 70,
-                stripe,
-                name,
-                value,
-                value_size: 26,
-                step: index + 1,
-            },
-            palette,
-        );
-    }
-
-    let second = [
-        (
-            &stripes[4],
-            "License",
-            overview
-                .license
-                .clone()
-                .unwrap_or_else(|| "None".to_owned()),
-        ),
-        (
-            &stripes[5],
-            "Main language",
-            overview
-                .language
-                .clone()
-                .unwrap_or_else(|| "n/a".to_owned()),
-        ),
-        (
-            &stripes[6],
-            "Last push",
-            overview.pushed_at.map_or_else(
-                || "n/a".to_owned(),
-                |at| relative(at, overview.generated_at),
-            ),
-        ),
-        (
-            &stripes[7],
-            "Latest release",
-            overview
-                .latest_release
-                .clone()
-                .unwrap_or_else(|| "none".to_owned()),
-        ),
-    ];
-    for (index, (stripe, name, value)) in second.into_iter().enumerate() {
-        tile(
-            &mut body,
-            Tile {
-                x: index as u32 * 206,
-                y: top + 80,
-                width: 195,
-                height: 60,
-                stripe,
-                name,
-                value: ellipsize(&value, 14),
-                value_size: 16,
-                step: index + 5,
-            },
-            palette,
-        );
-    }
-    finish(body, top + 80 + 60 + 2, options, palette)
 }
 
 #[cfg(test)]

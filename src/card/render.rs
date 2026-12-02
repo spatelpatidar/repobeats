@@ -14,8 +14,8 @@ use super::{CardOptions, CardTheme, ColorScheme, GraphTheme, PeriodDays, Rgb};
 mod extra;
 
 use crate::model::{ActivitySnapshot, ContributorActivity, DailyActivity};
-pub(crate) use extra::ellipsize;
-pub use extra::{render_contributors, render_overview};
+pub use extra::render_contributors;
+pub(crate) use extra::{INNER, Label, compact, ellipsize, finish, label, plain, relative};
 
 pub trait CardRenderer {
     fn render(
@@ -187,7 +187,7 @@ pub fn shared_theme_colors(theme: &GraphTheme) -> [(&'static str, String); 7] {
     palette_colors(&Palette::for_graph_theme(theme))
 }
 
-fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
+pub(crate) fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
     [
         ("bg_color", palette.background.to_string()),
         ("border_color", palette.panel_stroke.to_string()),
@@ -200,7 +200,7 @@ fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
 }
 
 /// An XML comment naming which list position became which color.
-fn color_comment(options: &CardOptions) -> svg::node::Comment {
+pub(crate) fn color_comment(options: &CardOptions) -> svg::node::Comment {
     svg::node::Comment::new(match &options.colors {
         Some(colors) => colors.describe(),
         None => format!("repobeats theme: {:?}", options.theme),
@@ -208,11 +208,11 @@ fn color_comment(options: &CardOptions) -> svg::node::Comment {
 }
 
 /// Opens a section that slides in after `step` x 70 ms. Close it with [`end_section`].
-fn begin_section(svg: &mut String, step: usize) {
+pub(crate) fn begin_section(svg: &mut String, step: usize) {
     let _ = write!(svg, r#"<g class="in d{}">"#, step.min(15));
 }
 
-fn end_section(svg: &mut String) {
+pub(crate) fn end_section(svg: &mut String) {
     svg.push_str("</g>");
 }
 
@@ -263,22 +263,22 @@ fn c(value: &'static str) -> Cow<'static, str> {
 #[derive(Clone)]
 pub(crate) struct Palette {
     pub(crate) background: Cow<'static, str>,
-    panel_fill: Cow<'static, str>,
+    pub(crate) panel_fill: Cow<'static, str>,
     pub(crate) panel_stroke: Cow<'static, str>,
-    panel_highlight: Cow<'static, str>,
-    secondary_text: Cow<'static, str>,
-    trend_up: Cow<'static, str>,
-    trend_down: Cow<'static, str>,
-    contributor: Cow<'static, str>,
+    pub(crate) panel_highlight: Cow<'static, str>,
+    pub(crate) secondary_text: Cow<'static, str>,
+    pub(crate) trend_up: Cow<'static, str>,
+    pub(crate) trend_down: Cow<'static, str>,
+    pub(crate) contributor: Cow<'static, str>,
     pub(crate) text: Cow<'static, str>,
     pub(crate) accent: Cow<'static, str>,
     pub(crate) issues: Series,
-    pulls: Series,
-    pushes: Series,
-    heart_from: Cow<'static, str>,
-    heart_to: Cow<'static, str>,
+    pub(crate) pulls: Series,
+    pub(crate) pushes: Series,
+    pub(crate) heart_from: Cow<'static, str>,
+    pub(crate) heart_to: Cow<'static, str>,
     /// Stripe colors of the overview tiles, in tile order.
-    stripes: [Cow<'static, str>; 8],
+    pub(crate) stripes: [Cow<'static, str>; 8],
 }
 
 impl Palette {
@@ -302,7 +302,7 @@ impl Palette {
     }
 
     /// Series, icon and stripe colors that every built-in theme shares.
-    fn brand() -> Self {
+    pub(crate) fn brand() -> Self {
         Self {
             background: c("transparent"),
             panel_fill: c("none"),
@@ -335,7 +335,7 @@ impl Palette {
     /// Palette from a color list. Which position does what is documented on
     /// [`ColorScheme`]. Panels, borders and muted text are mixed from
     /// background and text, so four colors are enough.
-    fn custom(colors: &ColorScheme) -> Self {
+    pub(crate) fn custom(colors: &ColorScheme) -> Self {
         let dark = colors.is_dark();
         let text = colors.text;
         let tertiary = colors.tertiary_or_derived();
@@ -392,7 +392,7 @@ impl Palette {
         }
     }
 
-    fn for_theme(theme: CardTheme) -> Self {
+    pub(crate) fn for_theme(theme: CardTheme) -> Self {
         match theme {
             CardTheme::Light => Self {
                 background: c("transparent"),
@@ -846,7 +846,7 @@ fn render_contributor_strip(
 }
 
 struct RankedContributor<'a> {
-    contributor: &'a ContributorActivity,
+    pub(crate) contributor: &'a ContributorActivity,
     total: u32,
     buckets: Vec<u32>,
 }
@@ -862,7 +862,7 @@ fn activity_buckets(days: &[u32]) -> Vec<u32> {
         .collect()
 }
 
-fn panel(svg: &mut String, x: u32, y: u32, width: u32, height: u32, palette: &Palette) {
+pub(crate) fn panel(svg: &mut String, x: u32, y: u32, width: u32, height: u32, palette: &Palette) {
     let panel = Rectangle::new()
         .set("x", f64::from(x) + 0.5)
         .set("y", f64::from(y) + 0.5)
