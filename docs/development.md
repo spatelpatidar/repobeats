@@ -19,9 +19,9 @@ Every option is also available as a `REPOBEATS_<NAME>` environment variable (`RE
 - `src/collector.rs` reads commits and issues/pull requests for the last 730 days (two full 365-day windows, so any period can be compared with the one before it), plus languages, repository details and the latest release.
 - `src/model.rs` buckets activity per day, ranks contributors and parses repository details.
 - `src/card/colors.rs` parses the `colors` list and derives the extra shades.
-- `src/card/render.rs` draws the activity card and holds the themes and the animation CSS. `src/card/render/extra.rs` draws the languages, contributors and overview cards.
+- `src/card/render.rs` draws the activity card and holds the themes and the animation CSS. `src/card/render/extra.rs` draws the contributors and overview cards.
 - `src/card/streak/` holds the whole streak card: `theme.rs` (`STREAK_THEMES`), `options.rs`, `stats.rs` (the streak rules, no network) and `render.rs`. `Collector::streak_contributions` reads one GraphQL request per year the user has contributions in. A new card can follow this layout: one folder with its themes, options and renderer.
-- `src/card/languages_options.rs` parses the languages parameters, `src/card/language_theme.rs` holds that card's own themes (`LANGUAGE_THEMES`), and `src/card/render/languages.rs` draws its five layouts the way github-readme-stats does. `Collector::user_languages` reads all of a user's repositories with one paged GraphQL query.
+- `src/card/languages/` holds the whole languages card: `options.rs` parses its parameters, `theme.rs` has its own themes (`LANGUAGE_THEMES`) and `render.rs` draws its five layouts the way github-readme-stats does. `Collector::user_languages` reads all of a user's repositories with one paged GraphQL query.
 - `src/card/graph/` holds the whole graph card: `options.rs` parses its parameters, `theme.rs` has its own themes (`GRAPH_THEMES`) and `render.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
 - `src/main.rs` is the command line the Action calls. `src/server.rs` and `web/index.html` are the optional server and its page (`--features server`).
 

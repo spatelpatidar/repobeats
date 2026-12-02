@@ -23,7 +23,8 @@
 //! profile (`?user=name`), which adds up the languages of all the repositories
 //! the user owns. The card of one repository ignores them.
 
-use super::{colors::Rgb, language_theme::LanguageTheme};
+use super::theme::LanguageTheme;
+use crate::card::colors::Rgb;
 use crate::params::{ParamError, invalid};
 
 /// Most languages the card shows.
@@ -108,7 +109,7 @@ pub struct ColorOverrides {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LanguagesOptions {
-    /// The card's own theme. It is not [`super::CardTheme`], which some other
+    /// The card's own theme. It is not [`crate::card::CardTheme`], which some other
     /// cards use, nor the graph's.
     pub theme: LanguageTheme,
     pub layout: LanguageLayout,
