@@ -12,11 +12,10 @@ use thiserror::Error;
 use super::{CardOptions, CardTheme, ColorScheme, GraphTheme, PeriodDays, Rgb};
 
 mod extra;
-mod graph;
 mod languages;
-pub use graph::{GraphError, graph_dates, render_error as render_graph_error, render_graph};
 
 use crate::model::{ActivitySnapshot, ContributorActivity, DailyActivity};
+pub(crate) use extra::ellipsize;
 pub use extra::{render_contributors, render_overview};
 pub use languages::{LanguagesSubject, render_languages};
 
@@ -130,7 +129,7 @@ pub fn render(
         .to_string())
 }
 
-const BASE_STYLE: &str = r#".sans{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:12px;letter-spacing:-.5px}.bold{font-weight:500}.small{font-size:14px}.smaller{font-size:12px}.glow{paint-order:stroke}"#;
+pub(crate) const BASE_STYLE: &str = r#".sans{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:12px;letter-spacing:-.5px}.bold{font-weight:500}.small{font-size:14px}.smaller{font-size:12px}.glow{paint-order:stroke}"#;
 
 /// Entrance animations (panels rise in, bars grow, the language bar wipes in)
 /// and two slow loops (a ping ring around the header icon, a bobbing trend
@@ -166,7 +165,7 @@ fn animation_css() -> String {
 }
 
 /// Base styles, plus the animations when `animate` is on.
-fn style(animate: bool) -> String {
+pub(crate) fn style(animate: bool) -> String {
     let mut css = BASE_STYLE.to_owned();
     if animate {
         css.push_str(&animation_css());
@@ -227,8 +226,8 @@ fn wave(index: usize, count: usize) -> usize {
 /// A data series: `main` for text and the darker bars, `light` for the lighter
 /// bars, and the two stops of the icon gradient.
 #[derive(Clone)]
-struct Series {
-    main: Cow<'static, str>,
+pub(crate) struct Series {
+    pub(crate) main: Cow<'static, str>,
     light: Cow<'static, str>,
     icon_from: Cow<'static, str>,
     icon_to: Cow<'static, str>,
@@ -264,18 +263,18 @@ fn c(value: &'static str) -> Cow<'static, str> {
 }
 
 #[derive(Clone)]
-struct Palette {
-    background: Cow<'static, str>,
+pub(crate) struct Palette {
+    pub(crate) background: Cow<'static, str>,
     panel_fill: Cow<'static, str>,
-    panel_stroke: Cow<'static, str>,
+    pub(crate) panel_stroke: Cow<'static, str>,
     panel_highlight: Cow<'static, str>,
     secondary_text: Cow<'static, str>,
     trend_up: Cow<'static, str>,
     trend_down: Cow<'static, str>,
     contributor: Cow<'static, str>,
-    text: Cow<'static, str>,
-    accent: Cow<'static, str>,
-    issues: Series,
+    pub(crate) text: Cow<'static, str>,
+    pub(crate) accent: Cow<'static, str>,
+    pub(crate) issues: Series,
     pulls: Series,
     pushes: Series,
     heart_from: Cow<'static, str>,
@@ -286,7 +285,7 @@ struct Palette {
 
 impl Palette {
     /// Colors from `options.colors` when set, otherwise from the theme.
-    fn resolve(options: &CardOptions) -> Self {
+    pub(crate) fn resolve(options: &CardOptions) -> Self {
         match (&options.colors, &options.shared_theme) {
             (Some(colors), _) => Self::custom(colors),
             (None, Some(theme)) => Self::for_graph_theme(theme),

@@ -694,6 +694,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     background: var(--bg);
 }
 
+.segmented--three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
 .segmented label {
     position: relative;
     cursor: pointer;
@@ -945,16 +949,28 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     margin-top: 20px;
 }
 
-.copy__row {
+.preview__links {
     display: flex;
-    gap: 8px;
-    margin-top: 6px;
-    align-items: stretch;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.copy__actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    align-items: center;
+}
+
+.copy .hint {
+    margin-top: 10px;
 }
 
 .copy textarea {
-    flex: 1;
-    min-width: 0;
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    box-sizing: border-box;
     resize: none;
     padding: 8px 10px;
     border: 1px solid var(--border);
@@ -1104,6 +1120,11 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
         box-shadow: 0 0 0 8px var(--bg);
     }
 
+    .preview__links {
+        order: 1;
+        margin: 8px 16px 0;
+    }
+
     .controls {
         order: 2;
         margin-top: 24px;
@@ -1118,10 +1139,6 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     }
 
     .build {
-        flex-direction: column;
-    }
-
-    .copy__row {
         flex-direction: column;
     }
 
@@ -1426,35 +1443,21 @@ select.input { appearance: auto; }
                             </p>
                         </div>
 
+                        <div class="preview__links">
+                            <a class="link-button" id="open-link" href="#" target="_blank" rel="noopener" hidden>Open image ↗</a>
+                        </div>
                         <div class="copy">
-                            <div class="group__head">
-                                <label class="control__label" for="markdown">Markdown</label>
-                                <a
-                                    class="link-button"
-                                    id="open-link"
-                                    href="#"
-                                    target="_blank"
-                                    rel="noopener"
-                                    hidden
-                                    >Open image ↗</a
-                                >
+                            <div class="segmented segmented--three" role="radiogroup" aria-label="Deployment option">
+                                <label><input type="radio" name="deploy" value="markdown" checked /><span>Markdown</span></label>
+                                <label><input type="radio" name="deploy" value="html" /><span>HTML</span></label>
+                                <label><input type="radio" name="deploy" value="actions" /><span>GitHub Actions</span></label>
                             </div>
-                            <div class="copy__row">
-                                <textarea
-                                    id="markdown"
-                                    rows="4"
-                                    readonly
-                                    placeholder="Your README snippet will appear here."
-                                ></textarea>
-                                <button
-                                    type="button"
-                                    class="btn btn--secondary"
-                                    id="copy-button"
-                                    disabled
-                                >
-                                    Copy
-                                </button>
+                            <label class="sr-only" for="markdown" id="deploy-label">Markdown</label>
+                            <textarea id="markdown" rows="5" readonly placeholder="Your README snippet will appear here."></textarea>
+                            <div class="copy__actions">
+                                <button type="button" class="btn btn--secondary" id="copy-button" disabled>Copy</button>
                             </div>
+                            <p class="hint" id="deploy-hint"></p>
                         </div>
                     </div>
                 </div>
@@ -1549,6 +1552,8 @@ const el = {
     preview: $('preview'),
     previewImage: $('preview-image'),
     markdown: $('markdown'),
+    deployLabel: $('deploy-label'),
+    deployHint: $('deploy-hint'),
     copyButton: $('copy-button'),
     openLink: $('open-link'),
     themeToggle: $('theme-toggle'),
@@ -1713,13 +1718,118 @@ const syncControls = () => {
     el.preview.style.background = toCss(colors.bg) === 'transparent' ? '#ffffff' : '';
 };
 
-const updateMarkdown = () => {
-    if (!state.username) return;
-    const url = graphUrl(false);
-    el.markdown.value = `[![${state.username}'s GitHub contribution graph](${url})](${REPO})`;
+/* ---------- Deployment: Markdown, HTML and GitHub Actions ---------- */
+
+// Action inputs that have their own name. Every other option of the card goes
+// into its `<card>_options` input (graph, languages and streak have one).
+const ACTION_INPUTS = {
+    repo: 'repo',
+    user: 'user',
+    username: 'user',
+    theme: 'theme',
+    colors: 'colors',
+    size: 'size',
+    period: 'period',
+};
+const OPTIONS_INPUTS = { graph: 'graph_options', languages: 'languages_options', streak: 'streak_options' };
+
+// A workflow for the repository that should show the card: it draws the card
+// every day with this Action and commits the SVG. Built from the card URL, so
+// it always matches what the preview shows.
+const workflowFor = (card, url, file) => {
+    const inputs = [];
+    const options = [];
+    let animate = true;
+    for (const [key, value] of new URL(url).searchParams) {
+        if (key === 'animate') animate = value !== 'false';
+        else if (ACTION_INPUTS[key]) inputs.push(`          ${ACTION_INPUTS[key]}: ${value}`);
+        else options.push(`${key}=${encodeURIComponent(value).replace(/%2C/g, ',').replace(/%2F/g, '/')}`);
+    }
+    const lines = [
+        `name: Update ${card} card`,
+        '',
+        'on:',
+        '  schedule:',
+        '    - cron: "0 3 * * *" # every day at 03:00',
+        '  push:',
+        '    paths:',
+        `      - ".github/workflows/repobeats-${card}.yml" # whenever this file changes`,
+        '  workflow_dispatch: # run it by hand from the Actions tab',
+        '',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    permissions:',
+        '      contents: write',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '',
+        `      - name: Draw the ${card} card`,
+        '        uses: spatelpatidar/repobeats@main # or a release tag, such as v0.5.0',
+        '        with:',
+        '          # A personal access token is needed for private repositories or private',
+        '          # contributions: put it in a secret and use it here instead.',
+        '          token: ${{ secrets.GITHUB_TOKEN }}',
+        `          card: ${card}`,
+        ...inputs,
+    ];
+    if (options.length && OPTIONS_INPUTS[card]) {
+        lines.push(`          ${OPTIONS_INPUTS[card]}: "${options.join('&')}"`);
+    }
+    if (!animate) lines.push('          animate: false');
+    lines.push(
+        `          filename: ${file}`,
+        '          output_action: commit',
+        `          commit_message: Update ${card} card`,
+    );
+    return lines.join('\n');
+};
+
+const DEPLOY = {
+    markdown: {
+        label: 'Markdown',
+        hint: 'Add this to your README where the card should appear.',
+        rows: 5,
+    },
+    html: {
+        label: 'HTML',
+        hint: 'Add this to your README where the card should appear.',
+        rows: 5,
+    },
+    actions: {
+        label: 'GitHub Actions',
+        hint: 'Save it as .github/workflows/repobeats-CARD.yml in the repository that shows the card, then add FILE to the README. The Action draws the card, so no server is needed.',
+        rows: 20,
+    },
+};
+
+// Fills the code box for the chosen tab. `card` is the Action's `card` input,
+// `file` the SVG the workflow writes, `link` where the card links to.
+const showDeploy = ({ card, file, alt, url, link }) => {
+    const mode = document.querySelector('input[name="deploy"]:checked').value;
+    const text = {
+        markdown: () => `[![${alt}](${url})](${link})`,
+        html: () => `<a href="${link}"><img src="${url.replace(/&/g, '&amp;')}" alt="${alt}" /></a>`,
+        actions: () => workflowFor(card, url, file),
+    }[mode]();
+    el.deployLabel.textContent = DEPLOY[mode].label;
+    el.deployHint.textContent = DEPLOY[mode].hint.replace('CARD', card).replace('FILE', file);
+    el.markdown.rows = DEPLOY[mode].rows;
+    el.markdown.value = text;
     el.copyButton.disabled = false;
     el.openLink.href = url;
     el.openLink.hidden = false;
+};
+
+const updateMarkdown = () => {
+    if (!state.username) return;
+    showDeploy({
+        card: 'graph',
+        file: 'graph.svg',
+        alt: `${state.username}'s GitHub contribution graph`,
+        url: graphUrl(false),
+        link: REPO,
+    });
 };
 
 /* ---------- Preview ---------- */
@@ -1948,6 +2058,10 @@ document
 el.form.addEventListener('submit', build);
 
 /* ---------- Copy ---------- */
+
+document.querySelectorAll('input[name="deploy"]').forEach((input) =>
+    input.addEventListener('change', updateMarkdown),
+);
 
 el.copyButton.addEventListener('click', async () => {
     if (!el.markdown.value) return;

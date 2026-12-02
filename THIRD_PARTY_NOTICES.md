@@ -30,7 +30,7 @@ SOFTWARE.
 
 ## github-readme-activity-graph
 
-The graph themes in `src/card/graph_theme.rs` that are not in the first seven entries are taken from the theme list of [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph), used under the MIT License:
+The graph themes in `src/card/graph/theme.rs` that are not in the first seven entries are taken from the theme list of [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph), used under the MIT License:
 
 ```
 MIT License
