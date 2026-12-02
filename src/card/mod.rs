@@ -2,6 +2,7 @@ mod colors;
 mod graph;
 mod languages;
 mod options;
+mod overview;
 mod render;
 mod streak;
 
@@ -18,9 +19,13 @@ pub use options::{
     CardKind, CardOptions, CardSize, CardTheme, PeriodDays, PeriodDaysError, card_theme_ids,
     graph_only_themes, parse_card_theme,
 };
+pub use overview::{
+    OVERVIEW_THEMES, OverviewTheme, parse_theme as parse_overview_theme, render_overview,
+    theme_ids as overview_theme_ids,
+};
 pub use render::{
     CardRenderError, CardRenderer, SvgCardRenderer, card_theme_colors, render, render_contributors,
-    render_overview, shared_theme_colors,
+    shared_theme_colors,
 };
 pub use streak::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, STREAK_THEMES, Streak, StreakColors, StreakMode, StreakOptions,

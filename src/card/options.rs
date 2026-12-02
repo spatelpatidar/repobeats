@@ -100,7 +100,10 @@ impl CardKind {
     pub const fn shares_graph_themes(self) -> bool {
         // The graph is the list the others follow. The languages card has its
         // own (`LANGUAGE_THEMES`), and so does the streak card (`STREAK_THEMES`).
-        !matches!(self, Self::Graph | Self::Languages | Self::Streak)
+        !matches!(
+            self,
+            Self::Graph | Self::Languages | Self::Overview | Self::Streak
+        )
     }
 }
 

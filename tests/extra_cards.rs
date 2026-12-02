@@ -290,7 +290,7 @@ fn every_graph_theme_is_accepted_and_drawn_by_the_repository_cards() {
     use repobeats::card::GRAPH_THEMES;
     let overview = RepoOverview::from_json(repository(), Utc::now(), &json!({}), None);
     for theme in GRAPH_THEMES {
-        let (own, shared) = parse_card_theme(CardKind::Overview, theme.id)
+        let (own, shared) = parse_card_theme(CardKind::Contributors, theme.id)
             .unwrap_or_else(|| panic!("{} is not accepted", theme.id));
         let options = CardOptions {
             theme: own,
@@ -311,8 +311,8 @@ fn every_graph_theme_is_accepted_and_drawn_by_the_repository_cards() {
     }
 }
 
-/// A theme only the graph has (not in `CardTheme`) is drawn by every
-/// repository card, so a theme added to `GRAPH_THEMES` needs no card code.
+/// A theme only the graph has (not in `CardTheme`) is drawn by the activity and
+/// contributors cards, so a theme added to `GRAPH_THEMES` needs no card code.
 #[test]
 fn a_graph_only_theme_is_drawn_by_every_repository_card() {
     let sunset = GraphTheme {
@@ -339,12 +339,12 @@ fn a_graph_only_theme_is_drawn_by_every_repository_card() {
     let cards = [
         SvgCardRenderer.render(&snapshot(), options).unwrap(),
         render_contributors(&snapshot(), options).unwrap(),
-        render_overview(&overview, options),
     ];
-    // Every card shows the background. The text color appears on the overview
-    // card, the accent on the activity card, as with any built-in theme. The
-    // languages card has its own themes and does not follow the graph.
-    let expected = [("#ff9a8b"), ("#2b1055"), ("#fde2e4")];
+    // Every card shows the background. The accent appears on the activity card
+    // and the contributors card shows the background, as with any built-in theme.
+    // The languages, streak and overview cards have their own themes and do
+    // not follow the graph.
+    let expected = ["#ff9a8b", "#2b1055"];
     for (index, (svg, color)) in cards.into_iter().zip(expected).enumerate() {
         let svg = flat(&svg);
         assert!(svg.contains("#2b1055"), "card {index}: background missing");
@@ -365,6 +365,9 @@ fn a_graph_only_theme_is_drawn_by_every_repository_card() {
 fn the_languages_card_has_its_own_themes() {
     assert!(LanguagesOptions::from_query("theme=sunset").is_err());
     assert!(parse_card_theme(CardKind::Languages, "dracula").is_some());
+    // The overview card has its own list of seven too.
+    assert!(parse_card_theme(CardKind::Overview, "dracula").is_some());
+    assert!(parse_card_theme(CardKind::Overview, "radical").is_none());
     let languages = [("Rust".into(), 10)];
     let draw = |query: &str| {
         flat(&render_languages(
