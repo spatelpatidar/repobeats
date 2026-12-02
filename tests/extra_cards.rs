@@ -288,7 +288,6 @@ fn the_overview_card_scales_with_size() {
 #[test]
 fn every_graph_theme_is_accepted_and_drawn_by_the_repository_cards() {
     use repobeats::card::GRAPH_THEMES;
-    let overview = RepoOverview::from_json(repository(), Utc::now(), &json!({}), None);
     for theme in GRAPH_THEMES {
         let (own, shared) = parse_card_theme(CardKind::Contributors, theme.id)
             .unwrap_or_else(|| panic!("{} is not accepted", theme.id));
@@ -297,17 +296,8 @@ fn every_graph_theme_is_accepted_and_drawn_by_the_repository_cards() {
             shared_theme: shared,
             ..CardOptions::default()
         };
-        for svg in [
-            SvgCardRenderer.render(&snapshot(), options).unwrap(),
-            render_contributors(&snapshot(), options).unwrap(),
-            render_overview(&overview, options),
-        ] {
-            assert!(
-                svg.starts_with("<svg") || svg.contains("<svg"),
-                "{}",
-                theme.id
-            );
-        }
+        let svg = render_contributors(&snapshot(), options).unwrap();
+        assert!(svg.contains("<svg"), "{}", theme.id);
     }
 }
 
@@ -336,20 +326,11 @@ fn a_graph_only_theme_is_drawn_by_every_repository_card() {
         &json!({"stargazers_count": 3}),
         None,
     );
-    let cards = [
-        SvgCardRenderer.render(&snapshot(), options).unwrap(),
-        render_contributors(&snapshot(), options).unwrap(),
-    ];
-    // Every card shows the background. The accent appears on the activity card
-    // and the contributors card shows the background, as with any built-in theme.
-    // The languages, streak and overview cards have their own themes and do
-    // not follow the graph.
-    let expected = ["#ff9a8b", "#2b1055"];
-    for (index, (svg, color)) in cards.into_iter().zip(expected).enumerate() {
-        let svg = flat(&svg);
-        assert!(svg.contains("#2b1055"), "card {index}: background missing");
-        assert!(svg.contains(color), "card {index}: {color} missing");
-    }
+    // The contributors card shows the background. The activity, languages,
+    // streak and overview cards have their own themes and do not follow the
+    // graph.
+    let svg = flat(&render_contributors(&snapshot(), options).unwrap());
+    assert!(svg.contains("#2b1055"), "background missing");
     // Custom colors still replace any theme.
     let custom = CardOptions {
         colors: Some("#010203,#aabbcc,#ddeeff,#ffffff".parse().unwrap()),

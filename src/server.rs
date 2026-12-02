@@ -45,10 +45,10 @@ use axum::{
 use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GRAPH_THEMES, GraphOptions,
-        LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, STREAK_THEMES,
-        StreakOptions, card_theme_colors, card_theme_ids, compute_streak, graph_dates,
-        graph_only_themes, overview_theme_ids, parse_card_theme, parse_overview_theme,
+        ACTIVITY_THEMES, CardKind, CardOptions, CardSize, CardTheme, ColorScheme, GRAPH_THEMES,
+        GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES,
+        STREAK_THEMES, StreakOptions, card_theme_colors, card_theme_ids, compute_streak,
+        graph_dates, graph_only_themes, overview_theme_ids, parse_card_theme, parse_overview_theme,
         render_graph, render_graph_error, render_languages, render_overview, render_streak,
         shared_theme_colors,
     },
@@ -721,7 +721,19 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
                 serde_json::Value::Object(entry)
             })
             .collect(),
-        CardKind::Activity | CardKind::Contributors => {
+        CardKind::Activity => ACTIVITY_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Contributors => {
             let own = CardTheme::ALL.iter().map(|theme| {
                 let mut entry = serde_json::Map::new();
                 entry.insert("id".into(), theme.id().into());

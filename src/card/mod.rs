@@ -1,3 +1,4 @@
+mod activity;
 mod colors;
 mod graph;
 mod languages;
@@ -6,6 +7,10 @@ mod overview;
 mod render;
 mod streak;
 
+pub use activity::{
+    ACTIVITY_THEMES, ActivityTheme, CardRenderError, CardRenderer, SvgCardRenderer,
+    parse_theme as parse_activity_theme, render, theme_ids as activity_theme_ids,
+};
 pub use colors::{COLOR_ROLES, ColorError, ColorScheme, Rgb};
 pub use graph::{
     Background, GRAPH_THEMES, GraphColors, GraphError, GraphOptions, GraphRange, GraphTheme,
@@ -23,10 +28,7 @@ pub use overview::{
     OVERVIEW_THEMES, OverviewTheme, parse_theme as parse_overview_theme, render_overview,
     theme_ids as overview_theme_ids,
 };
-pub use render::{
-    CardRenderError, CardRenderer, SvgCardRenderer, card_theme_colors, render, render_contributors,
-    shared_theme_colors,
-};
+pub use render::{card_theme_colors, render_contributors, shared_theme_colors};
 pub use streak::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, STREAK_THEMES, Streak, StreakColors, StreakMode, StreakOptions,
     StreakStats, StreakTheme, compute_streak, counted_days, render_streak,

@@ -102,7 +102,7 @@ impl CardKind {
         // own (`LANGUAGE_THEMES`), and so does the streak card (`STREAK_THEMES`).
         !matches!(
             self,
-            Self::Graph | Self::Languages | Self::Overview | Self::Streak
+            Self::Activity | Self::Graph | Self::Languages | Self::Overview | Self::Streak
         )
     }
 }
