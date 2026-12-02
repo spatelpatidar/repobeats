@@ -139,7 +139,10 @@ After the first release, set the `repobeats` package to Public (profile, Package
 | `src/main.rs` | Reads the options and writes the SVG file. |
 | `src/collector.rs` | Gets commits, issues and pull requests from GitHub. |
 | `src/model.rs` | Counts activity per day and ranks contributors. |
-| `src/card/render.rs` | Draws the activity card and defines the themes (colors). |
+| `src/card/render.rs` | Palette, panel and CSS shared by the activity, contributors and overview cards. |
+| `src/card/activity/render.rs` | Draws the activity card. |
+| `src/card/activity/theme.rs` | The activity card's own themes (`ACTIVITY_THEMES`). |
+| `src/card/activity/options.rs` | Reads the activity card's `theme`. |
 | `src/card/render/extra.rs` | Draws the contributors card and holds the helpers shared with the overview card. |
 | `src/card/overview/render.rs` | Draws the overview card. |
 | `src/card/overview/theme.rs` | The overview card's own themes (`OVERVIEW_THEMES`). |
@@ -152,7 +155,7 @@ After the first release, set the `repobeats` package to Public (profile, Package
 | `.github/workflows/release.yml` | On merge to `main`: reads the version from `Cargo.toml`, tests, builds and pushes the image, tags, creates a pre-release or a stable release. |
 | `.github/workflows/showcase.yml` | Makes the example cards and publishes them to the `output` branch. |
 
-To change theme colors, edit `Palette::for_theme` in `src/card/render.rs`. To add a theme, add a name in `src/card/options.rs` and a color set in `Palette::for_theme`. To change a card's layout or text, edit `src/card/render.rs` (activity), `src/card/overview/render.rs` (overview) or `src/card/render/extra.rs` (contributors). After a change, run `cargo test`. Some tests check exact text such as "Contributions in the Last 30 Days", so update the matching test in `tests/card.rs` if you change a label on purpose.
+To change theme colors, edit `ACTIVITY_THEMES` (`src/card/activity/theme.rs`) or `OVERVIEW_THEMES` (`src/card/overview/theme.rs`); the contributors card still reads `Palette::for_theme` in `src/card/render.rs`. To add a theme, add a name in `src/card/options.rs` and an entry in each card's theme list. To change a card's layout or text, edit `src/card/activity/render.rs` (activity), `src/card/overview/render.rs` (overview) or `src/card/render/extra.rs` (contributors). After a change, run `cargo test`. Some tests check exact text such as "Contributions in the Last 30 Days", so update the matching test in `tests/card.rs` if you change a label on purpose.
 
 ## 9. Common problems
 

@@ -16,9 +16,10 @@ use svg::{
 };
 
 use super::{
-    CardOptions, CardRenderError, Palette, begin_section, color_comment, end_section, opacity,
-    panel, style, truncate_name,
+    CardOptions, Palette, begin_section, color_comment, end_section, opacity, panel, style,
+    truncate_name,
 };
+use crate::card::CardRenderError;
 use crate::model::ActivitySnapshot;
 
 pub(crate) const WIDTH: u32 = 814;
