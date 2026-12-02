@@ -22,7 +22,7 @@ Every option is also available as a `REPOBEATS_<NAME>` environment variable (`RE
 - `src/card/render.rs` draws the activity card and holds the themes and the animation CSS. `src/card/render/extra.rs` draws the languages, contributors and overview cards.
 - `src/card/streak/` holds the whole streak card: `theme.rs` (`STREAK_THEMES`), `options.rs`, `stats.rs` (the streak rules, no network) and `render.rs`. `Collector::streak_contributions` reads one GraphQL request per year the user has contributions in. A new card can follow this layout: one folder with its themes, options and renderer.
 - `src/card/languages_options.rs` parses the languages parameters, `src/card/language_theme.rs` holds that card's own themes (`LANGUAGE_THEMES`), and `src/card/render/languages.rs` draws its five layouts the way github-readme-stats does. `Collector::user_languages` reads all of a user's repositories with one paged GraphQL query.
-- `src/card/graph_options.rs` parses the graph parameters, `src/card/graph_theme.rs` holds the graph's own themes (`GRAPH_THEMES`) and `src/card/render/graph.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
+- `src/card/graph/` holds the whole graph card: `options.rs` parses its parameters, `theme.rs` has its own themes (`GRAPH_THEMES`) and `render.rs` draws the graph. `src/params.rs` holds the parsing helpers shared with the server.
 - `src/main.rs` is the command line the Action calls. `src/server.rs` and `web/index.html` are the optional server and its page (`--features server`).
 
 ## Development checks

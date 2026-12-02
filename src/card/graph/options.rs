@@ -22,7 +22,8 @@
 
 use chrono::NaiveDate;
 
-use super::{colors::Rgb, graph_theme::GraphTheme};
+use super::theme::GraphTheme;
+use crate::card::colors::Rgb;
 use crate::params::{ParamError, invalid, parse_bool};
 
 pub const DEFAULT_DAYS: u16 = 31;
@@ -93,7 +94,7 @@ pub struct GraphColors {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GraphOptions {
-    /// The graph's own theme. It is not [`super::CardTheme`], which the
+    /// The graph's own theme. It is not [`crate::card::CardTheme`], which the
     /// repository cards use.
     pub theme: GraphTheme,
     pub range: GraphRange,

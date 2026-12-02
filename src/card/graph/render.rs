@@ -17,11 +17,13 @@ use svg::{
 };
 use thiserror::Error;
 
-use super::{CardOptions, Palette, extra::ellipsize, style};
+use crate::card::CardOptions;
+use crate::card::render::{BASE_STYLE, Palette, ellipsize, style};
 use crate::{
     card::CardSize,
-    card::graph_options::{Background, GraphColors, GraphOptions, GraphRange, LabelMode},
-    card::graph_theme::GraphTheme,
+    card::Rgb,
+    card::graph::options::{Background, GraphColors, GraphOptions, GraphRange, LabelMode},
+    card::graph::theme::GraphTheme,
     model::ContributionCalendar,
 };
 
@@ -106,7 +108,7 @@ struct Colors {
 
 impl Colors {
     fn resolve(base: &Base, over: &GraphColors, hide_border: bool) -> Self {
-        let pick = |color: Option<super::Rgb>, fallback: &str| {
+        let pick = |color: Option<Rgb>, fallback: &str| {
             color.map_or_else(|| fallback.to_owned(), |color| color.to_string())
         };
         Self {
@@ -409,7 +411,7 @@ pub fn render_error(message: &str) -> String {
         .set("height", 100)
         .set("viewBox", (0, 0, 814, 134))
         .set("fill", "none")
-        .add(Style::new(super::BASE_STYLE))
+        .add(Style::new(BASE_STYLE))
         .add(
             Rectangle::new()
                 .set("x", 0.5)
