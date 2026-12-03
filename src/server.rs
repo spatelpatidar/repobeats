@@ -16,9 +16,14 @@
 //! `GET /streak?username=name` returns the streak card (total contributions,
 //! current and longest streak) and `/streak` alone the page that builds it.
 //!
-//! `GET /themes?card=graph|languages|overview|streak` lists the themes of one card.
+//! `GET /stats?username=name` returns the stats card (stars, commits, pull
+//! requests, issues, contributions and a rank) and `/stats` alone the page that
+//! builds it.
+//!
+//! `GET /themes?card=graph|languages|overview|streak|stats` lists the themes of one card.
 //! Every card has its own list (`GRAPH_THEMES`, `LANGUAGE_THEMES`,
-//! `STREAK_THEMES`, `OVERVIEW_THEMES`, `ACTIVITY_THEMES`, `CONTRIBUTORS_THEMES`).
+//! `STREAK_THEMES`, `STATS_THEMES`, `OVERVIEW_THEMES`, `ACTIVITY_THEMES`,
+//! `CONTRIBUTORS_THEMES`).
 //!
 //! Environment: `PORT` (default 5100), `REPOBEATS_TOKEN` or `GITHUB_TOKEN`
 //! (required: GitHub's GraphQL API refuses anonymous requests),
@@ -47,9 +52,9 @@ use repobeats::{
     card::{
         ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardSize, ColorScheme,
         GRAPH_THEMES, GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject,
-        OVERVIEW_THEMES, STREAK_THEMES, StreakOptions, compute_streak, graph_dates,
-        overview_theme_ids, parse_overview_theme, render_graph, render_graph_error,
-        render_languages, render_overview, render_streak,
+        OVERVIEW_THEMES, STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions, UserStats,
+        compute_streak, graph_dates, overview_theme_ids, parse_overview_theme, render_graph,
+        render_graph_error, render_languages, render_overview, render_stats, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -60,6 +65,7 @@ use repobeats::{
 const PAGE: &str = include_str!("../web/index.html");
 const LANGUAGES_PAGE: &str = include_str!("../web/languages.html");
 const STREAK_PAGE: &str = include_str!("../web/streak.html");
+const STATS_PAGE: &str = include_str!("../web/stats.html");
 const OVERVIEW_PAGE: &str = include_str!("../web/overview.html");
 const LOGO: &str = include_str!("../assets/logo.svg");
 const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
@@ -113,6 +119,9 @@ struct App {
     overviews: Memo<RepoOverview>,
     /// Every day with its count, by lowercased login (for the streak card).
     streaks: Memo<Vec<(NaiveDate, u32)>>,
+    /// What GitHub says about a user, by lowercased login, the year of the
+    /// commits and whether every commit was counted (for the stats card).
+    stats: Memo<UserStats>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
     allowed_owners: HashSet<String>,
 }
@@ -481,6 +490,84 @@ async fn streak_card(app: &App, query: &str) -> Response {
     }
 }
 
+/// `/stats`: the stats card of `username`, or the page that builds its URL.
+async fn stats(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    if !names_a_target(&query, &["user", "username"]) {
+        return Html(STATS_PAGE).into_response();
+    }
+    stats_card(&app, &query).await
+}
+
+async fn stats_card(app: &App, query: &str) -> Response {
+    let pairs = form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
+        .collect::<Vec<_>>();
+    let get = |name: &str| {
+        pairs
+            .iter()
+            .rev()
+            .find(|(key, value)| key == name && !value.is_empty())
+            .map(|(_, value)| value.as_str())
+    };
+    let Some(username) = get("username").or_else(|| get("user")) else {
+        return failure(
+            StatusCode::BAD_REQUEST,
+            &ParamError::Missing("username").to_string(),
+        );
+    };
+    let login = match parse_username(username) {
+        Ok(login) => login,
+        Err(_) => {
+            return failure(
+                StatusCode::BAD_REQUEST,
+                &invalid("username", username, "use a GitHub username").to_string(),
+            );
+        }
+    };
+    let card = match card_options(&get) {
+        Ok(card) => card,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    let options =
+        match StatsOptions::from_pairs(pairs.iter().map(|(k, v)| (k.as_str(), v.as_str()))) {
+            Ok(options) => options,
+            Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+        };
+    if let Some(refusal) = refuse_owner(app, &login) {
+        return refusal;
+    }
+    // The fetch is cached whole, so every theme, `hide`, `show` and
+    // `exclude_repo` of a user is answered from one fetch. Only the year of
+    // the commits and the all-commits count change what is fetched.
+    let key = format!(
+        "{}|{}|{}",
+        login.to_ascii_lowercase(),
+        options.commits_year.unwrap_or(0),
+        options.include_all_commits
+    );
+    let user = match app.stats.get(&key, app.ttl) {
+        Some(user) => user,
+        None => match app
+            .collector
+            .user_stats(&login, options.commits_year, options.include_all_commits)
+            .await
+        {
+            Ok(user) => {
+                let user = Arc::new(user);
+                app.stats.put(key, Arc::clone(&user), app.ttl);
+                user
+            }
+            Err(error) => return github_failure(&login, &error),
+        },
+    };
+    let data = user.summarize(&options.exclude_repo, options.include_all_commits);
+    match render_stats(&data, card, &options) {
+        Ok(body) => svg(StatusCode::OK, "public, max-age=1800", body),
+        Err(error) => failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    }
+}
+
 /// The old `/name.html` address of a page, kept so existing links still work.
 /// The query string goes along.
 fn moved(path: &str, query: Option<String>) -> Redirect {
@@ -635,7 +722,7 @@ async fn themes(RawQuery(query): RawQuery) -> Response {
         Some(card) => match parse_enum::<CardKind>(
             "card",
             &card,
-            "use graph, languages, overview, streak, activity or contributors",
+            "use graph, languages, overview, streak, stats, activity or contributors",
         ) {
             Ok(kind) => kind,
             Err(error) => {
@@ -686,6 +773,18 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
             })
             .collect(),
         CardKind::Streak => STREAK_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Stats => STATS_THEMES
             .iter()
             .map(|theme| {
                 let mut entry = serde_json::Map::new();
@@ -786,6 +885,7 @@ async fn main() -> Result<()> {
         user_languages: Memo::new(),
         overviews: Memo::new(),
         streaks: Memo::new(),
+        stats: Memo::new(),
         allowed_owners: env::var("REPOBEATS_ALLOWED_OWNERS")
             .unwrap_or_default()
             .split(',')
@@ -799,6 +899,7 @@ async fn main() -> Result<()> {
         .route("/languages", get(languages))
         .route("/overview", get(overview))
         .route("/streak", get(streak))
+        .route("/stats", get(stats))
         .route(
             "/languages.html",
             get(|RawQuery(query): RawQuery| async move { moved_page("/languages", query) }),
@@ -810,6 +911,10 @@ async fn main() -> Result<()> {
         .route(
             "/streak.html",
             get(|RawQuery(query): RawQuery| async move { moved("/streak", query) }),
+        )
+        .route(
+            "/stats.html",
+            get(|RawQuery(query): RawQuery| async move { moved("/stats", query) }),
         )
         .route(
             "/index.html",
@@ -970,6 +1075,7 @@ mod tests {
         assert_eq!(ids(CardKind::Activity).len(), ACTIVITY_THEMES.len());
         assert_eq!(ids(CardKind::Languages).len(), LANGUAGE_THEMES.len());
         assert_eq!(ids(CardKind::Streak).len(), STREAK_THEMES.len());
+        assert_eq!(ids(CardKind::Stats).len(), STATS_THEMES.len());
     }
 
     #[test]

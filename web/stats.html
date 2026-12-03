@@ -1,0 +1,2289 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Repobeats Stats</title>
+        <meta
+            name="description"
+            content="Build a stats card for a GitHub profile (stars, commits, pull requests, issues, contributions and a rank) and embed it as an SVG."
+        />
+        <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+        <!-- Set the color theme before first paint to avoid a flash (dark unless the visitor chose light) -->
+        <script>
+            (function () {
+                var theme = 'dark';
+                try {
+                    if (localStorage.getItem('theme') === 'light') theme = 'light';
+                } catch (e) {}
+                document.documentElement.dataset.theme = theme;
+            })();
+        </script>
+        <!-- Fonts (all SIL Open Font License) -->
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-serif@5.3.0/300.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-serif@5.3.0/300-italic.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-serif@5.3.0/400.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/ia-writer-quattro@5.3.0/400.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/ia-writer-quattro@5.3.0/400-italic.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/ia-writer-quattro@5.3.0/700.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@fontsource/lilex@5.3.0/400.css"
+        />
+        <!-- Layout and styles adapted from github-readme-activity-graph (MIT, (c) Ashutosh Dwivedi). -->
+        <style>
+/* ---------- Tokens ---------- */
+
+:root {
+    --font-serif: 'IBM Plex Serif', Georgia, serif;
+    --font-body: 'iA Writer Quattro', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Lilex', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --text: #404040;
+    --heading: #0a0a0a;
+    --muted: #737373;
+    --faint: #d4d4d4;
+    --border: #d4d4d4;
+    --border-strong: #a3a3a3;
+    --focus: #1e69f6;
+
+    --btn-primary: #2156d9;
+    --btn-primary-border: rgba(30, 105, 246, 0.6);
+    --btn-primary-inset: #0b3a9e;
+    --btn-secondary: #ffffff;
+    --btn-secondary-text: #171717;
+    --btn-secondary-border: #d4d4d4;
+    --btn-secondary-inset: #e5e5e5;
+
+    --success: #15803d;
+    --danger: #b42318;
+
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    --bg: #111216;
+    --surface: #16181b;
+    --text: #d4d4d4;
+    --heading: #fafafa;
+    --muted: #a3a3a3;
+    --faint: #404040;
+    --border: rgba(64, 64, 64, 0.6);
+    --border-strong: #525252;
+
+    --btn-primary: #2152d1;
+    --btn-primary-border: rgba(74, 132, 255, 0.4);
+    --btn-primary-inset: #053794;
+    --btn-secondary: #262626;
+    --btn-secondary-text: #f5f5f5;
+    --btn-secondary-border: rgba(82, 82, 82, 0.4);
+    --btn-secondary-inset: #2e2e2e;
+
+    --success: #4ade80;
+    --danger: #f97066;
+
+    color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.5 var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    color: var(--heading);
+    font-family: var(--font-serif);
+    font-weight: 300;
+}
+
+p {
+    margin: 0;
+}
+
+a {
+    color: inherit;
+}
+
+code,
+textarea {
+    font-family: var(--font-mono);
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.est {
+    margin-left: 0.25rem;
+    color: var(--faint);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 300;
+    white-space: nowrap;
+}
+
+.hint,
+.tagline {
+    color: var(--muted);
+    font-style: italic;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.topbar__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--heading);
+}
+
+.topbar__nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.topbar__nav a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.topbar__nav a:hover {
+    color: var(--heading);
+}
+
+.topbar__icon {
+    display: inline-flex;
+}
+
+/* ---------- Column ---------- */
+
+.column {
+    max-width: 1024px;
+    margin: 0 auto;
+    min-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+}
+
+.column > * + * {
+    border-top: 1px solid var(--border);
+}
+
+@media (min-width: 1056px) {
+    .column {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+    }
+}
+
+/* ---------- Intro ---------- */
+
+.intro {
+    padding: 48px 16px 40px;
+}
+
+.intro h1 {
+    font-size: clamp(26px, 4vw, 34px);
+    line-height: 1.2;
+}
+
+.intro .tagline {
+    margin-top: 8px;
+    max-width: 52ch;
+}
+
+.build {
+    display: flex;
+    gap: 8px;
+    margin-top: 28px;
+    max-width: 560px;
+}
+
+.field {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+.field:focus-within {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+}
+
+.field__prefix {
+    padding-left: 10px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+
+.field input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px 8px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--heading);
+    font: 400 13px/20px var(--font-mono);
+    outline: none;
+}
+
+.field input::placeholder {
+    color: var(--muted);
+    opacity: 0.6;
+}
+
+.status {
+    min-height: 20px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.status[data-tone='error'] {
+    color: var(--danger);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 4px;
+    font: 400 13px/20px var(--font-body);
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow:
+        var(--inset) 0 -2px 0 0 inset,
+        rgba(0, 0, 0, 0.2) 0 1px 3px 0;
+    transition:
+        filter 0.15s ease,
+        transform 0.05s ease;
+}
+
+.btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: var(--inset) 0 -1px 0 0 inset;
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.btn--primary {
+    --inset: var(--btn-primary-inset);
+    background: var(--btn-primary);
+    border: 1px solid var(--btn-primary-border);
+    color: #fff;
+}
+
+.btn--secondary {
+    --inset: var(--btn-secondary-inset);
+    background: var(--btn-secondary);
+    border: 1px solid var(--btn-secondary-border);
+    color: var(--btn-secondary-text);
+}
+
+.btn[data-busy='true'] {
+    cursor: progress;
+    opacity: 0.8;
+}
+
+/* ---------- Builder ---------- */
+
+.builder {
+    display: grid;
+    grid-template-columns: minmax(300px, 2fr) 3fr;
+}
+
+.builder > * {
+    padding: 32px 16px;
+}
+
+.builder > * + * {
+    border-left: 1px solid var(--border);
+}
+
+.builder h2 {
+    font-size: 18px;
+    line-height: 1.2;
+}
+
+.builder .hint {
+    margin-top: 4px;
+    margin-bottom: 20px;
+}
+
+.control {
+    display: block;
+}
+
+.control__label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.colors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.swatch {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.swatch:hover {
+    border-color: var(--border-strong);
+}
+
+.swatch input[type='color'] {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.swatch input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.swatch input[type='color']::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.swatch input[type='color']::-moz-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.swatch__text {
+    min-width: 0;
+}
+
+.swatch .control__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.swatch--edited {
+    border-color: var(--border-strong);
+}
+
+.swatch--edited .control__label::after {
+    content: ' •';
+    color: var(--focus);
+}
+
+.swatch--transparent input[type='color'] {
+    background: repeating-conic-gradient(#8885 0% 25%, transparent 0% 50%) 50% / 8px 8px;
+}
+
+.swatch--transparent input[type='color']::-webkit-color-swatch {
+    opacity: 0;
+}
+
+.swatch--transparent input[type='color']::-moz-color-swatch {
+    opacity: 0;
+}
+
+.swatch code {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--heading);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.toggles {
+    display: grid;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.toggle input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--btn-primary);
+}
+
+/* ---------- Control groups ---------- */
+
+.group {
+    display: grid;
+    gap: 10px;
+    padding: 16px 0;
+    border-top: 1px dashed var(--border);
+}
+
+.group:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.group__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.group__title {
+    color: var(--heading);
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 15px;
+}
+
+.link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 400 12px/16px var(--font-body);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--faint);
+    cursor: pointer;
+}
+
+.link-button:hover {
+    color: var(--heading);
+    text-decoration-color: currentColor;
+}
+
+.control {
+    display: grid;
+    gap: 6px;
+}
+
+.control output {
+    color: var(--heading);
+    font-family: var(--font-mono);
+}
+
+.input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--heading);
+    font: 400 13px/20px var(--font-body);
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+}
+
+.input:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.input::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+}
+
+.input[type='date'] {
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dates[hidden],
+.control[hidden] {
+    display: none;
+}
+
+.field-hint {
+    min-height: 0;
+    color: var(--danger);
+    font-size: 12px;
+}
+
+.field-hint:empty {
+    display: none;
+}
+
+/* Range sliders */
+input[type='range'] {
+    --fill: 50%;
+    width: 100%;
+    height: 16px;
+    margin: 2px 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        to right,
+        var(--btn-primary) var(--fill),
+        var(--border-strong) var(--fill)
+    );
+}
+
+input[type='range']::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
+}
+
+input[type='range']::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--btn-primary);
+}
+
+input[type='range']::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--heading);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    -webkit-appearance: none;
+}
+
+input[type='range']::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--heading);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+input[type='range']:focus-visible {
+    outline: none;
+}
+
+input[type='range']:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* Segmented switch */
+.segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+}
+
+/* Weekday buttons (days that do not break a streak) */
+.weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.weekdays label {
+    position: relative;
+    cursor: pointer;
+}
+
+.weekdays input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.weekdays span {
+    display: block;
+    padding: 5px 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.weekdays label:hover span {
+    border-color: var(--border-strong);
+}
+
+.weekdays input:checked + span {
+    border-color: var(--btn-primary-border);
+    background: var(--btn-primary);
+    color: #fff;
+}
+
+.weekdays input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.weekdays input:disabled + span {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ---------- Advanced options ---------- */
+
+.advanced {
+    padding: 16px 0 0;
+    border-top: 1px dashed var(--border);
+}
+
+.advanced > summary {
+    color: var(--heading);
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.advanced__body {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.addrow {
+    display: flex;
+    gap: 8px;
+}
+
+.addrow .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.props {
+    display: grid;
+    gap: 8px;
+}
+
+.props__note {
+    color: var(--muted);
+    font-size: 12px;
+    font-style: italic;
+}
+
+.prop {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+.prop__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.prop__name {
+    color: var(--heading);
+    font: 400 12px/16px var(--font-mono);
+}
+
+.prop__fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.prop__fields input[type='color'] {
+    flex: none;
+    width: 32px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.prop__fields input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.prop__fields input[type='color']::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.prop__fields input[type='color']::-moz-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.prop__fields .input {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.prop__text {
+    flex: 1;
+}
+
+.prop__angle {
+    flex: none;
+    width: 72px;
+}
+
+.prop__unit {
+    margin-left: -4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.input[aria-invalid='true'] {
+    border-color: var(--danger);
+}
+
+.group[hidden] {
+    display: none;
+}
+
+.segmented--three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.segmented label {
+    position: relative;
+    cursor: pointer;
+}
+
+.segmented input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.segmented span {
+    display: block;
+    padding: 4px 8px;
+    border-radius: 3px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.segmented input:checked + span {
+    background: var(--btn-secondary);
+    color: var(--btn-secondary-text);
+    box-shadow:
+        var(--btn-secondary-inset) 0 -1px 0 0 inset,
+        rgba(0, 0, 0, 0.15) 0 1px 2px 0;
+}
+
+.segmented input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+/* ---------- Theme dropdown ---------- */
+
+.dropdown {
+    position: relative;
+}
+
+.dropdown__button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--heading);
+    font: 400 13px/20px var(--font-body);
+    text-align: left;
+    cursor: pointer;
+}
+
+.dropdown__button:hover {
+    border-color: var(--muted);
+}
+
+.dropdown__button[aria-expanded='true'] {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+}
+
+.dropdown__value {
+    flex: 1;
+}
+
+.dropdown__chevron {
+    width: 6px;
+    height: 6px;
+    margin-right: 2px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+.dropdown__button[aria-expanded='true'] .dropdown__chevron {
+    transform: translateY(1px) rotate(-135deg);
+}
+
+.dropdown__list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 300px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.35),
+        0 1px 3px rgba(0, 0, 0, 0.2);
+    outline: none;
+    scrollbar-width: thin;
+}
+
+.dropdown__list[hidden] {
+    display: none;
+}
+
+.dropdown__list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 8px;
+    border-radius: 3px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.dropdown__list li.is-active {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+    color: var(--heading);
+}
+
+.dropdown__list li[aria-selected='true'] {
+    color: var(--heading);
+}
+
+.dropdown__list li[aria-selected='true']::after {
+    content: '';
+    width: 8px;
+    height: 4px;
+    margin-left: auto;
+    border-left: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(-45deg);
+}
+
+/* Small preview of a theme: background with a line and a point */
+.theme-chip {
+    position: relative;
+    flex: none;
+    width: 22px;
+    height: 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    background: var(--chip-bg, transparent);
+    overflow: hidden;
+}
+
+.theme-chip::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--chip-line, currentColor);
+    transform: rotate(-12deg);
+}
+
+.theme-chip::after {
+    content: '';
+    position: absolute;
+    right: 4px;
+    top: 3px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--chip-point, currentColor);
+}
+
+/* ---------- Preview ---------- */
+
+.output__sticky {
+    position: sticky;
+    top: 56px;
+}
+
+.preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1200 / 420;
+    border: 1px dashed var(--border-strong);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.preview[data-state='ready'],
+.preview[data-state='refreshing'] {
+    border-style: solid;
+    border-color: var(--border);
+}
+
+.preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.preview img[hidden],
+.preview[data-state='ready'] .preview__empty,
+.preview[data-state='refreshing'] .preview__empty {
+    display: none;
+}
+
+.preview__empty {
+    padding: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.preview__empty em {
+    color: var(--text);
+}
+
+.preview[data-state='refreshing'] img {
+    opacity: 0.55;
+    transition: opacity 0.2s ease;
+}
+
+.preview[data-state='loading']::after,
+.preview[data-state='refreshing']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--text) 8%, transparent) 50%,
+        transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+    from {
+        background-position: 200% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.copy {
+    margin-top: 20px;
+}
+
+.preview__links {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.copy__actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    align-items: center;
+}
+
+.copy textarea {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    box-sizing: border-box;
+    resize: none;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--heading);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.copy .hint {
+    margin-top: 10px;
+}
+
+.copy textarea::placeholder {
+    color: var(--muted);
+}
+
+#copy-button[data-copied='true'] {
+    color: var(--success);
+}
+
+/* ---------- Links ---------- */
+
+.links {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.links__item {
+    display: block;
+    padding: 16px;
+    text-decoration: none;
+}
+
+.links__item + .links__item {
+    border-left: 1px solid var(--border);
+}
+
+.links__item h3 {
+    font-size: 17px;
+    line-height: 1.3;
+}
+
+.links__item h3 span {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.links__item p {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.links__item:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 8px;
+    margin-top: auto;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.footer a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--faint);
+}
+
+.footer a:hover {
+    text-decoration-color: currentColor;
+}
+
+.footer .dot {
+    opacity: 0.4;
+}
+
+.theme-toggle {
+    padding: 0 4px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.theme-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.theme-toggle:hover {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 760px) {
+    .builder,
+    .links {
+        grid-template-columns: 1fr;
+    }
+
+    .links__item + .links__item {
+        border-left: 0;
+        border-top: 1px solid var(--border);
+    }
+
+    .footer .dot {
+        display: none;
+    }
+
+    .footer__credit {
+        order: 1;
+        flex-basis: 100%;
+        text-align: center;
+    }
+
+    /* Phones: preview first and pinned under the top bar while scrolling the controls */
+    .output,
+    .output__sticky {
+        display: contents;
+    }
+
+    .output__sticky > h2 {
+        order: 0;
+        padding: 28px 16px 0;
+    }
+
+    .output__sticky > .hint {
+        order: 0;
+        margin: 4px 16px 12px;
+    }
+
+    .preview {
+        order: 1;
+        position: sticky;
+        top: 40px;
+        z-index: 5;
+        margin: 0 16px;
+        background: var(--bg);
+        box-shadow: 0 0 0 8px var(--bg);
+    }
+
+    .preview__links {
+        order: 1;
+        margin: 8px 16px 0;
+    }
+
+    .controls {
+        order: 2;
+        margin-top: 24px;
+        border-top: 1px solid var(--border);
+    }
+
+    .copy {
+        order: 3;
+        margin: 0;
+        padding: 20px 16px 28px;
+        border-top: 1px solid var(--border);
+    }
+
+    .build {
+        flex-direction: column;
+    }
+
+    .intro {
+        padding-top: 32px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+select.input { appearance: auto; }
+.toggles { grid-template-columns: 1fr 1fr; }
+@media (max-width: 480px) { .toggles { grid-template-columns: 1fr; } }
+        </style>
+    </head>
+
+    <body>
+        <header class="topbar">
+            <a class="topbar__brand" href="./">
+                <img src="/logo.svg" alt="" width="20" height="20" />
+                <span>Repobeats</span>
+            </a>
+            <nav class="topbar__nav" aria-label="Project">
+                <a href="/">Graph</a>
+                <a href="/languages">Languages</a>
+                <a href="/overview">Overview</a>
+                <a href="/streak">Streak</a>
+                <a href="/stats" aria-current="page">Stats</a>
+                <a href="https://github.com/spatelpatidar/repobeats#contribution-graph">Docs</a>
+                <a href="https://github.com/spatelpatidar/repobeats#graph-server">Self-host</a>
+                <a
+                    class="topbar__icon"
+                    href="https://github.com/spatelpatidar/repobeats"
+                    aria-label="GitHub repository"
+                >
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                        <path
+                            fill="currentColor"
+                            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+                        />
+                    </svg>
+                </a>
+            </nav>
+        </header>
+
+        <main class="column">
+            <section class="intro">
+                <h1>Repobeats Stats</h1>
+                <p class="tagline">Stars, commits, pull requests, issues, contributions and a rank of a GitHub profile, as a card ready to drop into your README.</p>
+
+                <form class="build" id="build-form" autocomplete="off">
+                    <label class="sr-only" for="repo">GitHub username</label>
+                    <div class="field">
+                        <span class="field__prefix" aria-hidden="true">github.com/</span>
+                        <input type="text" id="repo" name="repo" placeholder="username" spellcheck="false" autocapitalize="off" required />
+                    </div>
+                    <button type="submit" class="btn btn--primary" id="build-button">Build card</button>
+                </form>
+                <p class="status" id="status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="builder">
+                <div class="controls" aria-label="Customize">
+                    <h2>Customize <span class="est">01</span></h2>
+                    <p class="hint">The 75 themes of github-readme-stats. Commits and reviews count the last year unless you pick a year.</p>
+
+                    <!-- Theme -->
+                    <div class="group">
+                        <span class="control__label" id="theme-label">Theme</span>
+                        <div class="dropdown" id="theme-dropdown">
+                            <button
+                                type="button"
+                                class="dropdown__button"
+                                id="theme-button"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                aria-labelledby="theme-label theme-button"
+                            >
+                                <span class="theme-chip" aria-hidden="true"></span>
+                                <span class="dropdown__value">Default</span>
+                                <span class="dropdown__chevron" aria-hidden="true"></span>
+                            </button>
+                            <ul
+                                class="dropdown__list"
+                                id="theme-list"
+                                role="listbox"
+                                tabindex="-1"
+                                aria-labelledby="theme-label"
+                                hidden
+                            ></ul>
+                        </div>
+                    </div>
+
+                    <div class="group">
+                        <span class="group__title">Stats</span>
+                        <div class="control" role="group" aria-labelledby="stats-label">
+                            <span class="control__label" id="stats-label">Lines to show</span>
+                            <div class="toggles" id="stats-list">
+                                <label class="toggle"><input type="checkbox" value="stars" checked /><span>Stars</span></label>
+                                <label class="toggle"><input type="checkbox" value="commits" checked /><span>Commits</span></label>
+                                <label class="toggle"><input type="checkbox" value="prs" checked /><span>Pull requests</span></label>
+                                <label class="toggle"><input type="checkbox" value="prs_merged" /><span>PRs merged</span></label>
+                                <label class="toggle"><input type="checkbox" value="prs_merged_percentage" /><span>Merged %</span></label>
+                                <label class="toggle"><input type="checkbox" value="reviews" /><span>Reviews</span></label>
+                                <label class="toggle"><input type="checkbox" value="issues" checked /><span>Issues</span></label>
+                                <label class="toggle"><input type="checkbox" value="discussions_started" /><span>Discussions started</span></label>
+                                <label class="toggle"><input type="checkbox" value="discussions_answered" /><span>Discussions answered</span></label>
+                                <label class="toggle"><input type="checkbox" value="contribs" checked /><span>Contributed to</span></label>
+                            </div>
+                        </div>
+                        <div class="control" role="radiogroup" aria-labelledby="rank-icon-label">
+                            <span class="control__label" id="rank-icon-label">Rank icon</span>
+                            <div class="segmented segmented--three">
+                                <label><input type="radio" name="rank-icon" value="default" checked /><span>Letter</span></label>
+                                <label><input type="radio" name="rank-icon" value="github" /><span>GitHub</span></label>
+                                <label><input type="radio" name="rank-icon" value="percentile" /><span>Percent</span></label>
+                            </div>
+                        </div>
+                        <div class="control" role="radiogroup" aria-labelledby="number-format-label">
+                            <span class="control__label" id="number-format-label">Numbers</span>
+                            <div class="segmented">
+                                <label><input type="radio" name="number-format" value="short" checked /><span>1.2k</span></label>
+                                <label><input type="radio" name="number-format" value="long" /><span>1234</span></label>
+                            </div>
+                        </div>
+                        <label class="control">
+                            <span class="control__label">Commits of the year</span>
+                            <input class="input" type="number" id="year" min="2005" max="2100" placeholder="Last year" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Leave out the stars of (comma separated)</span>
+                            <input class="input" type="text" id="exclude-repo" placeholder="repo-one,repo-two" spellcheck="false" autocapitalize="off" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Custom title</span>
+                            <input class="input" type="text" id="custom-title" maxlength="60" placeholder="Name's GitHub Stats" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Card width <output id="width-value">auto</output></span>
+                            <input type="range" id="width" min="280" max="900" step="5" value="280" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Line height <output id="line-height-value">25</output>px</span>
+                            <input type="range" id="line-height" min="15" max="60" step="1" value="25" />
+                        </label>
+                        <label class="control">
+                            <span class="control__label">Border radius <output id="radius-value">4.5</output>px</span>
+                            <input type="range" id="radius" min="0" max="50" step="0.5" value="4.5" />
+                        </label>
+                        <div class="toggles">
+                            <label class="toggle"><input type="checkbox" id="animate" checked /><span>Animate</span></label>
+                            <label class="toggle"><input type="checkbox" id="show-icons" /><span>Show icons</span></label>
+                            <label class="toggle"><input type="checkbox" id="bold" checked /><span>Bold text</span></label>
+                            <label class="toggle"><input type="checkbox" id="all-commits" /><span>All commits</span></label>
+                            <label class="toggle"><input type="checkbox" id="hide-title" /><span>Hide title</span></label>
+                            <label class="toggle"><input type="checkbox" id="hide-rank" /><span>Hide rank</span></label>
+                            <label class="toggle"><input type="checkbox" id="hide-border" /><span>Hide border</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Advanced: background type and the color of each part of the card -->
+                    <details class="advanced" id="advanced">
+                        <summary>Advanced options</summary>
+                        <div class="advanced__body">
+                            <div class="control" role="radiogroup" aria-labelledby="background-type-label">
+                                <span class="control__label" id="background-type-label">Background type</span>
+                                <div class="segmented">
+                                    <label><input type="radio" name="background-type" value="solid" checked /><span>Solid</span></label>
+                                    <label><input type="radio" name="background-type" value="gradient" /><span>Gradient</span></label>
+                                </div>
+                            </div>
+                            <div class="control">
+                                <label class="control__label" for="property-select">Add property</label>
+                                <div class="addrow">
+                                    <select class="input" id="property-select"></select>
+                                    <button type="button" class="btn btn--secondary" id="property-add" aria-label="Add the selected property">+</button>
+                                </div>
+                            </div>
+                            <div class="props" id="property-list" aria-live="polite"></div>
+                            <div class="group__head">
+                                <p class="props__note">Each color replaces that color of the theme.</p>
+                                <button type="button" class="link-button" id="property-clear" disabled>Clear options</button>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="output">
+                    <div class="output__sticky">
+                        <h2>Preview <span class="est">02</span></h2>
+                        <p class="hint">Exactly what will render in your README.</p>
+                        <div class="preview" id="preview" data-state="empty">
+                            <img id="preview-image" alt="" hidden />
+                            <p class="preview__empty">Enter a username and press <em>Build card</em>.</p>
+                        </div>
+                        <div class="preview__links">
+                            <a class="link-button" id="open-link" href="#" target="_blank" rel="noopener" hidden>Open image ↗</a>
+                        </div>
+                        <div class="copy">
+                            <div class="segmented segmented--three" role="radiogroup" aria-label="Deployment option">
+                                <label><input type="radio" name="deploy" value="markdown" checked /><span>Markdown</span></label>
+                                <label><input type="radio" name="deploy" value="html" /><span>HTML</span></label>
+                                <label><input type="radio" name="deploy" value="actions" /><span>GitHub Actions</span></label>
+                            </div>
+                            <label class="sr-only" for="markdown" id="deploy-label">Markdown</label>
+                            <textarea id="markdown" rows="5" readonly placeholder="Your README snippet will appear here."></textarea>
+                            <div class="copy__actions">
+                                <button type="button" class="btn btn--secondary" id="copy-button" disabled>Copy</button>
+                            </div>
+                            <p class="hint" id="deploy-hint"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Links -->
+            <section class="links">
+                <a class="links__item" href="https://github.com/spatelpatidar/repobeats/blob/main/docs/cards/stats.md">
+                    <h3>Customization <span aria-hidden="true">↗</span></h3>
+                    <p>Every option for this card: themes, colors, size, layout.</p>
+                </a>
+                <a class="links__item" href="https://github.com/spatelpatidar/repobeats#use-it">
+                    <h3>GitHub Action <span aria-hidden="true">↗</span></h3>
+                    <p>Write the card into your profile repo on a schedule.</p>
+                </a>
+                <a class="links__item" href="https://github.com/spatelpatidar/repobeats/blob/main/docs/graph-server.md">
+                    <h3>Self-host <span aria-hidden="true">↗</span></h3>
+                    <p>Run your own server, for free on Render.</p>
+                </a>
+            </section>
+
+            <footer class="footer">
+                <span>Repobeats</span>
+                <span class="dot" aria-hidden="true">•</span>
+                <a href="https://github.com/spatelpatidar/repobeats">GitHub</a>
+                <a href="https://github.com/spatelpatidar/repobeats/issues">Issues</a>
+                <span class="dot" aria-hidden="true">•</span>
+                <span class="footer__credit"
+                    >Design inspired by <a href="https://zed.dev" rel="noopener">zed.dev</a></span
+                >
+                <span class="dot" aria-hidden="true">•</span>
+                <button type="button" class="theme-toggle" id="theme-toggle"><svg class="theme-toggle__icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"></svg><span class="theme-toggle__label"></span></button>
+            </footer>
+        </main>
+
+        <script>
+const REPO = 'https://github.com/spatelpatidar/repobeats';
+const CARD = 'stats'; // the route that draws this card: /stats
+
+let THEMES = [];
+const THEME_NAMES = {
+    'github-dimmed': 'GitHub Dimmed',
+    'tokyo-night': 'Tokyo Night',
+    'solarized-light': 'Solarized Light',
+};
+
+const $ = (id) => document.getElementById(id);
+const el = {
+    form: $('build-form'),
+    repo: $('repo'),
+    buildButton: $('build-button'),
+    status: $('status'),
+    themeDropdown: $('theme-dropdown'),
+    themeButton: $('theme-button'),
+    themeList: $('theme-list'),
+    animate: $('animate'),
+    year: $('year'),
+    statsList: $('stats-list'),
+    excludeRepo: $('exclude-repo'),
+    customTitle: $('custom-title'),
+    width: $('width'),
+    widthValue: $('width-value'),
+    lineHeight: $('line-height'),
+    lineHeightValue: $('line-height-value'),
+    radius: $('radius'),
+    radiusValue: $('radius-value'),
+    propSelect: $('property-select'),
+    propAdd: $('property-add'),
+    propList: $('property-list'),
+    propClear: $('property-clear'),
+    deployLabel: $('deploy-label'),
+    deployHint: $('deploy-hint'),
+    hideBorder: $('hide-border'),
+    showIcons: $('show-icons'),
+    bold: $('bold'),
+    allCommits: $('all-commits'),
+    hideTitle: $('hide-title'),
+    hideRank: $('hide-rank'),
+    preview: $('preview'),
+    previewImage: $('preview-image'),
+    markdown: $('markdown'),
+    copyButton: $('copy-button'),
+    openLink: $('open-link'),
+    themeToggle: $('theme-toggle'),
+};
+
+const state = {
+    repo: '',
+    theme: { id: 'default', name: 'Default', bg: '00000000', border: 'd0d7de', title: 'ec4899', color: '24292f', line: '406cc4', point: 'ec4899', area: '406cc4' },
+    overrides: {}, // not used here; the theme dropdown shared with the graph page resets it
+    rendered: false, // whether the draw-in animation already played
+    objectUrl: '',
+    requestId: 0,
+};
+
+const USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
+
+const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+
+const setStatus = (message, tone) => {
+    el.status.textContent = message || '';
+    if (tone) el.status.dataset.tone = tone;
+    else delete el.status.dataset.tone;
+};
+
+// 'abc' / 'aabbcc' / 'aabbccdd' -> '#aabbcc' for <input type="color">
+const toPickerValue = (hex) => {
+    let h = hex.replace('#', '');
+    if (h.length === 3 || h.length === 4) h = [...h.slice(0, 3)].map((c) => c + c).join('');
+    return `#${h.slice(0, 6).padEnd(6, '0')}`;
+};
+// '#rrggbbaa' with alpha 00 -> 'transparent', otherwise '#hex' for CSS
+const toCss = (hex) => {
+    const h = hex.replace('#', '');
+    if ((h.length === 8 && h.endsWith('00')) || (h.length === 4 && h.endsWith('0')))
+        return 'transparent';
+    return `#${h}`;
+};
+
+// A server color ('#rrggbb', 'transparent' or 'rgba(r,g,b,a)') as hex without '#'.
+// A translucent color is shown as it looks over white.
+const fromServer = (value) => {
+    if (value === 'transparent') return '00000000';
+    if (value.startsWith('#')) return value.slice(1).toLowerCase();
+    const m = value.match(/rgba?\(([^)]+)\)/);
+    if (!m) return '888888';
+    const [r, g, b, a = 1] = m[1].split(',').map(Number);
+    return [r, g, b]
+        .map((c) => Math.round(255 - (255 - c) * a).toString(16).padStart(2, '0'))
+        .join('');
+};
+
+const themeFromServer = (t) => ({
+    id: t.id,
+    name:
+        t.name ||
+        THEME_NAMES[t.id] ||
+        t.id.replace(/(^|-)([a-z])/g, (_, gap, c) => (gap ? ' ' : '') + c.toUpperCase()),
+    bg: fromServer(t.bg_color),
+    border: fromServer(t.border_color),
+    title: fromServer(t.title_color),
+    color: fromServer(t.color),
+    line: fromServer(t.line),
+    point: fromServer(t.point),
+    area: fromServer(t.area_color),
+});
+
+/* ---------- Card ---------- */
+
+// The options of the card without user, theme and animation, as `a=b` parts.
+const OPTIONAL_STATS = ['prs_merged', 'prs_merged_percentage', 'reviews', 'discussions_started', 'discussions_answered'];
+
+const optionParams = () => {
+    const params = [];
+    const boxes = [...el.statsList.querySelectorAll('input')];
+    const hidden = boxes.filter((box) => !OPTIONAL_STATS.includes(box.value) && !box.checked).map((box) => box.value);
+    const shown = boxes.filter((box) => OPTIONAL_STATS.includes(box.value) && box.checked).map((box) => box.value);
+    if (hidden.length) params.push(`hide=${hidden.join(',')}`);
+    if (shown.length) params.push(`show=${shown.join(',')}`);
+    if (el.showIcons.checked) params.push('show_icons=true');
+    if (!el.bold.checked) params.push('text_bold=false');
+    if (el.allCommits.checked) params.push('include_all_commits=true');
+    if (el.hideTitle.checked) params.push('hide_title=true');
+    if (el.hideRank.checked) params.push('hide_rank=true');
+    if (el.hideBorder.checked) params.push('hide_border=true');
+    const rankIcon = radio('rank-icon');
+    if (rankIcon !== 'default') params.push(`rank_icon=${rankIcon}`);
+    if (radio('number-format') === 'long') params.push('number_format=long');
+    const year = el.year.value.trim();
+    if (year && !el.allCommits.checked) params.push(`commits_year=${encodeURIComponent(year)}`);
+    const excluded = el.excludeRepo.value.split(',').map((name) => name.trim()).filter(Boolean);
+    if (excluded.length) params.push(`exclude_repo=${excluded.map(encodeURIComponent).join(',')}`);
+    const title = el.customTitle.value.trim();
+    if (title) params.push(`custom_title=${encodeURIComponent(title)}`);
+    if (el.width.value !== el.width.min) params.push(`card_width=${el.width.value}`);
+    if (el.lineHeight.value !== '25') params.push(`line_height=${el.lineHeight.value}`);
+    if (el.radius.value !== '4.5') params.push(`border_radius=${el.radius.value}`);
+    // Colors added under Advanced options, in the order of the menu. A gradient
+    // background is `angle,hex,hex`; its commas stay as they are, like hide.
+    for (const { name } of COLOR_PROPS) {
+        const value = colorProps.get(name);
+        if (value) params.push(`${name}=${encodeURIComponent(value).replace(/%2C/g, ',')}`);
+    }
+    return params;
+};
+
+// forPreview: turn the animation off once it has played, so a theme change does not replay it
+const cardUrl = (forPreview) => {
+    const params = [`user=${state.repo}`];
+    // the first theme of the server's list is the default
+    if (state.theme !== THEMES[0]) params.push(`theme=${state.theme.id}`);
+    params.push(...optionParams());
+    if (!el.animate.checked || (forPreview && state.rendered)) params.push('animate=false');
+    return `${location.origin}/${CARD}?${params.join('&')}`;
+};
+
+// A workflow for the profile repository: it draws the card each day and commits the SVG.
+const workflow = () => {
+    const lines = [
+        'name: Update GitHub stats',
+        '',
+        'on:',
+        '  schedule:',
+        '    - cron: "0 3 * * *" # every day at 03:00',
+        '  push:',
+        '    paths:',
+        '      - ".github/workflows/github-stats.yml" # whenever this file changes',
+        '  workflow_dispatch: # run it by hand from the Actions tab',
+        '',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    permissions:',
+        '      contents: write',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '',
+        '      - name: Generate GitHub stats',
+        '        uses: spatelpatidar/repobeats@main # or a release tag, such as v0.5.0',
+        '        with:',
+        '          # For private contributions, use a token of that user in a secret named',
+        '          # GH_STATS_TOKEN and write ${{ secrets.GH_STATS_TOKEN }} here.',
+        '          token: ${{ secrets.GITHUB_TOKEN }}',
+        `          user: ${state.repo}`,
+        '          card: stats',
+    ];
+    // the first theme of the server's list is the default
+    if (state.theme !== THEMES[0]) lines.push(`          theme: ${state.theme.id}`);
+    const options = optionParams();
+    if (options.length) lines.push(`          stats_options: ${options.join('&')}`);
+    if (!el.animate.checked) lines.push('          animate: false');
+    lines.push(
+        '          filename: stats.svg',
+        '          output_action: commit',
+        '          commit_message: Update GitHub stats',
+    );
+    return lines.join('\n');
+};
+
+const DEPLOY = {
+    markdown: {
+        label: 'Markdown',
+        hint: 'Add this to your README where the stats should appear.',
+        rows: 5,
+    },
+    html: {
+        label: 'HTML',
+        hint: 'Add this to your README where the stats should appear.',
+        rows: 5,
+    },
+    actions: {
+        label: 'GitHub Actions',
+        hint: 'Save it as .github/workflows/github-stats.yml in your profile repository, then show stats.svg in the README. The card is built by the Action, so no server is needed.',
+        rows: 20,
+    },
+};
+
+const updateMarkdown = () => {
+    if (!state.repo) return;
+    const url = cardUrl(false);
+    const what = `${state.repo} GitHub stats`;
+    const mode = radio('deploy');
+    const text = {
+        markdown: () => `[![${what}](${url})](https://github.com/${state.repo})`,
+        html: () =>
+            `<a href="https://github.com/${state.repo}"><img src="${url.replace(/&/g, '&amp;')}" alt="${what}" /></a>`,
+        actions: workflow,
+    }[mode]();
+    el.deployLabel.textContent = DEPLOY[mode].label;
+    el.deployHint.textContent = DEPLOY[mode].hint;
+    el.markdown.rows = DEPLOY[mode].rows;
+    el.markdown.value = text;
+    el.copyButton.disabled = false;
+    el.openLink.href = url;
+    el.openLink.hidden = false;
+};
+
+const showSvg = (svg) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const previous = state.objectUrl;
+    state.objectUrl = url;
+    el.previewImage.onload = () => previous && URL.revokeObjectURL(previous);
+    el.previewImage.src = url;
+    el.previewImage.alt = `${state.repo} GitHub stats`;
+    el.previewImage.hidden = false;
+    // The card has its own size, read from the SVG
+    const box = svg.match(/viewBox=["']0 0 ([\d.]+) ([\d.]+)["']/);
+    if (box) {
+        el.preview.style.aspectRatio = `${box[1]} / ${box[2]}`;
+        // shown at its real size, as it will look in a README
+        el.preview.style.maxWidth = `${box[1]}px`;
+    }
+    el.preview.dataset.state = 'ready';
+};
+
+const fetchCard = async () => {
+    const id = ++state.requestId;
+    el.preview.dataset.state = state.rendered ? 'refreshing' : 'loading';
+    const response = await fetch(cardUrl(true));
+    const svg = await response.text();
+    if (id !== state.requestId) return false; // a newer request superseded this one
+    if (!response.ok) {
+        // The server answers with a small error SVG; surface its message
+        // (the last text is the message, the first is the card name)
+        const texts = new DOMParser()
+            .parseFromString(svg, 'image/svg+xml')
+            .querySelectorAll('text');
+        const message = texts[texts.length - 1]?.textContent.trim();
+        throw new Error(message || `Request failed (${response.status})`);
+    }
+    showSvg(svg);
+    state.rendered = true;
+    return true;
+};
+
+// Called whenever the theme or the animation changes
+let layoutTimer;
+const onChange = () => {
+    updateMarkdown();
+    if (!state.repo) return;
+    clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(async () => {
+        try {
+            if (await fetchCard()) setStatus(`Showing ${state.repo}.`);
+        } catch (error) {
+            el.preview.dataset.state = state.rendered ? 'ready' : 'empty';
+            setStatus(error.message, 'error');
+        }
+    }, 350);
+};
+
+const setBusy = (busy) => {
+    el.buildButton.disabled = busy;
+    el.buildButton.dataset.busy = String(busy);
+    el.buildButton.textContent = busy ? 'Building…' : 'Build card';
+};
+
+const build = async (event) => {
+    if (event) event.preventDefault();
+    const repo = el.repo.value
+        .trim()
+        .replace(/^(?:https?:\/\/)?github\.com\//i, '')
+        .replace(/\/+$/, '');
+    if (!repo) {
+        setStatus('Enter a username first.', 'error');
+        el.repo.focus();
+        return;
+    }
+    if (!USER_PATTERN.test(repo)) {
+        setStatus('Use a GitHub username, for example spatelpatidar.', 'error');
+        el.repo.focus();
+        return;
+    }
+    const previous = state.repo;
+    setBusy(true);
+    setStatus('Reading the profile, its pull requests and its repositories…');
+    state.repo = repo;
+    state.rendered = false; // play the animation for a new build
+    try {
+        if (await fetchCard()) {
+            updateMarkdown();
+            setStatus(`Showing ${repo}.`);
+        }
+    } catch (error) {
+        console.error(error);
+        state.repo = previous;
+        el.preview.dataset.state = state.rendered ? 'ready' : 'empty';
+        setStatus(error.message || 'Something went wrong. Please try again.', 'error');
+    } finally {
+        setBusy(false);
+    }
+};
+
+/* ---------- Theme dropdown ---------- */
+
+const chipStyle = (t) =>
+    `--chip-bg:${toCss(t.bg) === 'transparent' ? 'transparent' : toCss(t.bg)};` +
+    `--chip-line:${toCss(t.line)};--chip-point:${toCss(t.point)}`;
+
+const renderThemeList = () => {
+    el.themeList.innerHTML = THEMES.map(
+        (t, i) =>
+            `<li role="option" id="theme-opt-${i}" data-index="${i}" aria-selected="${t === state.theme}">` +
+            `<span class="theme-chip" style="${chipStyle(t)}" aria-hidden="true"></span>` +
+            `<span>${t.name}</span></li>`,
+    ).join('');
+};
+
+const syncThemeButton = () => {
+    el.themeButton.querySelector('.dropdown__value').textContent = state.theme.name;
+    el.themeButton.querySelector('.theme-chip').setAttribute('style', chipStyle(state.theme));
+};
+
+let activeIndex = 0;
+const setActive = (index) => {
+    activeIndex = (index + THEMES.length) % THEMES.length;
+    el.themeList.querySelectorAll('[role="option"]').forEach((li, i) => {
+        li.classList.toggle('is-active', i === activeIndex);
+    });
+    const active = $(`theme-opt-${activeIndex}`);
+    el.themeList.setAttribute('aria-activedescendant', active.id);
+    active.scrollIntoView({ block: 'nearest' });
+};
+
+const openDropdown = () => {
+    renderThemeList();
+    el.themeList.hidden = false;
+    el.themeButton.setAttribute('aria-expanded', 'true');
+    setActive(THEMES.indexOf(state.theme));
+    el.themeList.focus();
+};
+
+const closeDropdown = (focusButton = true) => {
+    if (el.themeList.hidden) return;
+    el.themeList.hidden = true;
+    el.themeButton.setAttribute('aria-expanded', 'false');
+    if (focusButton) el.themeButton.focus();
+};
+
+const chooseTheme = (index) => {
+    state.theme = THEMES[index];
+    state.overrides = {}; // a theme starts fresh
+    syncThemeButton();
+    closeDropdown();
+    onChange();
+};
+
+let typeahead = '';
+let typeaheadTimer;
+el.themeButton.addEventListener('click', () =>
+    el.themeList.hidden ? openDropdown() : closeDropdown(),
+);
+el.themeButton.addEventListener('keydown', (event) => {
+    if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        openDropdown();
+    }
+});
+el.themeList.addEventListener('keydown', (event) => {
+    const keys = {
+        ArrowDown: () => setActive(activeIndex + 1),
+        ArrowUp: () => setActive(activeIndex - 1),
+        Home: () => setActive(0),
+        End: () => setActive(THEMES.length - 1),
+        Enter: () => chooseTheme(activeIndex),
+        ' ': () => chooseTheme(activeIndex),
+        Escape: () => closeDropdown(),
+        Tab: () => closeDropdown(false),
+    };
+    if (keys[event.key]) {
+        if (event.key !== 'Tab') event.preventDefault();
+        keys[event.key]();
+    } else if (event.key.length === 1) {
+        // type to jump to a theme
+        typeahead += event.key.toLowerCase();
+        clearTimeout(typeaheadTimer);
+        typeaheadTimer = setTimeout(() => (typeahead = ''), 600);
+        const match = THEMES.findIndex((t) => t.name.toLowerCase().startsWith(typeahead));
+        if (match >= 0) setActive(match);
+    }
+});
+el.themeList.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option) chooseTheme(Number(option.dataset.index));
+});
+el.themeList.addEventListener('mousemove', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option && Number(option.dataset.index) !== activeIndex)
+        setActive(Number(option.dataset.index));
+});
+document.addEventListener('pointerdown', (event) => {
+    if (!el.themeDropdown.contains(event.target)) closeDropdown(false);
+});
+
+el.animate.addEventListener('change', onChange);
+el.statsList.addEventListener('change', onChange);
+document.querySelectorAll('input[name="rank-icon"], input[name="number-format"]').forEach((input) =>
+    input.addEventListener('change', onChange),
+);
+[el.hideBorder, el.showIcons, el.bold, el.allCommits, el.hideTitle, el.hideRank].forEach((input) =>
+    input.addEventListener('change', onChange),
+);
+document.querySelectorAll('input[name="deploy"]').forEach((input) =>
+    input.addEventListener('change', updateMarkdown),
+);
+el.lineHeight.addEventListener('input', () => {
+    el.lineHeightValue.textContent = el.lineHeight.value;
+    onChange();
+});
+el.radius.addEventListener('input', () => {
+    el.radiusValue.textContent = el.radius.value;
+    onChange();
+});
+el.width.addEventListener('input', () => {
+    el.widthValue.textContent = el.width.value === el.width.min ? 'auto' : `${el.width.value}px`;
+    onChange();
+});
+el.excludeRepo.addEventListener('input', onChange);
+el.customTitle.addEventListener('input', onChange);
+el.year.addEventListener('input', onChange);
+el.form.addEventListener('submit', build);
+
+/* ---------- Advanced options: the color of each part of the card ---------- */
+
+// The colors of the card, in the order of github-readme-stats. One added here
+// replaces that color of the theme.
+const COLOR_PROPS = [
+    { name: 'bg_color', hint: 'card background' },
+    { name: 'border_color', hint: 'card border' },
+    { name: 'title_color', hint: 'title' },
+    { name: 'text_color', hint: 'labels, values and rank letter' },
+    { name: 'icon_color', hint: 'icons' },
+    { name: 'ring_color', hint: 'ring around the rank' },
+];
+const DEFAULT_COLOR = 'eb5454'; // what a new property starts with, as in github-readme-stats
+const DEFAULT_ANGLE = '45';
+
+// name -> value. A color is hex without '#' or a CSS color name; a gradient
+// background is `angle,hex,hex`. Only the properties the person added are here.
+const colorProps = new Map();
+
+const HEX = /^#?(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const isHex = (value) => HEX.test(value);
+// A color the server accepts: hex of 3, 4, 6 or 8 digits.
+const isColor = isHex;
+// <input type="color"> only takes #rrggbb
+const pickerValue = (value) => (isHex(value) ? toPickerValue(value) : '#000000');
+
+const makePicker = (value, label) => {
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.value = pickerValue(value);
+    picker.setAttribute('aria-label', label);
+    return picker;
+};
+
+const makeInput = (className, label) => {
+    const input = document.createElement('input');
+    input.className = `input ${className}`;
+    input.setAttribute('aria-label', label);
+    return input;
+};
+
+// One row: the name of the property, a Remove button and the color fields
+const buildRow = ({ name, hint }, value) => {
+    const row = document.createElement('div');
+    row.className = 'prop';
+    row.dataset.property = name;
+
+    const title = document.createElement('span');
+    title.className = 'prop__name';
+    title.textContent = name;
+    title.title = hint;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'link-button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${name}`);
+    remove.addEventListener('click', () => removeProp(name));
+    const head = document.createElement('div');
+    head.className = 'prop__head';
+    head.append(title, remove);
+
+    const fields = document.createElement('div');
+    fields.className = 'prop__fields';
+
+    if (name === 'bg_color' && radio('background-type') === 'gradient') {
+        // angle and two colors, as in github-readme-stats
+        const [angle = DEFAULT_ANGLE, first = DEFAULT_COLOR, second = DEFAULT_COLOR] = value.split(',');
+        const angleInput = makeInput('prop__angle', 'Gradient angle in degrees');
+        angleInput.type = 'number';
+        angleInput.min = '-360';
+        angleInput.max = '360';
+        angleInput.step = '1';
+        angleInput.value = angle;
+        const unit = document.createElement('span');
+        unit.className = 'prop__unit';
+        unit.textContent = '°';
+        unit.setAttribute('aria-hidden', 'true');
+        const one = makePicker(first, 'First gradient color');
+        const two = makePicker(second, 'Second gradient color');
+        const update = () => {
+            const degrees = Math.max(-360, Math.min(360, Math.round(Number(angleInput.value)) || 0));
+            colorProps.set(name, [degrees, one.value.slice(1), two.value.slice(1)].join(','));
+            onChange();
+        };
+        [angleInput, one, two].forEach((input) => input.addEventListener('input', update));
+        fields.append(angleInput, unit, one, two);
+    } else {
+        const picker = makePicker(value, `${name} color`);
+        const text = makeInput('prop__text', `${name} color as hex`);
+        text.type = 'text';
+        text.value = value;
+        text.maxLength = 20;
+        text.spellcheck = false;
+        text.autocapitalize = 'off';
+        picker.addEventListener('input', () => {
+            text.value = picker.value.slice(1);
+            text.removeAttribute('aria-invalid');
+            colorProps.set(name, text.value);
+            onChange();
+        });
+        text.addEventListener('input', () => {
+            const typed = text.value.trim().replace(/^#/, '');
+            if (!isColor(typed)) {
+                // keep the last good color in the card until this one is valid
+                text.setAttribute('aria-invalid', 'true');
+                return;
+            }
+            text.removeAttribute('aria-invalid');
+            if (isHex(typed)) picker.value = pickerValue(typed);
+            colorProps.set(name, typed);
+            onChange();
+        });
+        fields.append(picker, text);
+    }
+
+    row.append(head, fields);
+    return row;
+};
+
+// Draws the added properties and keeps the menu in step: a property that is
+// already added cannot be chosen again.
+const renderProps = () => {
+    el.propList.replaceChildren();
+    const added = COLOR_PROPS.filter(({ name }) => colorProps.has(name));
+    if (added.length) {
+        added.forEach((prop) => el.propList.append(buildRow(prop, colorProps.get(prop.name))));
+    } else {
+        const note = document.createElement('p');
+        note.className = 'props__note';
+        note.textContent = "Nothing added: the card uses the theme's colors.";
+        el.propList.append(note);
+    }
+
+    const chosen = el.propSelect.value;
+    el.propSelect.replaceChildren(
+        ...COLOR_PROPS.map(({ name, hint }) => {
+            const option = new Option(`${name} · ${hint}`, name);
+            option.disabled = colorProps.has(name);
+            return option;
+        }),
+    );
+    const free = COLOR_PROPS.find(({ name }) => !colorProps.has(name));
+    el.propSelect.value = chosen && !colorProps.has(chosen) ? chosen : (free?.name ?? '');
+    el.propSelect.disabled = el.propAdd.disabled = !free;
+    el.propClear.disabled = colorProps.size === 0;
+};
+
+const addProp = () => {
+    const name = el.propSelect.value;
+    if (!name || colorProps.has(name)) return;
+    const gradient = name === 'bg_color' && radio('background-type') === 'gradient';
+    colorProps.set(name, gradient ? `${DEFAULT_ANGLE},${DEFAULT_COLOR},${DEFAULT_COLOR}` : DEFAULT_COLOR);
+    renderProps();
+    onChange();
+};
+
+const removeProp = (name) => {
+    colorProps.delete(name);
+    renderProps();
+    onChange();
+};
+
+el.propAdd.addEventListener('click', addProp);
+el.propClear.addEventListener('click', () => {
+    colorProps.clear();
+    renderProps();
+    onChange();
+});
+
+// Switching between solid and gradient changes how the background property is edited
+// and keeps its color: solid -> `45,color,color`, gradient -> its first color.
+document.querySelectorAll('input[name="background-type"]').forEach((input) =>
+    input.addEventListener('change', () => {
+        const value = colorProps.get('bg_color');
+        if (value === undefined) return; // the next background added uses the new type
+        const gradient = radio('background-type') === 'gradient';
+        const color = gradient ? value : value.split(',')[1] || DEFAULT_COLOR;
+        const seed = isHex(color) ? color : DEFAULT_COLOR; // a color name cannot be a gradient stop
+        colorProps.set('bg_color', gradient ? `${DEFAULT_ANGLE},${seed},${seed}` : seed);
+        renderProps();
+        onChange();
+    }),
+);
+
+renderProps();
+
+/* ---------- Copy ---------- */
+
+el.copyButton.addEventListener('click', async () => {
+    if (!el.markdown.value) return;
+    try {
+        await navigator.clipboard.writeText(el.markdown.value);
+    } catch {
+        el.markdown.select();
+        document.execCommand('copy');
+    }
+    el.copyButton.textContent = 'Copied';
+    el.copyButton.dataset.copied = 'true';
+    setTimeout(() => {
+        el.copyButton.textContent = 'Copy';
+        delete el.copyButton.dataset.copied;
+    }, 1800);
+});
+
+/* ---------- Light / dark ---------- */
+
+const SUN =
+    '<circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+    '<path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>';
+const MOON =
+    '<path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>';
+
+// The icon and word show the theme you are in now (sun: light, moon: dark).
+const syncThemeToggle = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    el.themeToggle.querySelector('.theme-toggle__icon').innerHTML = dark ? MOON : SUN;
+    el.themeToggle.querySelector('.theme-toggle__label').textContent = dark ? 'Dark' : 'Light';
+    el.themeToggle.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
+    el.themeToggle.title = `Switch to ${dark ? 'light' : 'dark'} theme`;
+};
+el.themeToggle.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+        localStorage.setItem('theme', next);
+    } catch {
+        /* storage unavailable */
+    }
+    syncThemeToggle();
+});
+
+/* ---------- Init ---------- */
+
+syncThemeToggle();
+
+const init = async () => {
+    try {
+        // This card's own themes: every card has its list, see /themes?card=
+        const response = await fetch(`/themes?card=${CARD}`);
+        THEMES = (await response.json()).map(themeFromServer);
+        if (THEMES.length) state.theme = THEMES[0];
+    } catch {
+        THEMES = [state.theme]; // the page still works with the default colors
+    }
+    syncThemeButton();
+    // /stats?open=username opens the page with that card built
+    // (`repo=` is the card itself, so it cannot be used for this)
+    const repo = new URLSearchParams(location.search).get('open');
+    if (repo) {
+        el.repo.value = repo;
+        build();
+    }
+};
+init();
+        </script>
+    </body>
+</html>

@@ -18,6 +18,9 @@ use serde_json::Value;
 use tokio::task::JoinSet;
 
 use crate::{
+    card::{
+        MAX_REPOSITORY_PAGES, REPOSITORIES_QUERY, USER_QUERY, UserStats, parse_repositories_page,
+    },
     domain::RepositoryName,
     model::{
         ActivitySnapshot, COLLECTION_DAYS, ContributionCalendar, EventKind, LanguageBreakdown,
@@ -238,6 +241,105 @@ impl Collector {
         days.sort_by_key(|(date, _)| *date);
         days.dedup_by_key(|(date, _)| *date);
         Ok(days)
+    }
+
+    /// The numbers of the stats card for `login`: one GraphQL request for the
+    /// counts and the first 100 repositories (most starred first), then one
+    /// request per further page while the repositories still have stars, at
+    /// most [`MAX_REPOSITORY_PAGES`]. `commits_year` counts the commits of that
+    /// year instead of the last year, and `include_all_commits` adds the number
+    /// of every commit ever (a search request). GraphQL refuses anonymous
+    /// requests, so this needs a token.
+    pub async fn user_stats(
+        &self,
+        login: &str,
+        commits_year: Option<i32>,
+        include_all_commits: bool,
+    ) -> Result<UserStats> {
+        if !self.authenticated {
+            bail!(
+                "the stats card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let from = commits_year.map(|year| format!("{year}-01-01T00:00:00Z"));
+        let payload = serde_json::json!({
+            "query": USER_QUERY,
+            "variables": { "login": login, "after": null, "from": from },
+        });
+        let data = self.graphql_data(&payload, "stats", login).await?;
+        let mut stats = UserStats::from_graphql(&data).with_context(|| {
+            format!("GitHub returned 404 for stats: user `{login}` does not exist")
+        })?;
+        let mut next = parse_repositories_page(&data)
+            .filter(|page| page.wants_more())
+            .and_then(|page| page.next);
+        for _ in 1..MAX_REPOSITORY_PAGES {
+            let Some(cursor) = next.take() else {
+                break;
+            };
+            let payload = serde_json::json!({
+                "query": REPOSITORIES_QUERY,
+                "variables": { "login": login, "after": cursor },
+            });
+            let data = self.graphql_data(&payload, "stats", login).await?;
+            let Some(page) = parse_repositories_page(&data) else {
+                break;
+            };
+            if page.wants_more() {
+                next = page.next;
+            }
+            stats.repositories.extend(page.repositories);
+        }
+        if include_all_commits {
+            stats.all_commits = Some(self.total_commits(login).await?);
+        }
+        Ok(stats)
+    }
+
+    /// Every commit `login` ever authored, from the commit search.
+    async fn total_commits(&self, login: &str) -> Result<u64> {
+        let body: Value = self
+            .client
+            .get(
+                "/search/commits",
+                Some(&[
+                    ("q", format!("author:{login}")),
+                    ("per_page", "1".to_owned()),
+                ]),
+            )
+            .await
+            .map_err(|error| {
+                let hint = request_hint("the number of commits", &error);
+                anyhow::Error::new(error).context(hint)
+            })?;
+        body["total_count"]
+            .as_u64()
+            .context("GitHub sent the number of commits in an unexpected shape")
+    }
+
+    /// Sends a GraphQL request and returns its `data`. A missing user, a rate
+    /// limit and any other GraphQL error become a message that names `what`.
+    async fn graphql_data(&self, payload: &Value, what: &str, login: &str) -> Result<Value> {
+        match self.client.graphql(payload).await {
+            Ok(data) => Ok(data),
+            Err(octocrab::Error::Graphql { source, .. }) => {
+                let message = source
+                    .0
+                    .first()
+                    .map_or_else(String::new, |error| error.message.clone());
+                if message.contains("Could not resolve to a User") {
+                    bail!("GitHub returned 404 for {what}: user `{login}` does not exist");
+                }
+                if message.to_ascii_lowercase().contains("rate limit") {
+                    bail!("GitHub refused the {what} request (403): rate limit hit");
+                }
+                bail!("GitHub GraphQL error: {message}");
+            }
+            Err(error) => {
+                let hint = request_hint(what, &error);
+                Err(anyhow::Error::new(error).context(hint))
+            }
+        }
     }
 
     /// The languages of every repository `login` owns, forks left out: one
