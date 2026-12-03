@@ -694,24 +694,172 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     background: var(--bg);
 }
 
-.colorrow {
-    display: flex;
-    gap: 8px;
-    align-items: center;
+/* Weekday buttons (days that do not break a streak) */
+.weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
 }
 
-.colorrow .input {
-    width: 84px;
+.weekdays label {
+    position: relative;
+    cursor: pointer;
 }
 
-.colorrow input[type='color'] {
-    width: 40px;
-    height: 32px;
-    padding: 2px;
+.weekdays input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.weekdays span {
+    display: block;
+    padding: 5px 0;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.weekdays label:hover span {
+    border-color: var(--border-strong);
+}
+
+.weekdays input:checked + span {
+    border-color: var(--btn-primary-border);
+    background: var(--btn-primary);
+    color: #fff;
+}
+
+.weekdays input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.weekdays input:disabled + span {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ---------- Advanced options ---------- */
+
+.advanced {
+    padding: 16px 0 0;
+    border-top: 1px dashed var(--border);
+}
+
+.advanced > summary {
+    color: var(--heading);
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 15px;
     cursor: pointer;
+}
+
+.advanced__body {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.addrow {
+    display: flex;
+    gap: 8px;
+}
+
+.addrow .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.props {
+    display: grid;
+    gap: 8px;
+}
+
+.props__note {
+    color: var(--muted);
+    font-size: 12px;
+    font-style: italic;
+}
+
+.prop {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+.prop__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.prop__name {
+    color: var(--heading);
+    font: 400 12px/16px var(--font-mono);
+}
+
+.prop__fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.prop__fields input[type='color'] {
+    flex: none;
+    width: 32px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.prop__fields input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.prop__fields input[type='color']::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.prop__fields input[type='color']::-moz-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.prop__fields .input {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.prop__text {
+    flex: 1;
+}
+
+.prop__angle {
+    flex: none;
+    width: 72px;
+}
+
+.prop__unit {
+    margin-left: -4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.input[aria-invalid='true'] {
+    border-color: var(--danger);
 }
 
 .group[hidden] {
@@ -1272,13 +1420,29 @@ select.input { appearance: auto; }
                             <span class="control__label">Count from year</span>
                             <input class="input" type="number" id="year" min="2005" max="2100" placeholder="Account start" />
                         </label>
-                        <label class="control" id="exclude-control">
-                            <span class="control__label">Days that do not break a streak</span>
-                            <input class="input" type="text" id="exclude" placeholder="Sat, Sun" spellcheck="false" autocapitalize="off" />
-                        </label>
+                        <div class="control" role="group" aria-labelledby="exclude-label">
+                            <span class="control__label" id="exclude-label">Days that do not break a streak</span>
+                            <div class="weekdays" id="weekdays">
+                                <label title="Exclude Sunday"><input type="checkbox" value="Sun" aria-label="Sunday" /><span aria-hidden="true">S</span></label>
+                                <label title="Exclude Monday"><input type="checkbox" value="Mon" aria-label="Monday" /><span aria-hidden="true">M</span></label>
+                                <label title="Exclude Tuesday"><input type="checkbox" value="Tue" aria-label="Tuesday" /><span aria-hidden="true">T</span></label>
+                                <label title="Exclude Wednesday"><input type="checkbox" value="Wed" aria-label="Wednesday" /><span aria-hidden="true">W</span></label>
+                                <label title="Exclude Thursday"><input type="checkbox" value="Thu" aria-label="Thursday" /><span aria-hidden="true">T</span></label>
+                                <label title="Exclude Friday"><input type="checkbox" value="Fri" aria-label="Friday" /><span aria-hidden="true">F</span></label>
+                                <label title="Exclude Saturday"><input type="checkbox" value="Sat" aria-label="Saturday" /><span aria-hidden="true">S</span></label>
+                            </div>
+                        </div>
                         <label class="control">
-                            <span class="control__label">Date format (PHP style)</span>
-                            <input class="input" type="text" id="date-format" maxlength="30" placeholder="M j[, Y]" spellcheck="false" />
+                            <span class="control__label">Date format</span>
+                            <select class="input" id="date-format">
+                                <option value="">Default</option>
+                                <option value="M j[, Y]">Aug 10, 2016</option>
+                                <option value="j M[ Y]">10 Aug 2016</option>
+                                <option value="[Y ]M j">2016 Aug 10</option>
+                                <option value="j/n[/Y]">10/8/2016</option>
+                                <option value="n/j[/Y]">8/10/2016</option>
+                                <option value="[Y.]n.j">2016.8.10</option>
+                            </select>
                         </label>
                         <label class="control">
                             <span class="control__label">Card width <output id="width-value">495</output>px</span>
@@ -1292,21 +1456,6 @@ select.input { appearance: auto; }
                             <span class="control__label">Border radius <output id="radius-value">4.5</output>px</span>
                             <input type="range" id="radius" min="0" max="50" step="0.5" value="4.5" />
                         </label>
-                        <div class="toggles">
-                            <label class="toggle">
-                                <input type="checkbox" id="gradient" />
-                                <span>Gradient background</span>
-                            </label>
-                        </div>
-                        <div class="control" id="gradient-control" hidden>
-                            <span class="control__label">Gradient: angle and colors</span>
-                            <div class="colorrow">
-                                <input class="input" type="number" id="gradient-angle" min="-360" max="360" value="45" aria-label="Angle in degrees" />
-                                <input type="color" id="gradient-1" value="#4158d0" aria-label="First color" />
-                                <input type="color" id="gradient-2" value="#c850c0" aria-label="Second color" />
-                                <input type="color" id="gradient-3" value="#ffcc70" aria-label="Third color" />
-                            </div>
-                        </div>
                         <div class="toggles">
                             <label class="toggle">
                                 <input type="checkbox" id="animate" checked />
@@ -1334,6 +1483,32 @@ select.input { appearance: auto; }
                             </label>
                         </div>
                     </div>
+
+                    <!-- Advanced: background type and the color of each part of the card -->
+                    <details class="advanced" id="advanced">
+                        <summary>Advanced options</summary>
+                        <div class="advanced__body">
+                            <div class="control" role="radiogroup" aria-labelledby="background-type-label">
+                                <span class="control__label" id="background-type-label">Background type</span>
+                                <div class="segmented">
+                                    <label><input type="radio" name="background-type" value="solid" checked /><span>Solid</span></label>
+                                    <label><input type="radio" name="background-type" value="gradient" /><span>Gradient</span></label>
+                                </div>
+                            </div>
+                            <div class="control">
+                                <label class="control__label" for="property-select">Add property</label>
+                                <div class="addrow">
+                                    <select class="input" id="property-select"></select>
+                                    <button type="button" class="btn btn--secondary" id="property-add" aria-label="Add the selected property">+</button>
+                                </div>
+                            </div>
+                            <div class="props" id="property-list" aria-live="polite"></div>
+                            <div class="group__head">
+                                <p class="props__note">Each color replaces that color of the theme.</p>
+                                <button type="button" class="link-button" id="property-clear" disabled>Clear options</button>
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="output">
@@ -1404,19 +1579,16 @@ const el = {
     width: $('width'),
     widthValue: $('width-value'),
     year: $('year'),
-    exclude: $('exclude'),
-    excludeControl: $('exclude-control'),
+    weekdays: $('weekdays'),
     dateFormat: $('date-format'),
     height: $('height'),
     heightValue: $('height-value'),
     radius: $('radius'),
     radiusValue: $('radius-value'),
-    gradient: $('gradient'),
-    gradientControl: $('gradient-control'),
-    gradientAngle: $('gradient-angle'),
-    gradient1: $('gradient-1'),
-    gradient2: $('gradient-2'),
-    gradient3: $('gradient-3'),
+    propSelect: $('property-select'),
+    propAdd: $('property-add'),
+    propList: $('property-list'),
+    propClear: $('property-clear'),
     deployLabel: $('deploy-label'),
     deployHint: $('deploy-hint'),
     hideBorder: $('hide-border'),
@@ -1444,8 +1616,6 @@ const state = {
 const USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
 
 const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
-const listOf = (input) =>
-    input.value.split(',').map((v) => v.trim()).filter(Boolean).join(',');
 
 const setStatus = (message, tone) => {
     el.status.textContent = message || '';
@@ -1503,23 +1673,24 @@ const optionParams = () => {
     if (radio('mode') === 'weekly') params.push('mode=weekly');
     const year = el.year.value.trim();
     if (year) params.push(`starting_year=${encodeURIComponent(year)}`);
-    const exclude = listOf(el.exclude);
-    if (exclude && radio('mode') === 'daily') params.push(`exclude_days=${encodeURIComponent(exclude).replace(/%2C/g, ',')}`);
-    const format = el.dateFormat.value.trim();
+    const excluded = [...el.weekdays.querySelectorAll('input:checked')].map((box) => box.value);
+    if (excluded.length && radio('mode') === 'daily') params.push(`exclude_days=${excluded.join(',')}`);
+    const format = el.dateFormat.value;
     if (format) params.push(`date_format=${encodeURIComponent(format)}`);
     if (el.width.value !== '495') params.push(`card_width=${el.width.value}`);
     if (el.height.value !== '195') params.push(`card_height=${el.height.value}`);
     if (el.radius.value !== '4.5') params.push(`border_radius=${el.radius.value}`);
-    if (el.gradient.checked) {
-        const colors = [el.gradient1, el.gradient2, el.gradient3].map((input) => input.value.replace('#', ''));
-        const angle = Number(el.gradientAngle.value) || 0;
-        params.push(`background=${[angle, ...colors].join(',')}`);
-    }
     if (el.hideBorder.checked) params.push('hide_border=true');
     if (el.short.checked) params.push('short_numbers=true');
     if (el.hideTotal.checked) params.push('hide_total_contributions=true');
     if (el.hideCurrent.checked) params.push('hide_current_streak=true');
     if (el.hideLongest.checked) params.push('hide_longest_streak=true');
+    // Colors added under Advanced options, in the order of the menu. A gradient
+    // background is `angle,hex,hex`; its commas stay as they are, like exclude_days.
+    for (const { name } of COLOR_PROPS) {
+        const value = colorProps.get(name);
+        if (value) params.push(`${name}=${encodeURIComponent(value).replace(/%2C/g, ',')}`);
+    }
     return params;
 };
 
@@ -1814,22 +1985,17 @@ document.addEventListener('pointerdown', (event) => {
 el.animate.addEventListener('change', onChange);
 document.querySelectorAll('input[name="mode"]').forEach((input) =>
     input.addEventListener('change', () => {
-        el.excludeControl.hidden = radio('mode') === 'weekly';
+        syncExcludeDays();
         onChange();
     }),
 );
+el.weekdays.addEventListener('change', onChange);
+el.dateFormat.addEventListener('change', onChange);
 [el.hideBorder, el.short, el.hideTotal, el.hideCurrent, el.hideLongest].forEach((input) =>
     input.addEventListener('change', onChange),
 );
 document.querySelectorAll('input[name="deploy"]').forEach((input) =>
     input.addEventListener('change', updateMarkdown),
-);
-el.gradient.addEventListener('change', () => {
-    el.gradientControl.hidden = !el.gradient.checked;
-    onChange();
-});
-[el.gradientAngle, el.gradient1, el.gradient2, el.gradient3].forEach((input) =>
-    input.addEventListener('input', onChange),
 );
 el.height.addEventListener('input', () => {
     el.heightValue.textContent = el.height.value;
@@ -1843,8 +2009,212 @@ el.width.addEventListener('input', () => {
     el.widthValue.textContent = el.width.value;
     onChange();
 });
-[el.year, el.exclude, el.dateFormat].forEach((input) => input.addEventListener('input', onChange));
+el.year.addEventListener('input', onChange);
 el.form.addEventListener('submit', build);
+
+/* ---------- Days that do not break a streak ---------- */
+
+// The weekday buttons only apply to the daily mode, as in github-readme-streak-stats.
+const syncExcludeDays = () => {
+    const weekly = radio('mode') === 'weekly';
+    el.weekdays.querySelectorAll('input').forEach((box) => {
+        box.disabled = weekly;
+    });
+    el.weekdays.title = weekly ? 'Not used in weekly mode' : '';
+};
+
+/* ---------- Advanced options: the color of each part of the card ---------- */
+
+// The colors of the card, in the order of github-readme-streak-stats. One added here
+// replaces that color of the theme.
+const COLOR_PROPS = [
+    { name: 'background', hint: 'card background' },
+    { name: 'border', hint: 'card border' },
+    { name: 'stroke', hint: 'lines between the columns' },
+    { name: 'ring', hint: 'ring around the current streak' },
+    { name: 'fire', hint: 'flame icon' },
+    { name: 'currStreakNum', hint: 'current streak number' },
+    { name: 'sideNums', hint: 'total and longest numbers' },
+    { name: 'currStreakLabel', hint: 'current streak label' },
+    { name: 'sideLabels', hint: 'total and longest labels' },
+    { name: 'dates', hint: 'date ranges' },
+    { name: 'excludeDaysLabel', hint: '"Excluding" note' },
+];
+const DEFAULT_COLOR = 'eb5454'; // what a new property starts with, as in streak-stats
+const DEFAULT_ANGLE = '45';
+
+// name -> value. A color is hex without '#' or a CSS color name; a gradient
+// background is `angle,hex,hex`. Only the properties the person added are here.
+const colorProps = new Map();
+
+const HEX = /^#?(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const isHex = (value) => HEX.test(value);
+// A color the server accepts: hex of 3, 4, 6 or 8 digits, or a CSS color name
+// (the server knows which names exist and answers with a message for the others).
+const isColor = (value) => isHex(value) || /^[a-z]+$/i.test(value);
+// <input type="color"> only takes #rrggbb
+const pickerValue = (value) => (isHex(value) ? toPickerValue(value) : '#000000');
+
+const makePicker = (value, label) => {
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.value = pickerValue(value);
+    picker.setAttribute('aria-label', label);
+    return picker;
+};
+
+const makeInput = (className, label) => {
+    const input = document.createElement('input');
+    input.className = `input ${className}`;
+    input.setAttribute('aria-label', label);
+    return input;
+};
+
+// One row: the name of the property, a Remove button and the color fields
+const buildRow = ({ name, hint }, value) => {
+    const row = document.createElement('div');
+    row.className = 'prop';
+    row.dataset.property = name;
+
+    const title = document.createElement('span');
+    title.className = 'prop__name';
+    title.textContent = name;
+    title.title = hint;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'link-button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${name}`);
+    remove.addEventListener('click', () => removeProp(name));
+    const head = document.createElement('div');
+    head.className = 'prop__head';
+    head.append(title, remove);
+
+    const fields = document.createElement('div');
+    fields.className = 'prop__fields';
+
+    if (name === 'background' && radio('background-type') === 'gradient') {
+        // angle and two colors, as in streak-stats
+        const [angle = DEFAULT_ANGLE, first = DEFAULT_COLOR, second = DEFAULT_COLOR] = value.split(',');
+        const angleInput = makeInput('prop__angle', 'Gradient angle in degrees');
+        angleInput.type = 'number';
+        angleInput.min = '-360';
+        angleInput.max = '360';
+        angleInput.step = '1';
+        angleInput.value = angle;
+        const unit = document.createElement('span');
+        unit.className = 'prop__unit';
+        unit.textContent = '°';
+        unit.setAttribute('aria-hidden', 'true');
+        const one = makePicker(first, 'First gradient color');
+        const two = makePicker(second, 'Second gradient color');
+        const update = () => {
+            const degrees = Math.max(-360, Math.min(360, Math.round(Number(angleInput.value)) || 0));
+            colorProps.set(name, [degrees, one.value.slice(1), two.value.slice(1)].join(','));
+            onChange();
+        };
+        [angleInput, one, two].forEach((input) => input.addEventListener('input', update));
+        fields.append(angleInput, unit, one, two);
+    } else {
+        const picker = makePicker(value, `${name} color`);
+        const text = makeInput('prop__text', `${name} color as hex or CSS color name`);
+        text.type = 'text';
+        text.value = value;
+        text.maxLength = 20;
+        text.spellcheck = false;
+        text.autocapitalize = 'off';
+        picker.addEventListener('input', () => {
+            text.value = picker.value.slice(1);
+            text.removeAttribute('aria-invalid');
+            colorProps.set(name, text.value);
+            onChange();
+        });
+        text.addEventListener('input', () => {
+            const typed = text.value.trim().replace(/^#/, '');
+            if (!isColor(typed)) {
+                // keep the last good color in the card until this one is valid
+                text.setAttribute('aria-invalid', 'true');
+                return;
+            }
+            text.removeAttribute('aria-invalid');
+            if (isHex(typed)) picker.value = pickerValue(typed);
+            colorProps.set(name, typed);
+            onChange();
+        });
+        fields.append(picker, text);
+    }
+
+    row.append(head, fields);
+    return row;
+};
+
+// Draws the added properties and keeps the menu in step: a property that is
+// already added cannot be chosen again.
+const renderProps = () => {
+    el.propList.replaceChildren();
+    const added = COLOR_PROPS.filter(({ name }) => colorProps.has(name));
+    if (added.length) {
+        added.forEach((prop) => el.propList.append(buildRow(prop, colorProps.get(prop.name))));
+    } else {
+        const note = document.createElement('p');
+        note.className = 'props__note';
+        note.textContent = "Nothing added: the card uses the theme's colors.";
+        el.propList.append(note);
+    }
+
+    const chosen = el.propSelect.value;
+    el.propSelect.replaceChildren(
+        ...COLOR_PROPS.map(({ name, hint }) => {
+            const option = new Option(`${name} · ${hint}`, name);
+            option.disabled = colorProps.has(name);
+            return option;
+        }),
+    );
+    const free = COLOR_PROPS.find(({ name }) => !colorProps.has(name));
+    el.propSelect.value = chosen && !colorProps.has(chosen) ? chosen : (free?.name ?? '');
+    el.propSelect.disabled = el.propAdd.disabled = !free;
+    el.propClear.disabled = colorProps.size === 0;
+};
+
+const addProp = () => {
+    const name = el.propSelect.value;
+    if (!name || colorProps.has(name)) return;
+    const gradient = name === 'background' && radio('background-type') === 'gradient';
+    colorProps.set(name, gradient ? `${DEFAULT_ANGLE},${DEFAULT_COLOR},${DEFAULT_COLOR}` : DEFAULT_COLOR);
+    renderProps();
+    onChange();
+};
+
+const removeProp = (name) => {
+    colorProps.delete(name);
+    renderProps();
+    onChange();
+};
+
+el.propAdd.addEventListener('click', addProp);
+el.propClear.addEventListener('click', () => {
+    colorProps.clear();
+    renderProps();
+    onChange();
+});
+
+// Switching between solid and gradient changes how the background property is edited
+// and keeps its color: solid -> `45,color,color`, gradient -> its first color.
+document.querySelectorAll('input[name="background-type"]').forEach((input) =>
+    input.addEventListener('change', () => {
+        const value = colorProps.get('background');
+        if (value === undefined) return; // the next background added uses the new type
+        const gradient = radio('background-type') === 'gradient';
+        const color = gradient ? value : value.split(',')[1] || DEFAULT_COLOR;
+        const seed = isHex(color) ? color : DEFAULT_COLOR; // a color name cannot be a gradient stop
+        colorProps.set('background', gradient ? `${DEFAULT_ANGLE},${seed},${seed}` : seed);
+        renderProps();
+        onChange();
+    }),
+);
+
+syncExcludeDays();
+renderProps();
 
 /* ---------- Copy ---------- */
 

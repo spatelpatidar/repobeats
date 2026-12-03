@@ -27,6 +27,8 @@ Set `user` and put the options in `streak_options` as a query string. A token is
 
 On the server: `/streak?username=spatelpatidar&theme=radical`. The page at `/streak` builds the URL and has three deployment options for the result: **Markdown**, **HTML**, and **GitHub Actions**. The last one gives a ready workflow for `.github/workflows/streak-stats.yml` in your profile repository. It runs every day, draws `streak.svg` with this Action and commits it. For private contributions, put a token of that user in a secret named `STREAK_STATS_TOKEN` and use it in place of `GITHUB_TOKEN`.
 
+The page has a date format picker, weekday buttons for `exclude_days` (daily mode only) and an **Advanced options** section: pick a solid or gradient background (angle and two colors), then add any of the eleven colors one by one. Each added color becomes the matching query option, so what you see in the preview is what the URL, the HTML and the workflow carry.
+
 The server also accepts `disable_animations=true`, the name github-readme-streak-stats uses, next to `animate=false`.
 
 ## Options
