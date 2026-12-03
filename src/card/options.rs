@@ -53,6 +53,8 @@ pub enum CardKind {
     Graph,
     /// Total contributions, current streak and longest streak of a user.
     Streak,
+    /// Stars, commits, pull requests, issues, contributions and a rank of a user.
+    Stats,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq)]

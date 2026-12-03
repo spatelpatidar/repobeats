@@ -6,6 +6,7 @@ mod languages;
 mod options;
 mod overview;
 mod render;
+mod stats;
 mod streak;
 
 pub use activity::{
@@ -31,6 +32,12 @@ pub use overview::{
     theme_ids as overview_theme_ids,
 };
 pub use render::card_theme_colors;
+pub use stats::{
+    DEFAULT_LINE_HEIGHT, MAX_REPOSITORY_PAGES, NumberFormat, REPOSITORIES_QUERY, Rank, RankIcon,
+    RankInput, RepoStars, RepositoriesPage, STATS_MAX_WIDTH, STATS_THEMES, Stat, StatsColors,
+    StatsData, StatsError, StatsOptions, StatsTheme, USER_QUERY, UserStats, calculate_rank,
+    parse_repositories_page, render_stats,
+};
 pub use streak::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, STREAK_THEMES, Streak, StreakColors, StreakMode, StreakOptions,
     StreakStats, StreakTheme, compute_streak, counted_days, render_streak,

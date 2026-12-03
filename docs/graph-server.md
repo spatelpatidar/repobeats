@@ -25,7 +25,8 @@ Then embed it:
 | `GET /graph` | The SVG. Needs `username` (`user` also works), plus any [graph parameters](cards/graph.md#parameters), `theme`, `size` and `animate`. |
 | `GET /logo.svg` | The logo. |
 | `GET /streak` | With `username=name` (or `user=name`), the streak card as SVG (needs a token; options in [Streak card](cards/streak.md)). Without it, the page that builds the card. `/streak.html` redirects. |
-| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `streak`, `overview`, `activity` or `contributors`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`, and the streak card `STREAK_THEMES` (167). The other cards list their own themes, then any graph theme they lack. |
+| `GET /stats` | With `username=name` (or `user=name`), the stats card as SVG (needs a token; options in [Stats card](cards/stats.md)). Without it, the page that builds the card. `/stats.html` redirects. |
+| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `streak`, `stats`, `overview`, `activity` or `contributors`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`, the streak card `STREAK_THEMES` (167) and the stats card `STATS_THEMES` (75). The other cards list their own themes, then any graph theme they lack. |
 | `GET /healthz` | `ok`. |
 
 ## Errors
