@@ -56,6 +56,12 @@ One repository with its description, language, stars and forks, with the 75 them
 
 <img alt="Pin card" src="docs/assets/pin-radical.svg">
 
+### [`card: gist`](docs/cards/gist.md)
+
+One gist with its description, language, stars and forks, with the 75 themes of github-readme-stats.
+
+<img alt="Gist card" src="docs/assets/gist-radical.svg">
+
 ### [`card: overview`](docs/cards/overview.md)
 
 Stars, forks, open issues, watchers, license, last push, latest release.
@@ -119,6 +125,7 @@ Then embed the file:
 | [`streak`](docs/cards/streak.md) | Total contributions, current streak and longest streak of a GitHub profile, in days or weeks. |
 | [`stats`](docs/cards/stats.md) | Stars, commits, pull requests, issues, contributions and a rank of a GitHub profile, with the github-readme-stats themes. |
 | [`pin`](docs/cards/pin.md) | One repository with its description, language, stars and forks, with the github-readme-stats themes. |
+| [`gist`](docs/cards/gist.md) | One gist with its description, language, stars and forks, with the github-readme-stats themes. |
 
 ### Guides
 
@@ -142,4 +149,4 @@ The original project was a web service with GitHub OAuth sign-in, a GitHub App w
 
 MIT. This project is a clean-room implementation and is not affiliated with Axiom.
 
-The theme list and the look of the languages card come from [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) (MIT), and the stats and pin cards with their themes likewise, and the streak card and its themes from [github-readme-streak-stats](https://github.com/DenverCoder1/github-readme-streak-stats) (MIT). Its copyright notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The theme list and the look of the languages card come from [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) (MIT), and the stats, pin and gist cards with their themes likewise, and the streak card and its themes from [github-readme-streak-stats](https://github.com/DenverCoder1/github-readme-streak-stats) (MIT). Its copyright notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

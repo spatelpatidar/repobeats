@@ -1,6 +1,7 @@
 mod activity;
 mod colors;
 mod contributors;
+mod gist;
 mod graph;
 mod languages;
 mod options;
@@ -18,6 +19,10 @@ pub use colors::{COLOR_ROLES, ColorError, ColorScheme, Rgb};
 pub use contributors::{
     CONTRIBUTORS_THEMES, ContributorsTheme, parse_theme as parse_contributors_theme,
     render_contributors, theme_ids as contributors_theme_ids,
+};
+pub use gist::{
+    GIST_CARD_WIDTH, GIST_COUNTS_QUERY, GIST_MAX_DESCRIPTION_LINES, GIST_THEMES, GistColors,
+    GistData, GistLanguage, GistOptions, GistTheme, parse_gist_id, render_gist,
 };
 pub use graph::{
     Background, GRAPH_THEMES, GraphColors, GraphError, GraphOptions, GraphRange, GraphTheme,

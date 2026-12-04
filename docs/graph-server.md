@@ -27,7 +27,8 @@ Then embed it:
 | `GET /streak` | With `username=name` (or `user=name`), the streak card as SVG (needs a token; options in [Streak card](cards/streak.md)). Without it, the page that builds the card. `/streak.html` redirects. |
 | `GET /stats` | With `username=name` (or `user=name`), the stats card as SVG (needs a token; options in [Stats card](cards/stats.md)). Without it, the page that builds the card. `/stats.html` redirects. |
 | `GET /pin` | With `repo=owner/name` (or `username=owner&repo=name`), the pin card as SVG (works without a token for a public repository; options in [Pin card](cards/pin.md)). Without it, the page that builds the card. `/pin.html` redirects. |
-| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `streak`, `stats`, `pin`, `overview`, `activity` or `contributors`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`, the streak card `STREAK_THEMES` (167), the stats card `STATS_THEMES` (75) and the pin card `PIN_THEMES` (75). The other cards list their own themes, then any graph theme they lack. |
+| `GET /gist` | With `id=GIST_ID`, the gist card as SVG (works without a token for a public gist, but the star count needs one; options in [Gist card](cards/gist.md)). Without it, the page that builds the card. `/gist.html` redirects. |
+| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `streak`, `stats`, `pin`, `gist`, `overview`, `activity` or `contributors`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`, the streak card `STREAK_THEMES` (167), the stats card `STATS_THEMES` (75) the pin card `PIN_THEMES` (75) and the gist card `GIST_THEMES` (75). The other cards list their own themes, then any graph theme they lack. |
 | `GET /healthz` | `ok`. |
 
 ## Errors

@@ -19,8 +19,8 @@ use tokio::task::JoinSet;
 
 use crate::{
     card::{
-        MAX_REPOSITORY_PAGES, PinData, REPOSITORIES_QUERY, USER_QUERY, UserStats,
-        parse_repositories_page,
+        GIST_COUNTS_QUERY, GistData, MAX_REPOSITORY_PAGES, PinData, REPOSITORIES_QUERY, USER_QUERY,
+        UserStats, parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -446,6 +446,44 @@ impl Collector {
             format!(
                 "GitHub returned 404 for pin: repository `{repository}` was not found or is private"
             )
+        })
+    }
+
+    /// The facts of the gist card (description, language, stars, forks).
+    ///
+    /// One REST request gives the description, the files and the owner and
+    /// needs no token. The REST API has no star count, so with a token a
+    /// second request (GraphQL) adds the stars and the exact number of forks;
+    /// if that one fails the card is drawn without them. A secret gist is
+    /// refused like a missing one, so a gist card never gives one away.
+    pub async fn gist(&self, id: &str) -> Result<GistData> {
+        let body = self
+            .client
+            .get::<Value, _, ()>(format!("/gists/{id}"), None::<&()>)
+            .await
+            .map_err(|error| {
+                if status(&error) == Some(404) {
+                    anyhow::anyhow!(
+                        "GitHub returned 404 for gist: gist `{id}` was not found or is not public"
+                    )
+                } else {
+                    let hint = request_hint("gist", &error);
+                    anyhow::Error::new(error).context(hint)
+                }
+            })?;
+        let data = GistData::from_json(&body).with_context(|| {
+            format!("GitHub returned 404 for gist: gist `{id}` was not found or is not public")
+        })?;
+        if !self.authenticated || data.owner == "anonymous" {
+            return Ok(data);
+        }
+        let payload = serde_json::json!({
+            "query": GIST_COUNTS_QUERY,
+            "variables": { "login": data.owner, "name": id },
+        });
+        Ok(match self.client.graphql::<Value>(&payload).await {
+            Ok(answer) => data.with_counts(&answer),
+            Err(_) => data,
         })
     }
 
