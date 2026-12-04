@@ -13,6 +13,7 @@ use super::{
     data::PinData,
     emoji::parse_emojis,
     icons,
+    locale::{archived_label, template_label},
     options::{MAX_DESCRIPTION_LINES, PIN_CARD_WIDTH, PinOptions},
     theme::PinTheme,
 };
@@ -246,6 +247,7 @@ fn badge(label: &str, color: &str) -> String {
     format!(
         "<g data-testid=\"badge\" class=\"badge\" transform=\"translate(320, -18)\"><rect stroke=\"{color}\" stroke-width=\"1\" width=\"70\" height=\"20\" x=\"-12\" y=\"-14\" ry=\"10\" rx=\"10\"></rect><text x=\"23\" y=\"-5\" alignment-baseline=\"central\" dominant-baseline=\"central\" text-anchor=\"middle\" fill=\"{color}\">{label}</text></g>",
         color = esc(color),
+        label = esc(label),
     )
 }
 
@@ -299,9 +301,9 @@ pub fn render_pin(data: &PinData, card: CardOptions, options: &PinOptions) -> St
     footer.extend(icon_with_count(icons::FORK, data.forks, "forkcount"));
 
     let badge = if data.template {
-        badge("Template", &colors.text)
+        badge(template_label(options.locale), &colors.text)
     } else if data.archived {
-        badge("Archived", &colors.text)
+        badge(archived_label(options.locale), &colors.text)
     } else {
         String::new()
     };

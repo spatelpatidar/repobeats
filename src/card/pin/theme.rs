@@ -719,8 +719,17 @@ impl PinTheme {
     pub const DEFAULT: Self = PIN_THEMES[1];
 
     /// Finds a theme by id. Case-insensitive, and `_` or a space count as `-`.
+    ///
+    /// `light` is not a theme of github-readme-stats, but it is the default
+    /// `theme` of the Action, so it reads as `default-repocard`: `card: pin`
+    /// without a `theme` then draws the card the original draws by default.
     pub fn parse(value: &str) -> Option<Self> {
         let wanted = value.trim().to_ascii_lowercase().replace(['_', ' '], "-");
+        let wanted = if wanted == "light" {
+            "default-repocard"
+        } else {
+            wanted.as_str()
+        };
         PIN_THEMES.iter().find(|theme| theme.id == wanted).copied()
     }
 
@@ -785,6 +794,9 @@ mod tests {
         assert_eq!(PIN_THEMES.len(), 75);
         assert_eq!(PinTheme::parse("TokyoNight").unwrap().id, "tokyonight");
         assert_eq!(PinTheme::parse("github_dark").unwrap().id, "github-dark");
+        // `light` is the Action's default theme, so it reads as the default card
+        assert_eq!(PinTheme::parse("light"), Some(PinTheme::DEFAULT));
+        assert_eq!(PinTheme::parse("Light"), Some(PinTheme::DEFAULT));
         assert_eq!(PinTheme::parse("codeSTACKr").unwrap().id, "codestackr");
         assert_eq!(PinTheme::parse("radical").unwrap().background, "#141321");
         assert_eq!(

@@ -7,21 +7,48 @@
 //! | `theme` | One of the card's own themes, see [`super::PIN_THEMES`] | `default-repocard` |
 //! | `show_owner` | `owner/name` as the title instead of `name` | `false` |
 //! | `hide_border` | Leave the border out | `false` |
-//! | `description_lines_count` | Lines of description, 1 to 3 | as many as it needs, up to 3 |
-//! | `border_radius` | Corner radius, 0 to 50 | 4.5 |
-//! | `locale` | Only `en` is available | `en` |
-//! | `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Replace one color of the theme: hex (3, 4, 6 or 8 digits). `bg_color` can be a gradient `angle,hex,hex` | theme |
+//! | `description_lines_count` | Lines of description. Any number is read as 1 to 3, and anything that is not a number as 1 | as many as it needs, up to 3 |
+//! | `border_radius` | Corner radius. Something that is not a number of 0 or more is left out | 4.5 |
+//! | `locale` | The language of the Template and Archived badges, one of the 46 of github-readme-stats | `en` |
+//! | `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Replace one color of the theme: hex (3, 4, 6 or 8 digits). `bg_color` can be a gradient `angle,hex,hex`. A value that is not a color is left out | theme |
+//!
+//! Like github-readme-stats, a wrong number or color does not stop the card:
+//! the card is drawn with the default instead, so an image in a README does
+//! not break over a typo. A wrong `theme` or `locale` is an error, as there.
 //!
 //! `animate` and `disable_animations` are read with the other cards' options
 //! (see [`crate::card::CardOptions`]), not here.
 
-use super::theme::PinTheme;
+use super::{
+    locale::{locale_list, parse_locale},
+    theme::PinTheme,
+};
 use crate::params::{ParamError, invalid, parse_bool};
 
 /// The card is this wide, in pixels. github-readme-stats draws it at 400 too.
 pub const PIN_CARD_WIDTH: u32 = 400;
 /// Most lines of description.
 pub const MAX_DESCRIPTION_LINES: u32 = 3;
+/// The corner radius when none is given.
+const DEFAULT_BORDER_RADIUS: f64 = 4.5;
+
+/// `description_lines_count` as github-readme-stats reads it: the number at the
+/// start of the text (`parseInt`), kept between 1 and 3. Text that is not a
+/// number counts as 1.
+fn description_lines(value: &str) -> u32 {
+    let value = value.trim();
+    let negative = value.starts_with('-');
+    let digits: String = value
+        .trim_start_matches(['-', '+'])
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    if digits.is_empty() || negative {
+        return 1;
+    }
+    let count = digits.parse::<u64>().unwrap_or(u64::MAX);
+    count.clamp(1, u64::from(MAX_DESCRIPTION_LINES)) as u32
+}
 
 /// Colors given in the query. Each replaces that color of the theme. Values
 /// are CSS text that is safe to put in an SVG attribute.
@@ -42,6 +69,8 @@ pub struct PinOptions {
     /// `None` fits the description, up to [`MAX_DESCRIPTION_LINES`].
     pub description_lines: Option<u32>,
     pub border_radius: f64,
+    /// The language of the badges, one of the 46 of github-readme-stats.
+    pub locale: &'static str,
     pub colors: PinColors,
 }
 
@@ -52,7 +81,8 @@ impl Default for PinOptions {
             show_owner: false,
             hide_border: false,
             description_lines: None,
-            border_radius: 4.5,
+            border_radius: DEFAULT_BORDER_RADIUS,
+            locale: "en",
             colors: PinColors::default(),
         }
     }
@@ -143,48 +173,36 @@ impl PinOptions {
                 "show_owner" => options.show_owner = parse_bool("show_owner", value)?,
                 "hide_border" => options.hide_border = parse_bool("hide_border", value)?,
                 "description_lines_count" => {
-                    options.description_lines = Some(
-                        value
-                            .parse::<u32>()
-                            .ok()
-                            .filter(|lines| (1..=MAX_DESCRIPTION_LINES).contains(lines))
-                            .ok_or_else(|| {
-                                invalid("description_lines_count", value, "use 1, 2 or 3")
-                            })?,
-                    );
+                    options.description_lines = Some(description_lines(value));
                 }
                 "border_radius" => {
-                    options.border_radius = value
+                    if let Some(radius) = value
                         .parse::<f64>()
                         .ok()
-                        .filter(|radius| radius.is_finite() && (0.0..=50.0).contains(radius))
-                        .ok_or_else(|| {
-                            invalid("border_radius", value, "use a number from 0 to 50")
-                        })?;
+                        .filter(|radius| radius.is_finite() && *radius >= 0.0)
+                    {
+                        options.border_radius = radius;
+                    }
                 }
                 "locale" => {
-                    if !value.eq_ignore_ascii_case("en") {
-                        return Err(invalid("locale", value, "only en is available"));
-                    }
+                    options.locale = parse_locale(value).ok_or_else(|| {
+                        invalid("locale", value, &format!("use {}", locale_list()))
+                    })?;
                 }
                 other => {
                     let colors = &mut options.colors;
-                    let (slot, gradient, label) = match other {
-                        "title_color" => (&mut colors.title, false, "title_color"),
-                        "icon_color" => (&mut colors.icon, false, "icon_color"),
-                        "text_color" => (&mut colors.text, false, "text_color"),
-                        "bg_color" => (&mut colors.background, true, "bg_color"),
-                        "border_color" => (&mut colors.border, false, "border_color"),
+                    let (slot, gradient) = match other {
+                        "title_color" => (&mut colors.title, false),
+                        "icon_color" => (&mut colors.icon, false),
+                        "text_color" => (&mut colors.text, false),
+                        "bg_color" => (&mut colors.background, true),
+                        "border_color" => (&mut colors.border, false),
                         _ => continue,
                     };
-                    let hint = if gradient {
-                        "use hex such as 0d1117, or a gradient angle,hex,hex"
-                    } else {
-                        "use hex such as ff8800"
-                    };
-                    *slot = Some(
-                        css_color(value, gradient).ok_or_else(|| invalid(label, value, hint))?,
-                    );
+                    // Not a color: leave it out, so the theme's color stays.
+                    if let Some(color) = css_color(value, gradient) {
+                        *slot = Some(color);
+                    }
                 }
             }
         }
@@ -228,30 +246,49 @@ mod tests {
     }
 
     #[test]
-    fn flags_and_numbers_are_checked() {
+    fn flags_are_checked() {
         assert!(parse("show_owner=true&hide_border=1").show_owner);
         assert!(parse("hide_border=yes").hide_border);
         assert!(PinOptions::from_query("show_owner=maybe").is_err());
+    }
+
+    #[test]
+    fn numbers_are_read_like_the_original_reads_them() {
+        let lines = |query: &str| parse(query).description_lines;
+        assert_eq!(lines("description_lines_count=2"), Some(2));
+        // clampValue(value, 1, 3): out of range is pulled in, not refused
+        assert_eq!(lines("description_lines_count=0"), Some(1));
+        assert_eq!(lines("description_lines_count=-4"), Some(1));
+        assert_eq!(lines("description_lines_count=4"), Some(3));
         assert_eq!(
-            parse("description_lines_count=2").description_lines,
-            Some(2)
+            lines("description_lines_count=99999999999999999999999"),
+            Some(3)
         );
-        assert!(PinOptions::from_query("description_lines_count=0").is_err());
-        assert!(PinOptions::from_query("description_lines_count=4").is_err());
-        assert!(PinOptions::from_query("description_lines_count=x").is_err());
+        // parseInt reads the digits at the start; text without any is 1
+        assert_eq!(lines("description_lines_count=2abc"), Some(2));
+        assert_eq!(lines("description_lines_count=x"), Some(1));
+        // empty means not given
+        assert_eq!(lines("description_lines_count="), None);
+
         assert_eq!(parse("border_radius=10").border_radius, 10.0);
-        assert!(PinOptions::from_query("border_radius=80").is_err());
-        assert!(PinOptions::from_query("border_radius=NaN").is_err());
+        assert_eq!(parse("border_radius=80").border_radius, 80.0);
+        assert_eq!(parse("border_radius=NaN").border_radius, 4.5);
+        assert_eq!(parse("border_radius=-3").border_radius, 4.5);
+        assert_eq!(parse("border_radius=abc").border_radius, 4.5);
     }
 
     #[test]
-    fn locale_is_english_only() {
-        assert!(PinOptions::from_query("locale=EN").is_ok());
-        assert!(PinOptions::from_query("locale=de").is_err());
+    fn locale_is_one_of_the_originals() {
+        assert_eq!(parse("").locale, "en");
+        assert_eq!(parse("locale=EN").locale, "en");
+        assert_eq!(parse("locale=PT-BR").locale, "pt-br");
+        assert_eq!(parse("locale=de").locale, "de");
+        let error = PinOptions::from_query("locale=xx").unwrap_err().to_string();
+        assert!(error.contains("xx") && error.contains("pt-br"), "{error}");
     }
 
     #[test]
-    fn colors_are_normalized_and_checked() {
+    fn colors_are_normalized() {
         let options = parse("title_color=FFF&bg_color=ffffff00&icon_color=%23ff8800");
         assert_eq!(options.colors.title.as_deref(), Some("#ffffff"));
         assert_eq!(options.colors.background.as_deref(), Some("transparent"));
@@ -263,10 +300,24 @@ mod tests {
                 .as_deref(),
             Some("35,4158d0,c850c0")
         );
-        assert!(PinOptions::from_query("title_color=red").is_err());
-        assert!(PinOptions::from_query("title_color=1,2,3").is_err());
-        assert!(PinOptions::from_query("bg_color=35,4158d0").is_err());
-        // a gradient is for the background only
-        assert!(PinOptions::from_query("text_color=35,4158d0,c850c0").is_err());
+    }
+
+    #[test]
+    fn a_value_that_is_not_a_color_is_left_out() {
+        // like the original, the theme's color stays and the card is drawn
+        for query in [
+            "title_color=red",
+            "title_color=1,2,3",
+            "bg_color=35,4158d0",
+            // a gradient is for the background only
+            "text_color=35,4158d0,c850c0",
+            "border_color=xyz",
+        ] {
+            assert_eq!(parse(query).colors, PinColors::default(), "{query}");
+        }
+        // a good color next to a bad one is kept
+        let options = parse("title_color=nope&icon_color=ff8800");
+        assert_eq!(options.colors.title, None);
+        assert_eq!(options.colors.icon.as_deref(), Some("#ff8800"));
     }
 }

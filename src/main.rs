@@ -76,8 +76,8 @@ language, stars and forks, like the pin card of github-readme-stats. It works
 without a token for a public repository. It has its own themes, the list of
 github-readme-stats (default-repocard, radical, tokyonight, ...). Extra options
 go in --pin-options as a URL query string (theme, show_owner, hide_border,
-description_lines_count, border_radius, title_color, icon_color, text_color,
-bg_color, border_color).
+description_lines_count, border_radius, locale, title_color, icon_color,
+text_color, bg_color, border_color).
 
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and
