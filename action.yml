@@ -19,11 +19,11 @@ inputs:
     required: false
     default: ''
   card:
-    description: "Which card to draw: `activity` (issues, pull requests, pushes, top contributors), `languages` (language breakdown of one repository, or of all of a user's repositories when you set `user` and no `repo`), `contributors` (ranked contributors with bars) or `overview` (stars, forks, issues, license, last push, latest release) or `graph` (line graph of a GitHub profile's daily contributions: set `user`, see `graph_options`) or `streak` (total contributions, current streak and longest streak of a GitHub profile: set `user`, see `streak_options`) or `stats` (stars, commits, pull requests, issues, contributions and a rank of a GitHub profile: set `user`, see `stats_options`)."
+    description: "Which card to draw: `activity` (issues, pull requests, pushes, top contributors), `languages` (language breakdown of one repository, or of all of a user's repositories when you set `user` and no `repo`), `contributors` (ranked contributors with bars) or `overview` (stars, forks, issues, license, last push, latest release) or `graph` (line graph of a GitHub profile's daily contributions: set `user`, see `graph_options`) or `streak` (total contributions, current streak and longest streak of a GitHub profile: set `user`, see `streak_options`) or `stats` (stars, commits, pull requests, issues, contributions and a rank of a GitHub profile: set `user`, see `stats_options`) or `pin` (one repository with its description, language, stars and forks: set `repo`, see `pin_options`)."
     required: false
     default: activity
   theme:
-    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night` or `solarized-light`. The graph, languages, streak and stats cards read this from their own theme lists (the streak card has 167)."
+    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night` or `solarized-light`. The graph, languages, streak, stats and pin cards read this from their own theme lists (the streak card has 167)."
     required: false
     default: light
   colors:
@@ -56,6 +56,10 @@ inputs:
     default: ''
   stats_options:
     description: "Only for `card: stats`. URL query string with the stats options, for example `theme=radical&show_icons=true&show=reviews&hide=issues`. Supported: theme, hide, show, show_icons, hide_title, hide_border, hide_rank, include_all_commits, commits_year, exclude_repo, line_height, card_width, text_bold, border_radius, custom_title, number_format, number_precision, rank_icon, title_color, ring_color, icon_color, text_color, bg_color, border_color."
+    required: false
+    default: ''
+  pin_options:
+    description: "Only for `card: pin`. URL query string with the pin options, for example `theme=radical&show_owner=true`. Supported: theme, show_owner, hide_border, description_lines_count, border_radius, title_color, icon_color, text_color, bg_color, border_color."
     required: false
     default: ''
   filename:

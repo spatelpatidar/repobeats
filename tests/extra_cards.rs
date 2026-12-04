@@ -92,6 +92,7 @@ fn card_kinds_parse_and_default_to_activity() {
         ("overview", CardKind::Overview),
         ("graph", CardKind::Graph),
         ("stats", CardKind::Stats),
+        ("pin", CardKind::Pin),
     ] {
         assert_eq!(
             serde_json::from_value::<CardKind>(json!(name)).unwrap(),
