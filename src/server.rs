@@ -20,10 +20,14 @@
 //! requests, issues, contributions and a rank) and `/stats` alone the page that
 //! builds it.
 //!
-//! `GET /themes?card=graph|languages|overview|streak|stats` lists the themes of one card.
+//! `GET /pin?username=name&repo=repo` returns the pin card (description,
+//! language, stars and forks of one repository) and `/pin` alone the page that
+//! builds it.
+//!
+//! `GET /themes?card=graph|languages|overview|streak|stats|pin` lists the themes of one card.
 //! Every card has its own list (`GRAPH_THEMES`, `LANGUAGE_THEMES`,
-//! `STREAK_THEMES`, `STATS_THEMES`, `OVERVIEW_THEMES`, `ACTIVITY_THEMES`,
-//! `CONTRIBUTORS_THEMES`).
+//! `STREAK_THEMES`, `STATS_THEMES`, `PIN_THEMES`, `OVERVIEW_THEMES`,
+//! `ACTIVITY_THEMES`, `CONTRIBUTORS_THEMES`).
 //!
 //! Environment: `PORT` (default 5100), `REPOBEATS_TOKEN` or `GITHUB_TOKEN`
 //! (required: GitHub's GraphQL API refuses anonymous requests),
@@ -52,9 +56,10 @@ use repobeats::{
     card::{
         ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardSize, ColorScheme,
         GRAPH_THEMES, GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject,
-        OVERVIEW_THEMES, STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions, UserStats,
-        compute_streak, graph_dates, overview_theme_ids, parse_overview_theme, render_graph,
-        render_graph_error, render_languages, render_overview, render_stats, render_streak,
+        OVERVIEW_THEMES, PIN_THEMES, PinData, PinOptions, STATS_THEMES, STREAK_THEMES,
+        StatsOptions, StreakOptions, UserStats, compute_streak, graph_dates, overview_theme_ids,
+        parse_overview_theme, render_graph, render_graph_error, render_languages, render_overview,
+        render_pin, render_stats, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -66,6 +71,7 @@ const PAGE: &str = include_str!("../web/index.html");
 const LANGUAGES_PAGE: &str = include_str!("../web/languages.html");
 const STREAK_PAGE: &str = include_str!("../web/streak.html");
 const STATS_PAGE: &str = include_str!("../web/stats.html");
+const PIN_PAGE: &str = include_str!("../web/pin.html");
 const OVERVIEW_PAGE: &str = include_str!("../web/overview.html");
 const LOGO: &str = include_str!("../assets/logo.svg");
 const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
@@ -122,6 +128,8 @@ struct App {
     /// What GitHub says about a user, by lowercased login, the year of the
     /// commits and whether every commit was counted (for the stats card).
     stats: Memo<UserStats>,
+    /// The facts of a repository's pin card, by lowercased `owner/name`.
+    pins: Memo<PinData>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
     allowed_owners: HashSet<String>,
 }
@@ -568,6 +576,50 @@ async fn stats_card(app: &App, query: &str) -> Response {
     }
 }
 
+/// `/pin`: the pin card of a repository, or the page that builds its URL.
+async fn pin(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    if !names_a_target(&query, &["repo"]) {
+        return Html(PIN_PAGE).into_response();
+    }
+    pin_card(&app, &query).await
+}
+
+/// The pin card of `repo=owner/name`, or `username=owner&repo=name`. A
+/// repository's facts are fetched once per cache period, whatever the theme or
+/// colors asked for.
+async fn pin_card(app: &App, query: &str) -> Response {
+    let request = match parse_repo_request(query, CardKind::Pin) {
+        Ok(request) => request,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    let RepoRequest { repository, card } = request;
+    let options = match PinOptions::from_query(query) {
+        Ok(options) => options,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    if let Some(refusal) = refuse_owner(app, repository.owner()) {
+        return refusal;
+    }
+    let key = repository.to_string().to_ascii_lowercase();
+    let data = match app.pins.get(&key, app.ttl) {
+        Some(data) => data,
+        None => match app.collector.pin(&repository).await {
+            Ok(data) => {
+                let data = Arc::new(data);
+                app.pins.put(key, Arc::clone(&data), app.ttl);
+                data
+            }
+            Err(error) => return github_failure(&repository.to_string(), &error),
+        },
+    };
+    svg(
+        StatusCode::OK,
+        "public, max-age=1800",
+        render_pin(&data, card, &options),
+    )
+}
+
 /// The old `/name.html` address of a page, kept so existing links still work.
 /// The query string goes along.
 fn moved(path: &str, query: Option<String>) -> Redirect {
@@ -722,7 +774,7 @@ async fn themes(RawQuery(query): RawQuery) -> Response {
         Some(card) => match parse_enum::<CardKind>(
             "card",
             &card,
-            "use graph, languages, overview, streak, stats, activity or contributors",
+            "use graph, languages, overview, streak, stats, pin, activity or contributors",
         ) {
             Ok(kind) => kind,
             Err(error) => {
@@ -785,6 +837,18 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
             })
             .collect(),
         CardKind::Stats => STATS_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Pin => PIN_THEMES
             .iter()
             .map(|theme| {
                 let mut entry = serde_json::Map::new();
@@ -886,6 +950,7 @@ async fn main() -> Result<()> {
         overviews: Memo::new(),
         streaks: Memo::new(),
         stats: Memo::new(),
+        pins: Memo::new(),
         allowed_owners: env::var("REPOBEATS_ALLOWED_OWNERS")
             .unwrap_or_default()
             .split(',')
@@ -900,6 +965,7 @@ async fn main() -> Result<()> {
         .route("/overview", get(overview))
         .route("/streak", get(streak))
         .route("/stats", get(stats))
+        .route("/pin", get(pin))
         .route(
             "/languages.html",
             get(|RawQuery(query): RawQuery| async move { moved_page("/languages", query) }),
@@ -915,6 +981,10 @@ async fn main() -> Result<()> {
         .route(
             "/stats.html",
             get(|RawQuery(query): RawQuery| async move { moved("/stats", query) }),
+        )
+        .route(
+            "/pin.html",
+            get(|RawQuery(query): RawQuery| async move { moved("/pin", query) }),
         )
         .route(
             "/index.html",
@@ -1076,6 +1146,7 @@ mod tests {
         assert_eq!(ids(CardKind::Languages).len(), LANGUAGE_THEMES.len());
         assert_eq!(ids(CardKind::Streak).len(), STREAK_THEMES.len());
         assert_eq!(ids(CardKind::Stats).len(), STATS_THEMES.len());
+        assert_eq!(ids(CardKind::Pin).len(), PIN_THEMES.len());
     }
 
     #[test]

@@ -1,0 +1,27 @@
+//! The pin card: one repository with its description, language, stars and
+//! forks. Everything it needs lives in this folder.
+//!
+//! - `theme.rs`: the card's own themes ([`PIN_THEMES`], 75 of them)
+//! - `options.rs`: the options read from a query ([`PinOptions`])
+//! - `data.rs`: what GitHub says about the repository ([`PinData`]) and the
+//!   language colors (`language_colors.json`)
+//! - `emoji.rs`: `:rocket:` style shortcodes in descriptions
+//! - `icons.rs`: the icons of the card
+//! - `render.rs`: the SVG ([`render_pin`])
+//!
+//! The data is fetched by `Collector::pin` in `src/collector.rs` and the HTTP
+//! side is in `src/server.rs`. The card is the pin card of
+//! [github-readme-stats](https://github.com/anuraghazra/github-readme-stats)
+//! (`/api/pin`, MIT, see `THIRD_PARTY_NOTICES.md`).
+
+mod data;
+mod emoji;
+mod icons;
+mod options;
+mod render;
+mod theme;
+
+pub use data::{PinData, PinLanguage, language_color};
+pub use options::{MAX_DESCRIPTION_LINES, PIN_CARD_WIDTH, PinColors, PinOptions};
+pub use render::render_pin;
+pub use theme::{PIN_THEMES, PinTheme};

@@ -19,7 +19,8 @@ use tokio::task::JoinSet;
 
 use crate::{
     card::{
-        MAX_REPOSITORY_PAGES, REPOSITORIES_QUERY, USER_QUERY, UserStats, parse_repositories_page,
+        MAX_REPOSITORY_PAGES, PinData, REPOSITORIES_QUERY, USER_QUERY, UserStats,
+        parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -432,6 +433,20 @@ impl Collector {
             &repo,
             release,
         ))
+    }
+
+    /// One request: the facts of the pin card (description, language, stars,
+    /// forks). A private repository is refused like a missing one, so a pin
+    /// card never gives one away.
+    pub async fn pin(&self, repository: &RepositoryName) -> Result<PinData> {
+        let repo = self
+            .get_json(&format!("/repos/{repository}"), "repository")
+            .await?;
+        PinData::from_json(&repo).with_context(|| {
+            format!(
+                "GitHub returned 404 for pin: repository `{repository}` was not found or is private"
+            )
+        })
     }
 
     async fn get_json(&self, route: &str, what: &str) -> Result<Value> {

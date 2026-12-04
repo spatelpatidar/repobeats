@@ -5,11 +5,11 @@ use chrono::Utc;
 use repobeats::{
     card::{
         CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GraphOptions,
-        LanguagesOptions, LanguagesSubject, PeriodDays, StatsOptions, StreakOptions,
+        LanguagesOptions, LanguagesSubject, PeriodDays, PinOptions, StatsOptions, StreakOptions,
         SvgCardRenderer, activity_theme_ids, compute_streak, contributors_theme_ids, graph_dates,
         overview_theme_ids, parse_activity_theme, parse_contributors_theme, parse_overview_theme,
-        render_contributors, render_graph, render_languages, render_overview, render_stats,
-        render_streak,
+        render_contributors, render_graph, render_languages, render_overview, render_pin,
+        render_stats, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -19,13 +19,14 @@ const USAGE: &str = "\
 repobeats: write a GitHub repository activity card to an SVG file.
 
 Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
-                 [--card activity|languages|contributors|overview|graph|streak|stats]
+                 [--card activity|languages|contributors|overview|graph|streak|stats|pin]
                  [--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light]
                  [--size small|medium|large] [--period 7|14|30|90|180|365]
                  [--colors \"#bg,#primary,#secondary,#text[,#tertiary]\"]
                  [--animate true|false]
                  [--streak-options \"theme=radical&mode=weekly\"]
                  [--stats-options \"theme=radical&show_icons=true\"]
+                 [--pin-options \"theme=radical&show_owner=true\"]
                  [--graph-options \"days=31&area=true&line=58a6ff\"]
                  [--filename FILE.svg] [--max-pages N]
 
@@ -70,6 +71,14 @@ commits_year, exclude_repo, line_height, card_width, text_bold, border_radius,
 custom_title, number_format, number_precision, rank_icon, title_color,
 ring_color, icon_color, text_color, bg_color, border_color).
 
+--card pin draws one repository (--repo OWNER/NAME) with its description,
+language, stars and forks, like the pin card of github-readme-stats. It works
+without a token for a public repository. It has its own themes, the list of
+github-readme-stats (default-repocard, radical, tokyonight, ...). Extra options
+go in --pin-options as a URL query string (theme, show_owner, hide_border,
+description_lines_count, border_radius, title_color, icon_color, text_color,
+bg_color, border_color).
+
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and
 needs a token. The graph has its own list of themes, so --theme is read from
@@ -93,6 +102,7 @@ struct Args {
     languages_options: Option<String>,
     streak_options: Option<String>,
     stats_options: Option<String>,
+    pin_options: Option<String>,
     filename: Option<String>,
     max_pages: Option<String>,
 }
@@ -119,6 +129,7 @@ impl Args {
                 "--languages-options" => &mut args.languages_options,
                 "--streak-options" => &mut args.streak_options,
                 "--stats-options" => &mut args.stats_options,
+                "--pin-options" => &mut args.pin_options,
                 "--filename" => &mut args.filename,
                 "--max-pages" => &mut args.max_pages,
                 other => bail!("unknown argument `{other}`\n\n{USAGE}"),
@@ -213,6 +224,7 @@ async fn repository_card(
         CardKind::Graph => bail!("the graph card is of a user, not a repository"),
         CardKind::Streak => bail!("the streak card is of a user, not a repository"),
         CardKind::Stats => bail!("the stats card is of a user, not a repository"),
+        CardKind::Pin => bail!("the pin card is drawn by `run`"),
     })
 }
 
@@ -220,14 +232,16 @@ async fn run() -> Result<()> {
     let mut args = Args::parse()?;
     let kind = enum_value::<CardKind>(
         pick(args.card.take(), "CARD"),
-        "card (activity, languages, contributors, overview, graph, streak or stats)",
+        "card (activity, languages, contributors, overview, graph, streak, stats or pin)",
     )?;
     // Every card has its own theme list, in its own folder under `src/card/`.
     let theme_arg = pick(args.theme.take(), "THEME");
     let (theme, graph_theme) = match kind {
-        CardKind::Graph | CardKind::Languages | CardKind::Streak | CardKind::Stats => {
-            (CardTheme::default(), theme_arg)
-        }
+        CardKind::Graph
+        | CardKind::Languages
+        | CardKind::Streak
+        | CardKind::Stats
+        | CardKind::Pin => (CardTheme::default(), theme_arg),
         CardKind::Activity => (
             repository_theme(theme_arg, parse_activity_theme, activity_theme_ids)?,
             None,
@@ -302,6 +316,20 @@ async fn run() -> Result<()> {
             StatsOptions::from_query(&query)
         })
         .transpose()?;
+    let pin = (options.kind == CardKind::Pin)
+        .then(|| {
+            let query = pick(args.pin_options.take(), "PIN_OPTIONS").unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside --pin-options wins.
+            let query = match graph_theme.clone() {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            PinOptions::from_query(&query)
+        })
+        .transpose()?;
     let languages = (options.kind == CardKind::Languages)
         .then(|| {
             let query =
@@ -360,6 +388,11 @@ async fn run() -> Result<()> {
             .await?;
         let data = user.summarize(&stats.exclude_repo, stats.include_all_commits);
         render_stats(&data, options, &stats)?
+    } else if let Some(pin) = pin {
+        let repository = repository(&mut args)?;
+        eprintln!("repobeats: collecting the pin card of {repository}");
+        let data = collector.pin(&repository).await?;
+        render_pin(&data, options, &pin)
     } else if let Some(languages) = languages {
         // `repo` draws one repository. With only a `user`, the card adds up
         // all the repositories that user owns.

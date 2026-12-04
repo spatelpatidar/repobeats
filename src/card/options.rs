@@ -55,6 +55,8 @@ pub enum CardKind {
     Streak,
     /// Stars, commits, pull requests, issues, contributions and a rank of a user.
     Stats,
+    /// One repository with its description, language, stars and forks.
+    Pin,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq)]

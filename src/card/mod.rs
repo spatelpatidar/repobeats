@@ -5,6 +5,7 @@ mod graph;
 mod languages;
 mod options;
 mod overview;
+mod pin;
 mod render;
 mod stats;
 mod streak;
@@ -30,6 +31,10 @@ pub use options::{CardKind, CardOptions, CardSize, CardTheme, PeriodDays, Period
 pub use overview::{
     OVERVIEW_THEMES, OverviewTheme, parse_theme as parse_overview_theme, render_overview,
     theme_ids as overview_theme_ids,
+};
+pub use pin::{
+    MAX_DESCRIPTION_LINES, PIN_CARD_WIDTH, PIN_THEMES, PinColors, PinData, PinLanguage, PinOptions,
+    PinTheme, language_color, render_pin,
 };
 pub use render::card_theme_colors;
 pub use stats::{
