@@ -59,7 +59,7 @@ inputs:
     required: false
     default: ''
   pin_options:
-    description: "Only for `card: pin`. URL query string with the pin options, for example `theme=radical&show_owner=true`. Supported: theme, show_owner, hide_border, description_lines_count, border_radius, title_color, icon_color, text_color, bg_color, border_color."
+    description: "Only for `card: pin`. URL query string with the pin options, for example `theme=radical&show_owner=true`. Supported: theme, show_owner, hide_border, description_lines_count, border_radius, locale, title_color, icon_color, text_color, bg_color, border_color."
     required: false
     default: ''
   filename:

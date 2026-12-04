@@ -7,6 +7,7 @@
 //!   language colors (`language_colors.json`)
 //! - `emoji.rs`: `:rocket:` style shortcodes in descriptions
 //! - `icons.rs`: the icons of the card
+//! - `locale.rs`: the words of the Template and Archived badges (`locale=`)
 //! - `render.rs`: the SVG ([`render_pin`])
 //!
 //! The data is fetched by `Collector::pin` in `src/collector.rs` and the HTTP
@@ -17,6 +18,7 @@
 mod data;
 mod emoji;
 mod icons;
+mod locale;
 mod options;
 mod render;
 mod theme;

@@ -11,10 +11,10 @@
 | Part | Where it comes from |
 | --- | --- |
 | Title | The repository name, or `owner/name` with `show_owner`. Cut at 35 characters. |
-| Description | The repository description, wrapped to up to 3 lines of 59 characters. `:rocket:` style shortcodes become emoji. "No description provided" when there is none. |
+| Description | The repository description, wrapped to up to 3 lines of 59 characters. `:rocket:` style shortcodes become emoji (all 1,829 names of `emoji-name-map`, as in github-readme-stats). "No description provided" when there is none. |
 | Language | The main language GitHub detects, with its GitHub color. Left out when there is none. |
 | Stars, forks | The counts, shortened as `1.2k`. A count of 0 is left out, as in github-readme-stats. |
-| Badge | `Template` for a template repository, `Archived` for an archived one. |
+| Badge | `Template` for a template repository, `Archived` for an archived one, in the language of `locale` (46 languages). |
 
 Only a **public** repository gets a card. A private repository gives the same "not found" error as a missing one, so a card on a public page cannot give away a private repository.
 
@@ -43,20 +43,20 @@ The server also accepts `disable_animations=true`, the name github-readme-stats 
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `theme` | One of the 75 themes, such as `radical`, `tokyonight`, `dracula`. `_` and case are forgiven (`github_dark` is `github-dark`). | `default-repocard` |
+| `theme` | One of the 75 themes, such as `radical`, `tokyonight`, `dracula`. `_` and case are forgiven (`github_dark` is `github-dark`). `light`, the default `theme` of the Action, is read as `default-repocard`. | `default-repocard` |
 | `show_owner` | Show `owner/name` as the title | `false` |
 | `hide_border` | Leave the border out | `false` |
-| `description_lines_count` | Lines of description, 1 to 3. The card is 10 pixels higher per line. | as many as the description needs, up to 3 |
-| `border_radius` | Corner radius, 0 to 50 | 4.5 |
-| `locale` | Only `en` | `en` |
-| `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Colors as hex (3, 4, 6 or 8 digits). `bg_color` also takes a gradient `35,4158d0,c850c0,ffcc70`. | the theme |
+| `description_lines_count` | Lines of description. A number is kept between 1 and 3 (`9` is 3, `0` is 1) and anything else counts as 1. The card is 10 pixels higher per line. | as many as the description needs, up to 3 |
+| `border_radius` | Corner radius. Anything that is not a number of 0 or more is ignored. | 4.5 |
+| `locale` | Language of the `Template` and `Archived` badges: `en`, `ar`, `de`, `pt-br`, `zh-tw`, ... (the 46 of github-readme-stats, in any case) | `en` |
+| `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Colors as hex (3, 4, 6 or 8 digits). `bg_color` also takes a gradient `35,4158d0,c850c0,ffcc70`. A value that is not a color is ignored. | the theme |
 
-A wrong value is an error with a message (`invalid theme value nope: use default, default-repocard, ...`), where github-readme-stats ignores it.
+As in github-readme-stats, a wrong number or color does not stop the card: it is drawn with the default, so an image in a README does not break over a typo. A wrong `theme` or `locale` is an error with a message (`invalid theme value nope: use default, default-repocard, ...`).
 
 ## Differences from github-readme-stats
 
 - The data comes from one REST request (`GET /repos/{owner}/{repo}`), not GraphQL, so a public repository needs no token.
-- English only. The 40 translations of the `Template` and `Archived` badges are not included.
-- Emoji shortcodes: about 70 common names are known, not the 1,500 of `emoji-name-map`. A shortcode that is not known is removed, as there.
+- Emoji shortcodes with a `-` or `+` (`:flag-hu:`, `:+1:`) also work; github-readme-stats only reads `\w` names, so it leaves those as text. A shortcode that is not known is removed, as there.
+- The language color comes from a copy of the `languageColors.json` of github-readme-stats, because the REST request does not return GitHub's color. A language that is not in the copy is drawn grey (`#333`).
 - The footer is spaced by the width of what is actually shown. github-readme-stats measures the items before it leaves out a star or fork count of 0, so its spacing can be off when one is missing.
 - `cache_seconds` is not read. The server keeps one fetch per repository for `REPOBEATS_CACHE_SECONDS`, and draws every theme and option from it.
