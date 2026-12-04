@@ -277,9 +277,7 @@ pub fn render_pin(data: &PinData, card: CardOptions, options: &PinOptions) -> St
     );
     let max_lines = options.description_lines.unwrap_or(MAX_DESCRIPTION_LINES) as usize;
     let lines = wrap_description(&description, max_lines);
-    let line_count = options
-        .description_lines
-        .map_or(lines.len() as u32, |count| count);
+    let line_count = options.description_lines.unwrap_or(lines.len() as u32);
     let tspans: String = lines
         .iter()
         .map(|line| format!("<tspan dy=\"1.2em\" x=\"25\">{}</tspan>", esc(line)))
