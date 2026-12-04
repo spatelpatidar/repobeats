@@ -24,9 +24,12 @@
 //! language, stars and forks of one repository) and `/pin` alone the page that
 //! builds it.
 //!
-//! `GET /themes?card=graph|languages|overview|streak|stats|pin` lists the themes of one card.
+//! `GET /gist?id=GIST_ID` returns the gist card (description, language, stars
+//! and forks of one public gist) and `/gist` alone the page that builds it.
+//!
+//! `GET /themes?card=graph|languages|overview|streak|stats|pin|gist` lists the themes of one card.
 //! Every card has its own list (`GRAPH_THEMES`, `LANGUAGE_THEMES`,
-//! `STREAK_THEMES`, `STATS_THEMES`, `PIN_THEMES`, `OVERVIEW_THEMES`,
+//! `STREAK_THEMES`, `STATS_THEMES`, `PIN_THEMES`, `GIST_THEMES`, `OVERVIEW_THEMES`,
 //! `ACTIVITY_THEMES`, `CONTRIBUTORS_THEMES`).
 //!
 //! Environment: `PORT` (default 5100), `REPOBEATS_TOKEN` or `GITHUB_TOKEN`
@@ -55,11 +58,12 @@ use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
         ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardSize, ColorScheme,
-        GRAPH_THEMES, GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject,
-        OVERVIEW_THEMES, PIN_THEMES, PinData, PinOptions, STATS_THEMES, STREAK_THEMES,
-        StatsOptions, StreakOptions, UserStats, compute_streak, graph_dates, overview_theme_ids,
-        parse_overview_theme, render_graph, render_graph_error, render_languages, render_overview,
-        render_pin, render_stats, render_streak,
+        GIST_THEMES, GRAPH_THEMES, GistData, GistOptions, GraphOptions, LANGUAGE_THEMES,
+        LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, PIN_THEMES, PinData, PinOptions,
+        STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions, UserStats, compute_streak,
+        graph_dates, overview_theme_ids, parse_gist_id, parse_overview_theme, render_gist,
+        render_graph, render_graph_error, render_languages, render_overview, render_pin,
+        render_stats, render_streak,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -72,6 +76,7 @@ const LANGUAGES_PAGE: &str = include_str!("../web/languages.html");
 const STREAK_PAGE: &str = include_str!("../web/streak.html");
 const STATS_PAGE: &str = include_str!("../web/stats.html");
 const PIN_PAGE: &str = include_str!("../web/pin.html");
+const GIST_PAGE: &str = include_str!("../web/gist.html");
 const OVERVIEW_PAGE: &str = include_str!("../web/overview.html");
 const LOGO: &str = include_str!("../assets/logo.svg");
 const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
@@ -130,6 +135,8 @@ struct App {
     stats: Memo<UserStats>,
     /// The facts of a repository's pin card, by lowercased `owner/name`.
     pins: Memo<PinData>,
+    /// The facts of a gist card, by lowercased gist id.
+    gists: Memo<GistData>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
     allowed_owners: HashSet<String>,
 }
@@ -620,6 +627,71 @@ async fn pin_card(app: &App, query: &str) -> Response {
     )
 }
 
+/// `/gist`: the gist card of `id=GIST_ID`, or the page that builds its URL.
+async fn gist(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    if !names_a_target(&query, &["id"]) {
+        return Html(GIST_PAGE).into_response();
+    }
+    gist_card(&app, &query).await
+}
+
+/// The gist card of `id=GIST_ID`. A gist's facts are fetched once per cache
+/// period, whatever the theme or colors asked for. There is no owner to check
+/// against `REPOBEATS_ALLOWED_OWNERS` before the fetch, so on a server that
+/// limits owners the gist's owner is checked once GitHub has answered.
+async fn gist_card(app: &App, query: &str) -> Response {
+    let pairs = form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
+        .filter(|(_, value)| !value.is_empty())
+        .collect::<Vec<_>>();
+    let get = |name: &str| {
+        pairs
+            .iter()
+            .rev()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    };
+    let Some(raw_id) = get("id") else {
+        return failure(
+            StatusCode::BAD_REQUEST,
+            &ParamError::Missing("id").to_string(),
+        );
+    };
+    let Some(id) = parse_gist_id(raw_id) else {
+        let error = invalid("id", raw_id, "use the letters and digits of the gist's URL");
+        return failure(StatusCode::BAD_REQUEST, &error.to_string());
+    };
+    let card = match card_options(&get) {
+        Ok(card) => card,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    let options = match GistOptions::from_query(query) {
+        Ok(options) => options,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    let key = id.to_ascii_lowercase();
+    let data = match app.gists.get(&key, app.ttl) {
+        Some(data) => data,
+        None => match app.collector.gist(&id).await {
+            Ok(data) => {
+                let data = Arc::new(data);
+                app.gists.put(key, Arc::clone(&data), app.ttl);
+                data
+            }
+            Err(error) => return github_failure(&id, &error),
+        },
+    };
+    if let Some(refusal) = refuse_owner(app, &data.owner) {
+        return refusal;
+    }
+    svg(
+        StatusCode::OK,
+        "public, max-age=1800",
+        render_gist(&data, card, &options),
+    )
+}
+
 /// The old `/name.html` address of a page, kept so existing links still work.
 /// The query string goes along.
 fn moved(path: &str, query: Option<String>) -> Redirect {
@@ -774,7 +846,7 @@ async fn themes(RawQuery(query): RawQuery) -> Response {
         Some(card) => match parse_enum::<CardKind>(
             "card",
             &card,
-            "use graph, languages, overview, streak, stats, pin, activity or contributors",
+            "use graph, languages, overview, streak, stats, pin, gist, activity or contributors",
         ) {
             Ok(kind) => kind,
             Err(error) => {
@@ -849,6 +921,18 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
             })
             .collect(),
         CardKind::Pin => PIN_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
+                entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Gist => GIST_THEMES
             .iter()
             .map(|theme| {
                 let mut entry = serde_json::Map::new();
@@ -951,6 +1035,7 @@ async fn main() -> Result<()> {
         streaks: Memo::new(),
         stats: Memo::new(),
         pins: Memo::new(),
+        gists: Memo::new(),
         allowed_owners: env::var("REPOBEATS_ALLOWED_OWNERS")
             .unwrap_or_default()
             .split(',')
@@ -966,6 +1051,7 @@ async fn main() -> Result<()> {
         .route("/streak", get(streak))
         .route("/stats", get(stats))
         .route("/pin", get(pin))
+        .route("/gist", get(gist))
         .route(
             "/languages.html",
             get(|RawQuery(query): RawQuery| async move { moved_page("/languages", query) }),
@@ -985,6 +1071,10 @@ async fn main() -> Result<()> {
         .route(
             "/pin.html",
             get(|RawQuery(query): RawQuery| async move { moved("/pin", query) }),
+        )
+        .route(
+            "/gist.html",
+            get(|RawQuery(query): RawQuery| async move { moved("/gist", query) }),
         )
         .route(
             "/index.html",
@@ -1147,6 +1237,7 @@ mod tests {
         assert_eq!(ids(CardKind::Streak).len(), STREAK_THEMES.len());
         assert_eq!(ids(CardKind::Stats).len(), STATS_THEMES.len());
         assert_eq!(ids(CardKind::Pin).len(), PIN_THEMES.len());
+        assert_eq!(ids(CardKind::Gist).len(), GIST_THEMES.len());
     }
 
     #[test]

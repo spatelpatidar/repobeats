@@ -2008,7 +2008,7 @@ fn is_name_char(c: char) -> bool {
 /// characters that is not known is removed, as in the original. A name with
 /// a `+` or `-` that is not known stays as it is, because the original does
 /// not read those as shortcodes at all.
-pub(super) fn parse_emojis(text: &str) -> String {
+pub(crate) fn parse_emojis(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;

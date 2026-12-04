@@ -57,6 +57,8 @@ pub enum CardKind {
     Stats,
     /// One repository with its description, language, stars and forks.
     Pin,
+    /// One gist with its description, language, stars and forks.
+    Gist,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq)]

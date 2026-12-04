@@ -24,6 +24,8 @@ mod render;
 mod theme;
 
 pub use data::{PinData, PinLanguage, language_color};
+pub(crate) use emoji::parse_emojis;
+pub(crate) use locale::{locale_list, parse_locale};
 pub use options::{MAX_DESCRIPTION_LINES, PIN_CARD_WIDTH, PinColors, PinOptions};
 pub use render::render_pin;
 pub use theme::{PIN_THEMES, PinTheme};
