@@ -272,7 +272,8 @@ pub fn render_gist(data: &GistData, card: CardOptions, options: &GistOptions) ->
         .map(|line| format!("<tspan dy=\"1.2em\" x=\"25\">{}</tspan>", esc(line)))
         .collect();
     let line_height = if line_count > 3 { 12 } else { 10 };
-    let height = options.height((if line_count > 1 { 120 } else { 110 }) + line_count * line_height);
+    let height =
+        options.height((if line_count > 1 { 120 } else { 110 }) + line_count * line_height);
 
     let mut footer: Vec<(String, f64)> = vec![(
         format!(
