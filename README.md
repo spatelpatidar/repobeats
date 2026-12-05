@@ -62,6 +62,12 @@ One gist with its description, language, stars and forks, with the 75 themes of 
 
 <img alt="Gist card" src="docs/assets/gist-radical.svg">
 
+### [`card: trophy`](docs/cards/trophy.md)
+
+Ranked trophies for a GitHub profile, a port of github-profile-trophy with its 25 themes.
+
+<img alt="Trophy card" src="docs/assets/trophy-default.svg">
+
 ### [`card: overview`](docs/cards/overview.md)
 
 Stars, forks, open issues, watchers, license, last push, latest release.
@@ -126,6 +132,7 @@ Then embed the file:
 | [`stats`](docs/cards/stats.md) | Stars, commits, pull requests, issues, contributions and a rank of a GitHub profile, with the github-readme-stats themes. |
 | [`pin`](docs/cards/pin.md) | One repository with its description, language, stars and forks, with the github-readme-stats themes. |
 | [`gist`](docs/cards/gist.md) | One gist with its description, language, stars and forks, with the github-readme-stats themes. |
+| [`trophy`](docs/cards/trophy.md) | Ranked trophies for a GitHub profile, with the github-profile-trophy themes. |
 
 ### Guides
 
@@ -150,3 +157,5 @@ The original project was a web service with GitHub OAuth sign-in, a GitHub App w
 MIT. This project is a clean-room implementation and is not affiliated with Axiom.
 
 The theme list and the look of the languages card come from [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) (MIT), and the stats, pin and gist cards with their themes likewise, and the streak card and its themes from [github-readme-streak-stats](https://github.com/DenverCoder1/github-readme-streak-stats) (MIT). Its copyright notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The trophy card and its themes are ported from [github-profile-trophy](https://github.com/ryo-ma/github-profile-trophy) (MIT).

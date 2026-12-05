@@ -27,16 +27,23 @@
 //! `GET /gist?id=GIST_ID` returns the gist card (description, language, stars
 //! and forks of one public gist) and `/gist` alone the page that builds it.
 //!
-//! `GET /themes?card=graph|languages|overview|streak|stats|pin|gist` lists the themes of one card.
+//! `GET /trophy?username=name` returns the trophy card (ranked trophies for
+//! stars, commits, followers and more) and `/trophy` alone the page that builds
+//! it.
+//!
+//! `GET /themes?card=graph|languages|overview|streak|stats|pin|gist|trophy` lists the themes of one card.
 //! Every card has its own list (`GRAPH_THEMES`, `LANGUAGE_THEMES`,
-//! `STREAK_THEMES`, `STATS_THEMES`, `PIN_THEMES`, `GIST_THEMES`, `OVERVIEW_THEMES`,
+//! `STREAK_THEMES`, `STATS_THEMES`, `PIN_THEMES`, `GIST_THEMES`, `TROPHY_THEMES`,
+//! `OVERVIEW_THEMES`,
 //! `ACTIVITY_THEMES`, `CONTRIBUTORS_THEMES`).
 //!
 //! Environment: `PORT` (default 5100), `REPOBEATS_TOKEN` or `GITHUB_TOKEN`
 //! (required: GitHub's GraphQL API refuses anonymous requests),
 //! `GITHUB_API_URL`, `REPOBEATS_CACHE_SECONDS` (default 1800),
 //! `REPOBEATS_ALLOWED_OWNERS` (optional, comma separated: the repository
-//! cards are drawn only for these owners; empty allows every owner).
+//! cards are drawn only for these owners; empty allows every owner),
+//! `GITHUB_TOKEN1`, `GITHUB_TOKEN2` (optional: tried in turn by the trophy
+//! card when the first token is missing, rejected or rate limited).
 
 use std::{
     collections::{HashMap, HashSet},
@@ -60,10 +67,10 @@ use repobeats::{
         ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardSize, ColorScheme,
         GIST_THEMES, GRAPH_THEMES, GistData, GistOptions, GraphOptions, LANGUAGE_THEMES,
         LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, PIN_THEMES, PinData, PinOptions,
-        STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions, UserStats, compute_streak,
-        graph_dates, overview_theme_ids, parse_gist_id, parse_overview_theme, render_gist,
-        render_graph, render_graph_error, render_languages, render_overview, render_pin,
-        render_stats, render_streak,
+        STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions, TROPHY_THEMES, TrophyData,
+        TrophyOptions, UserStats, compute_streak, graph_dates, overview_theme_ids, parse_gist_id,
+        parse_overview_theme, render_gist, render_graph, render_graph_error, render_languages,
+        render_overview, render_pin, render_stats, render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -77,6 +84,7 @@ const STREAK_PAGE: &str = include_str!("../web/streak.html");
 const STATS_PAGE: &str = include_str!("../web/stats.html");
 const PIN_PAGE: &str = include_str!("../web/pin.html");
 const GIST_PAGE: &str = include_str!("../web/gist.html");
+const TROPHY_PAGE: &str = include_str!("../web/trophy.html");
 const OVERVIEW_PAGE: &str = include_str!("../web/overview.html");
 const LOGO: &str = include_str!("../assets/logo.svg");
 const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
@@ -137,6 +145,10 @@ struct App {
     pins: Memo<PinData>,
     /// The facts of a gist card, by lowercased gist id.
     gists: Memo<GistData>,
+    /// What the trophies of a user are awarded from, by lowercased login.
+    trophies: Memo<TrophyData>,
+    /// Collectors with the spare tokens of the trophy card.
+    spare_collectors: Vec<Collector>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
     allowed_owners: HashSet<String>,
 }
@@ -692,6 +704,89 @@ async fn gist_card(app: &App, query: &str) -> Response {
     )
 }
 
+/// `/trophy`: the trophy card of `username`, or the page that builds its URL.
+async fn trophy(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    if !names_a_target(&query, &["user", "username"]) {
+        return Html(TROPHY_PAGE).into_response();
+    }
+    trophy_card(&app, &query).await
+}
+
+async fn trophy_card(app: &App, query: &str) -> Response {
+    let pairs = form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
+        .filter(|(_, value)| !value.is_empty())
+        .collect::<Vec<_>>();
+    let get = |name: &str| {
+        pairs
+            .iter()
+            .rev()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    };
+    let Some(username) = get("username").or_else(|| get("user")) else {
+        return failure(
+            StatusCode::BAD_REQUEST,
+            &ParamError::Missing("username").to_string(),
+        );
+    };
+    let Ok(login) = parse_username(username) else {
+        let error = invalid("username", username, "use a GitHub username");
+        return failure(StatusCode::BAD_REQUEST, &error.to_string());
+    };
+    let card = match card_options(&get) {
+        Ok(card) => card,
+        Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+    };
+    let options =
+        match TrophyOptions::from_pairs(pairs.iter().map(|(k, v)| (k.as_str(), v.as_str()))) {
+            Ok(options) => options,
+            Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
+        };
+    if let Some(refusal) = refuse_owner(app, &login) {
+        return refusal;
+    }
+    let key = login.to_ascii_lowercase();
+    let data = match app.trophies.get(&key, app.ttl) {
+        Some(data) => data,
+        None => match fetch_trophy(app, &login).await {
+            Ok(data) => {
+                let data = Arc::new(data);
+                app.trophies.put(key, Arc::clone(&data), app.ttl);
+                data
+            }
+            Err(error) => return github_failure(&login, &error),
+        },
+    };
+    svg(
+        StatusCode::OK,
+        "public, max-age=1800",
+        render_trophy(&data, Utc::now(), card, &options),
+    )
+}
+
+/// Asks GitHub with the first token, then with each spare one while the answer
+/// is about the token (missing, rejected or rate limited).
+async fn fetch_trophy(app: &App, login: &str) -> Result<TrophyData> {
+    let mut result = app.collector.trophy(login).await;
+    for collector in &app.spare_collectors {
+        match &result {
+            Err(error) if is_token_failure(&error.to_string()) => {
+                result = collector.trophy(login).await;
+            }
+            _ => break,
+        }
+    }
+    result
+}
+
+fn is_token_failure(message: &str) -> bool {
+    ["(401)", "(403)", "needs a GitHub token"]
+        .iter()
+        .any(|sign| message.contains(sign))
+}
+
 /// The old `/name.html` address of a page, kept so existing links still work.
 /// The query string goes along.
 fn moved(path: &str, query: Option<String>) -> Redirect {
@@ -846,7 +941,7 @@ async fn themes(RawQuery(query): RawQuery) -> Response {
         Some(card) => match parse_enum::<CardKind>(
             "card",
             &card,
-            "use graph, languages, overview, streak, stats, pin, gist, activity or contributors",
+            "use graph, languages, overview, streak, stats, pin, gist, trophy, activity or contributors",
         ) {
             Ok(kind) => kind,
             Err(error) => {
@@ -938,6 +1033,17 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
                 let mut entry = serde_json::Map::new();
                 entry.insert("id".into(), theme.id.into());
                 entry.insert("name".into(), theme.name.into());
+                for (name, color) in theme.colors() {
+                    entry.insert(name.into(), color.into());
+                }
+                serde_json::Value::Object(entry)
+            })
+            .collect(),
+        CardKind::Trophy => TROPHY_THEMES
+            .iter()
+            .map(|theme| {
+                let mut entry = serde_json::Map::new();
+                entry.insert("id".into(), theme.id.into());
                 for (name, color) in theme.colors() {
                     entry.insert(name.into(), color.into());
                 }
@@ -1036,6 +1142,12 @@ async fn main() -> Result<()> {
         stats: Memo::new(),
         pins: Memo::new(),
         gists: Memo::new(),
+        trophies: Memo::new(),
+        spare_collectors: ["GITHUB_TOKEN1", "GITHUB_TOKEN2"]
+            .iter()
+            .filter_map(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
+            .map(|token| Collector::new(Some(&token), api_url.as_deref(), 50))
+            .collect::<Result<_>>()?,
         allowed_owners: env::var("REPOBEATS_ALLOWED_OWNERS")
             .unwrap_or_default()
             .split(',')
@@ -1052,6 +1164,7 @@ async fn main() -> Result<()> {
         .route("/stats", get(stats))
         .route("/pin", get(pin))
         .route("/gist", get(gist))
+        .route("/trophy", get(trophy))
         .route(
             "/languages.html",
             get(|RawQuery(query): RawQuery| async move { moved_page("/languages", query) }),
@@ -1075,6 +1188,10 @@ async fn main() -> Result<()> {
         .route(
             "/gist.html",
             get(|RawQuery(query): RawQuery| async move { moved("/gist", query) }),
+        )
+        .route(
+            "/trophy.html",
+            get(|RawQuery(query): RawQuery| async move { moved("/trophy", query) }),
         )
         .route(
             "/index.html",
@@ -1238,6 +1355,20 @@ mod tests {
         assert_eq!(ids(CardKind::Stats).len(), STATS_THEMES.len());
         assert_eq!(ids(CardKind::Pin).len(), PIN_THEMES.len());
         assert_eq!(ids(CardKind::Gist).len(), GIST_THEMES.len());
+        assert_eq!(ids(CardKind::Trophy).len(), TROPHY_THEMES.len());
+    }
+
+    #[test]
+    fn only_a_token_problem_moves_on_to_a_spare_token() {
+        assert!(is_token_failure(
+            "GitHub refused the trophy request (403): rate limit hit"
+        ));
+        assert!(is_token_failure(
+            "GitHub rejected the token while reading trophy (401)"
+        ));
+        assert!(!is_token_failure(
+            "GitHub returned 404 for trophy: user `x` does not exist"
+        ));
     }
 
     #[test]

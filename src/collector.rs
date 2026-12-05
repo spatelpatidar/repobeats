@@ -19,8 +19,8 @@ use tokio::task::JoinSet;
 
 use crate::{
     card::{
-        GIST_COUNTS_QUERY, GistData, MAX_REPOSITORY_PAGES, PinData, REPOSITORIES_QUERY, USER_QUERY,
-        UserStats, parse_repositories_page,
+        GIST_COUNTS_QUERY, GistData, MAX_REPOSITORY_PAGES, PinData, REPOSITORIES_QUERY,
+        TROPHY_QUERY, TrophyData, USER_QUERY, UserStats, parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -295,6 +295,24 @@ impl Collector {
             stats.all_commits = Some(self.total_commits(login).await?);
         }
         Ok(stats)
+    }
+
+    /// What the trophy card needs about `login`, in one GraphQL request, which
+    /// GitHub refuses without a token.
+    pub async fn trophy(&self, login: &str) -> Result<TrophyData> {
+        if !self.authenticated {
+            bail!(
+                "the trophy card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let payload = serde_json::json!({
+            "query": TROPHY_QUERY,
+            "variables": { "login": login },
+        });
+        let data = self.graphql_data(&payload, "trophy", login).await?;
+        TrophyData::from_graphql(&data).with_context(|| {
+            format!("GitHub returned 404 for trophy: user `{login}` does not exist")
+        })
     }
 
     /// Every commit `login` ever authored, from the commit search.

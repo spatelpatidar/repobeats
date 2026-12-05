@@ -6,10 +6,11 @@ use repobeats::{
     card::{
         CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GistOptions,
         GraphOptions, LanguagesOptions, LanguagesSubject, PeriodDays, PinOptions, StatsOptions,
-        StreakOptions, SvgCardRenderer, activity_theme_ids, compute_streak, contributors_theme_ids,
-        graph_dates, overview_theme_ids, parse_activity_theme, parse_contributors_theme,
-        parse_gist_id, parse_overview_theme, render_contributors, render_gist, render_graph,
-        render_languages, render_overview, render_pin, render_stats, render_streak,
+        StreakOptions, SvgCardRenderer, TrophyOptions, activity_theme_ids, compute_streak,
+        contributors_theme_ids, graph_dates, overview_theme_ids, parse_activity_theme,
+        parse_contributors_theme, parse_gist_id, parse_overview_theme, render_contributors,
+        render_gist, render_graph, render_languages, render_overview, render_pin, render_stats,
+        render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -19,7 +20,7 @@ const USAGE: &str = "\
 repobeats: write a GitHub repository activity card to an SVG file.
 
 Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
-                 [--card activity|languages|contributors|overview|graph|streak|stats|pin|gist]
+                 [--card activity|languages|contributors|overview|graph|streak|stats|pin|gist|trophy]
                  [--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light]
                  [--size small|medium|large] [--period 7|14|30|90|180|365]
                  [--colors \"#bg,#primary,#secondary,#text[,#tertiary]\"]
@@ -28,6 +29,7 @@ Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
                  [--stats-options \"theme=radical&show_icons=true\"]
                  [--pin-options \"theme=radical&show_owner=true\"]
                  [--gist-id GIST_ID] [--gist-options \"theme=radical&show_owner=true\"]
+                 [--trophy-options \"theme=onedark&column=4\"]
                  [--graph-options \"days=31&area=true&line=58a6ff\"]
                  [--filename FILE.svg] [--max-pages N]
 
@@ -90,6 +92,13 @@ its own themes, the list of github-readme-stats (default, radical, tokyonight,
 show_owner, hide_border, border_radius, locale, title_color, icon_color,
 text_color, bg_color, border_color).
 
+--card trophy draws ranked trophies for the stars, commits, followers, issues,
+pull requests, repositories, reviews and account age of a GitHub profile (needs
+--user and a token), like github-profile-trophy. It has its own themes
+(default, onedark, dracula, ...). Extra options go in --trophy-options as a URL
+query string (theme, column, row, margin-w, margin-h, no-bg, no-frame, title,
+rank).
+
 --card graph draws the contribution line graph of a GitHub profile (the daily
 counts on the user's contribution calendar). It takes --user (no --repo) and
 needs a token. The graph has its own list of themes, so --theme is read from
@@ -116,6 +125,7 @@ struct Args {
     pin_options: Option<String>,
     gist_id: Option<String>,
     gist_options: Option<String>,
+    trophy_options: Option<String>,
     filename: Option<String>,
     max_pages: Option<String>,
 }
@@ -145,6 +155,7 @@ impl Args {
                 "--pin-options" => &mut args.pin_options,
                 "--gist-id" => &mut args.gist_id,
                 "--gist-options" => &mut args.gist_options,
+                "--trophy-options" => &mut args.trophy_options,
                 "--filename" => &mut args.filename,
                 "--max-pages" => &mut args.max_pages,
                 other => bail!("unknown argument `{other}`\n\n{USAGE}"),
@@ -241,6 +252,7 @@ async fn repository_card(
         CardKind::Stats => bail!("the stats card is of a user, not a repository"),
         CardKind::Pin => bail!("the pin card is drawn by `run`"),
         CardKind::Gist => bail!("the gist card is drawn by `run`"),
+        CardKind::Trophy => bail!("the trophy card is of a user, not a repository"),
     })
 }
 
@@ -248,7 +260,7 @@ async fn run() -> Result<()> {
     let mut args = Args::parse()?;
     let kind = enum_value::<CardKind>(
         pick(args.card.take(), "CARD"),
-        "card (activity, languages, contributors, overview, graph, streak, stats, pin or gist)",
+        "card (activity, languages, contributors, overview, graph, streak, stats, pin, gist or trophy)",
     )?;
     // Every card has its own theme list, in its own folder under `src/card/`.
     let theme_arg = pick(args.theme.take(), "THEME");
@@ -258,7 +270,8 @@ async fn run() -> Result<()> {
         | CardKind::Streak
         | CardKind::Stats
         | CardKind::Pin
-        | CardKind::Gist => (CardTheme::default(), theme_arg),
+        | CardKind::Gist
+        | CardKind::Trophy => (CardTheme::default(), theme_arg),
         CardKind::Activity => (
             repository_theme(theme_arg, parse_activity_theme, activity_theme_ids)?,
             None,
@@ -361,6 +374,20 @@ async fn run() -> Result<()> {
             GistOptions::from_query(&query)
         })
         .transpose()?;
+    let trophy = (options.kind == CardKind::Trophy)
+        .then(|| {
+            let query = pick(args.trophy_options.take(), "TROPHY_OPTIONS").unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside --trophy-options wins.
+            let query = match graph_theme.clone() {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            TrophyOptions::from_query(&query)
+        })
+        .transpose()?;
     let languages = (options.kind == CardKind::Languages)
         .then(|| {
             let query =
@@ -419,6 +446,11 @@ async fn run() -> Result<()> {
             .await?;
         let data = user.summarize(&stats.exclude_repo, stats.include_all_commits);
         render_stats(&data, options, &stats)?
+    } else if let Some(trophy) = trophy {
+        let login = username(&mut args)?;
+        eprintln!("repobeats: collecting the trophies of {login}");
+        let data = collector.trophy(&login).await?;
+        render_trophy(&data, Utc::now(), options, &trophy)
     } else if let Some(pin) = pin {
         let repository = repository(&mut args)?;
         eprintln!("repobeats: collecting the pin card of {repository}");
