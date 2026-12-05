@@ -54,6 +54,7 @@ If the GraphQL request fails, the card is drawn without the counts rather than f
 | `theme` | One of the 75 themes, such as `radical`, `tokyonight`, `dracula`. `_` and case are forgiven (`github_dark` is `github-dark`). `light`, the default `theme` of the Action, is read as `default`. | `default` |
 | `show_owner` | Show `owner/file` as the title | `false` |
 | `hide_border` | Leave the border out | `false` |
+| `card_height` | Card height in pixels, 100 to 1000. The card is as tall as its text needs when left out. It can be made up to 10 pixels lower than that, and no lower, so the footer never runs into the description. The footer stays at the bottom edge, so extra height opens up between the description and the footer. A value that is not a number is ignored. | as tall as the text needs |
 | `border_radius` | Corner radius. Anything that is not a number of 0 or more is ignored. | 4.5 |
 | `locale` | Checked against the 46 languages of github-readme-stats (`en`, `de`, `pt-br`, ...). The gist card has no translated text, so it changes nothing there either. | `en` |
 | `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Colors as hex (3, 4, 6 or 8 digits). `bg_color` also takes a gradient `35,4158d0,c850c0,ffcc70`. A value that is not a color is ignored. | the theme |

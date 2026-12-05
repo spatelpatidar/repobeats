@@ -1383,7 +1383,12 @@ select.input { appearance: auto; }
                             <span class="control__label">Border radius <output id="radius-value">4.5</output>px</span>
                             <input type="range" id="radius" min="0" max="50" step="0.5" value="4.5" />
                         </label>
+                        <label class="control">
+                            <span class="control__label">Card height <output id="height-value">auto</output></span>
+                            <input type="range" id="card-height" min="100" max="400" step="5" value="120" disabled />
+                        </label>
                         <div class="toggles">
+                            <label class="toggle"><input type="checkbox" id="custom-height" /><span>Custom height</span></label>
                             <label class="toggle"><input type="checkbox" id="show-owner" /><span>Show owner</span></label>
                             <label class="toggle"><input type="checkbox" id="hide-border" /><span>Hide border</span></label>
                             <label class="toggle"><input type="checkbox" id="animate" checked /><span>Animate</span></label>
@@ -1498,6 +1503,9 @@ const el = {
     animate: $('animate'),
     radius: $('radius'),
     radiusValue: $('radius-value'),
+    height: $('card-height'),
+    heightValue: $('height-value'),
+    customHeight: $('custom-height'),
     propSelect: $('property-select'),
     propAdd: $('property-add'),
     propList: $('property-list'),
@@ -1585,6 +1593,7 @@ const optionParams = () => {
     const lines = radio('description-lines');
     if (lines !== 'auto') params.push(`description_lines_count=${lines}`);
     if (el.radius.value !== '4.5') params.push(`border_radius=${el.radius.value}`);
+    if (el.customHeight.checked) params.push(`card_height=${el.height.value}`);
     // Colors added under Advanced options, in the order of the menu. A gradient
     // background is `angle,hex,hex`; its commas stay as they are, like hide.
     for (const { name } of COLOR_PROPS) {
@@ -1888,6 +1897,15 @@ document.querySelectorAll('input[name="description-lines"]').forEach((input) =>
 document.querySelectorAll('input[name="deploy"]').forEach((input) =>
     input.addEventListener('change', updateMarkdown),
 );
+el.customHeight.addEventListener('change', () => {
+    el.height.disabled = !el.customHeight.checked;
+    el.heightValue.textContent = el.customHeight.checked ? `${el.height.value}px` : 'auto';
+    onChange();
+});
+el.height.addEventListener('input', () => {
+    el.heightValue.textContent = `${el.height.value}px`;
+    onChange();
+});
 el.radius.addEventListener('input', () => {
     el.radiusValue.textContent = el.radius.value;
     onChange();

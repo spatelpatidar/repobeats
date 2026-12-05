@@ -8,6 +8,7 @@
 //! | `show_owner` | `owner/name` as the title instead of `name` | `false` |
 //! | `hide_border` | Leave the border out | `false` |
 //! | `description_lines_count` | Lines of description. Any number is read as 1 to 3, and anything that is not a number as 1 | as many as it needs, up to 3 |
+//! | `card_height` | Card height in pixels, 100 to 1000. The card is as tall as its text needs when left out, and a value below that is raised to 10 pixels under it. The footer stays at the bottom | as tall as the text needs |
 //! | `border_radius` | Corner radius. Something that is not a number of 0 or more is left out | 4.5 |
 //! | `locale` | The language of the Template and Archived badges, one of the 46 of github-readme-stats | `en` |
 //! | `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Replace one color of the theme: hex (3, 4, 6 or 8 digits). `bg_color` can be a gradient `angle,hex,hex`. A value that is not a color is left out | theme |
@@ -31,6 +32,11 @@ pub const PIN_CARD_WIDTH: u32 = 400;
 pub const MAX_DESCRIPTION_LINES: u32 = 3;
 /// The corner radius when none is given.
 const DEFAULT_BORDER_RADIUS: f64 = 4.5;
+/// `card_height` is read as a number of pixels from this to [`MAX_CARD_HEIGHT`].
+pub const MIN_CARD_HEIGHT: u32 = 100;
+pub const MAX_CARD_HEIGHT: u32 = 1_000;
+/// How many pixels under the height its text needs a card may be made.
+const HEIGHT_SHRINK: u32 = 10;
 
 /// `description_lines_count` as github-readme-stats reads it: the number at the
 /// start of the text (`parseInt`), kept between 1 and 3. Text that is not a
@@ -69,9 +75,22 @@ pub struct PinOptions {
     /// `None` fits the description, up to [`MAX_DESCRIPTION_LINES`].
     pub description_lines: Option<u32>,
     pub border_radius: f64,
+    /// `card_height`, in pixels, or `None` for the height the text needs.
+    pub card_height: Option<u32>,
     /// The language of the badges, one of the 46 of github-readme-stats.
     pub locale: &'static str,
     pub colors: PinColors,
+}
+
+impl PinOptions {
+    /// The height of the card: `card_height` when given, but not lower than
+    /// `natural` (the height its text needs) minus `HEIGHT_SHRINK` pixels, so the
+    /// footer cannot run into the description.
+    pub fn height(&self, natural: u32) -> u32 {
+        self.card_height.map_or(natural, |height| {
+            height.max(natural.saturating_sub(HEIGHT_SHRINK))
+        })
+    }
 }
 
 impl Default for PinOptions {
@@ -82,6 +101,7 @@ impl Default for PinOptions {
             hide_border: false,
             description_lines: None,
             border_radius: DEFAULT_BORDER_RADIUS,
+            card_height: None,
             locale: "en",
             colors: PinColors::default(),
         }
@@ -174,6 +194,12 @@ impl PinOptions {
                 "hide_border" => options.hide_border = parse_bool("hide_border", value)?,
                 "description_lines_count" => {
                     options.description_lines = Some(description_lines(value));
+                }
+                "card_height" => {
+                    // Like `border_radius`: a value that is not a number is left out.
+                    if let Ok(height) = value.parse::<u32>() {
+                        options.card_height = Some(height.clamp(MIN_CARD_HEIGHT, MAX_CARD_HEIGHT));
+                    }
                 }
                 "border_radius" => {
                     if let Some(radius) = value
@@ -319,5 +345,24 @@ mod tests {
         let options = parse("title_color=nope&icon_color=ff8800");
         assert_eq!(options.colors.title, None);
         assert_eq!(options.colors.icon.as_deref(), Some("#ff8800"));
+    }
+    #[test]
+    fn card_height_is_read_in_pixels() {
+        assert_eq!(parse("").card_height, None);
+        assert_eq!(parse("card_height=200").card_height, Some(200));
+        assert_eq!(parse("card_height=5").card_height, Some(100));
+        assert_eq!(parse("card_height=99999").card_height, Some(1000));
+        // not a number: left out, like border_radius
+        assert_eq!(parse("card_height=abc").card_height, None);
+        assert_eq!(parse("card_height=-20").card_height, None);
+    }
+
+    #[test]
+    fn height_never_gets_too_low_for_the_text() {
+        let options = |query: &str| PinOptions::from_query(query).unwrap();
+        assert_eq!(options("").height(120), 120);
+        assert_eq!(options("card_height=300").height(120), 300);
+        assert_eq!(options("card_height=115").height(120), 115);
+        assert_eq!(options("card_height=100").height(168), 158);
     }
 }
