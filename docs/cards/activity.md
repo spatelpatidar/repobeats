@@ -48,3 +48,11 @@ The card reads commits and issues for the last 730 days (two 365-day windows, so
 ## All themes
 
 This card is the one used to show every theme: see the gallery in [Themes and colors](../themes-and-colors.md#theme-gallery).
+
+## Advanced colors
+
+`style_options` (a query string, or URL parameters on the server) sets the background and the color of single parts: `bg_color` (hex, `transparent` or a gradient such as `35,4158d0,c850c0`), `border_color`, `panel_color`, `title_color`, `text_color`, `muted_color`, `primary_color`, `secondary_color` and `tertiary_color`. See [Advanced colors](../themes-and-colors.md#advanced-colors). The web page has the same options in its Advanced section.
+
+```yaml
+    style_options: bg_color=35,4158d0,c850c0&title_color=ffffff
+```

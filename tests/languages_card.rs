@@ -237,3 +237,13 @@ fn the_markup_is_balanced_for_every_layout() {
         assert!(svg.ends_with("</svg>"));
     }
 }
+
+#[test]
+fn bg_color_can_be_transparent_or_a_gradient() {
+    let transparent = draw("bg_color=transparent");
+    assert!(transparent.contains("fill=\"transparent\""));
+    let gradient = draw("bg_color=35,4158d0,c850c0");
+    assert!(gradient.contains("<linearGradient id=\"gradient\" gradientTransform=\"rotate(35)\""));
+    assert!(gradient.contains("fill=\"url(#gradient)\""));
+    assert!(!draw("").contains("<linearGradient"));
+}

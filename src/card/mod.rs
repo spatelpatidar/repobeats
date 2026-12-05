@@ -1,6 +1,7 @@
 mod activity;
 mod colors;
 mod contributors;
+mod fill;
 mod gist;
 mod graph;
 mod languages;
@@ -10,6 +11,7 @@ mod pin;
 mod render;
 mod stats;
 mod streak;
+mod style;
 mod trophy;
 
 pub use activity::{
@@ -21,6 +23,7 @@ pub use contributors::{
     CONTRIBUTORS_THEMES, ContributorsTheme, parse_theme as parse_contributors_theme,
     render_contributors, theme_ids as contributors_theme_ids,
 };
+pub use fill::{FILL_HINT, Fill, Gradient, MAX_GRADIENT_STOPS};
 pub use gist::{
     GIST_CARD_WIDTH, GIST_COUNTS_QUERY, GIST_MAX_DESCRIPTION_LINES, GIST_THEMES, GistColors,
     GistData, GistLanguage, GistOptions, GistTheme, parse_gist_id, render_gist,
@@ -53,6 +56,7 @@ pub use streak::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, STREAK_THEMES, Streak, StreakColors, StreakMode, StreakOptions,
     StreakStats, StreakTheme, compute_streak, counted_days, render_streak,
 };
+pub use style::{CardStyle, STYLE_PARAMS};
 pub use trophy::{
     DEFAULT_COLUMNS as TROPHY_DEFAULT_COLUMNS, DEFAULT_ROWS as TROPHY_DEFAULT_ROWS, MAX_GRID,
     MAX_MARGIN, PANEL_SIZE, TROPHY_QUERY, TROPHY_THEMES, Trophy, TrophyData, TrophyOptions,

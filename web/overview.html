@@ -730,6 +730,166 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     outline-offset: 1px;
 }
 
+/* ---------- Advanced options ---------- */
+
+.advanced {
+    padding: 16px 0 0;
+    border-top: 1px dashed var(--border);
+}
+
+.advanced > summary {
+    color: var(--heading);
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.advanced__body {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.addrow {
+    display: flex;
+    gap: 8px;
+}
+
+.addrow .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.props {
+    display: grid;
+    gap: 8px;
+}
+
+.props__note {
+    color: var(--muted);
+    font-size: 12px;
+    font-style: italic;
+}
+
+.prop {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+.prop__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.prop__name {
+    color: var(--heading);
+    font: 400 12px/16px var(--font-mono);
+}
+
+.prop__fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.prop__fields input[type='color'] {
+    flex: none;
+    width: 32px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.prop__fields input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.prop__fields input[type='color']::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.prop__fields input[type='color']::-moz-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+
+.prop__fields .input {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.prop__text {
+    flex: 1;
+}
+
+.prop__angle {
+    flex: none;
+    width: 72px;
+}
+
+.prop__unit {
+    margin-left: -4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.input[aria-invalid='true'] {
+    border-color: var(--danger);
+}
+
+.group[hidden] {
+    display: none;
+}
+
+.segmented--three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.segmented label {
+    position: relative;
+    cursor: pointer;
+}
+
+.segmented input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.segmented span {
+    display: block;
+    padding: 4px 8px;
+    border-radius: 3px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.segmented input:checked + span {
+    background: var(--btn-secondary);
+    color: var(--btn-secondary-text);
+    box-shadow:
+        var(--btn-secondary-inset) 0 -1px 0 0 inset,
+        rgba(0, 0, 0, 0.15) 0 1px 2px 0;
+}
+
+.segmented input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
 /* ---------- Theme dropdown ---------- */
 
 .dropdown {
@@ -1170,7 +1330,9 @@ select.input { appearance: auto; }
             <nav class="topbar__nav" aria-label="Project">
                 <a href="/">Graph</a>
                 <a href="/languages">Languages</a>
-                <a href="/overview" aria-current="page">Overview</a>
+                <a href="/overview">Overview</a>
+                <a href="/activity">Activity</a>
+                <a href="/contributors">Contributors</a>
                 <a href="/streak">Streak</a>
                 <a href="/stats">Stats</a>
                 <a href="/pin">Pin</a>
@@ -1250,6 +1412,32 @@ select.input { appearance: auto; }
                             </label>
                         </div>
                     </div>
+
+                    <!-- Advanced: background type and the color of each part of the card -->
+                    <details class="advanced" id="advanced">
+                        <summary>Advanced options</summary>
+                        <div class="advanced__body">
+                            <div class="control" role="radiogroup" aria-labelledby="background-type-label">
+                                <span class="control__label" id="background-type-label">Background type</span>
+                                <div class="segmented">
+                                    <label><input type="radio" name="background-type" value="solid" checked /><span>Solid</span></label>
+                                    <label><input type="radio" name="background-type" value="gradient" /><span>Gradient</span></label>
+                                </div>
+                            </div>
+                            <div class="control">
+                                <label class="control__label" for="property-select">Add property</label>
+                                <div class="addrow">
+                                    <select class="input" id="property-select"></select>
+                                    <button type="button" class="btn btn--secondary" id="property-add" aria-label="Add the selected property">+</button>
+                                </div>
+                            </div>
+                            <div class="props" id="property-list" aria-live="polite"></div>
+                            <div class="group__head">
+                                <p class="props__note">Each color replaces that color of the theme.</p>
+                                <button type="button" class="link-button" id="property-clear" disabled>Clear options</button>
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="output">
@@ -1323,6 +1511,10 @@ const THEME_NAMES = {
 
 const $ = (id) => document.getElementById(id);
 const el = {
+    propSelect: $('property-select'),
+    propAdd: $('property-add'),
+    propList: $('property-list'),
+    propClear: $('property-clear'),
     form: $('build-form'),
     repo: $('repo'),
     buildButton: $('build-button'),
@@ -1406,6 +1598,8 @@ const themeFromServer = (t) => ({
 const cardUrl = (forPreview) => {
     const params = [`repo=${state.repo}`]; // the slash stays readable
     if (state.theme.id !== 'light') params.push(`theme=${state.theme.id}`);
+    // Colors added under Advanced options, in the order of the menu
+    params.push(...colorParams());
     if (!el.animate.checked || (forPreview && state.rendered)) params.push('animate=false');
     return `${location.origin}/${CARD}?${params.join('&')}`;
 };
@@ -1719,6 +1913,206 @@ document.addEventListener('pointerdown', (event) => {
 
 el.animate.addEventListener('change', onChange);
 el.form.addEventListener('submit', build);
+
+const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+
+/* ---------- Advanced options: the color of each part of the card ---------- */
+
+// The colors of the card, in the order of github-readme-stats. One added here
+// replaces that color of the theme.
+const COLOR_PROPS = [
+    { name: 'bg_color', hint: 'card background' },
+    { name: 'border_color', hint: 'panel borders' },
+    { name: 'panel_color', hint: 'panel fill' },
+    { name: 'title_color', hint: 'heading and header icon' },
+    { name: 'text_color', hint: 'values and labels' },
+    { name: 'muted_color', hint: 'captions and dates' },
+    { name: 'primary_color', hint: 'first series, bars and tiles' },
+    { name: 'secondary_color', hint: 'second series and tiles' },
+    { name: 'tertiary_color', hint: 'third series and tiles' },
+];
+const DEFAULT_COLOR = 'eb5454'; // what a new property starts with, as in github-readme-stats
+const DEFAULT_ANGLE = '45';
+
+// name -> value. A color is hex without '#' or a CSS color name; a gradient
+// background is `angle,hex,hex`. Only the properties the person added are here.
+const colorProps = new Map();
+
+const HEX = /^#?(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const isHex = (value) => HEX.test(value);
+// A color the server accepts: hex of 3, 4, 6 or 8 digits.
+const isColor = isHex;
+// <input type="color"> only takes #rrggbb
+const pickerValue = (value) => (isHex(value) ? toPickerValue(value) : '#000000');
+
+const makePicker = (value, label) => {
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.value = pickerValue(value);
+    picker.setAttribute('aria-label', label);
+    return picker;
+};
+
+const makeInput = (className, label) => {
+    const input = document.createElement('input');
+    input.className = `input ${className}`;
+    input.setAttribute('aria-label', label);
+    return input;
+};
+
+// One row: the name of the property, a Remove button and the color fields
+const buildRow = ({ name, hint }, value) => {
+    const row = document.createElement('div');
+    row.className = 'prop';
+    row.dataset.property = name;
+
+    const title = document.createElement('span');
+    title.className = 'prop__name';
+    title.textContent = name;
+    title.title = hint;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'link-button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${name}`);
+    remove.addEventListener('click', () => removeProp(name));
+    const head = document.createElement('div');
+    head.className = 'prop__head';
+    head.append(title, remove);
+
+    const fields = document.createElement('div');
+    fields.className = 'prop__fields';
+
+    if (name === 'bg_color' && radio('background-type') === 'gradient') {
+        // angle and two colors, as in github-readme-stats
+        const [angle = DEFAULT_ANGLE, first = DEFAULT_COLOR, second = DEFAULT_COLOR] = value.split(',');
+        const angleInput = makeInput('prop__angle', 'Gradient angle in degrees');
+        angleInput.type = 'number';
+        angleInput.min = '-360';
+        angleInput.max = '360';
+        angleInput.step = '1';
+        angleInput.value = angle;
+        const unit = document.createElement('span');
+        unit.className = 'prop__unit';
+        unit.textContent = '°';
+        unit.setAttribute('aria-hidden', 'true');
+        const one = makePicker(first, 'First gradient color');
+        const two = makePicker(second, 'Second gradient color');
+        const update = () => {
+            const degrees = Math.max(-360, Math.min(360, Math.round(Number(angleInput.value)) || 0));
+            colorProps.set(name, [degrees, one.value.slice(1), two.value.slice(1)].join(','));
+            onChange();
+        };
+        [angleInput, one, two].forEach((input) => input.addEventListener('input', update));
+        fields.append(angleInput, unit, one, two);
+    } else {
+        const picker = makePicker(value, `${name} color`);
+        const text = makeInput('prop__text', `${name} color as hex`);
+        text.type = 'text';
+        text.value = value;
+        text.maxLength = 20;
+        text.spellcheck = false;
+        text.autocapitalize = 'off';
+        picker.addEventListener('input', () => {
+            text.value = picker.value.slice(1);
+            text.removeAttribute('aria-invalid');
+            colorProps.set(name, text.value);
+            onChange();
+        });
+        text.addEventListener('input', () => {
+            const typed = text.value.trim().replace(/^#/, '');
+            // `transparent` is a background the server knows; a hex color is anything else
+            if (!isColor(typed) && !(name === 'bg_color' && typed.toLowerCase() === 'transparent')) {
+                // keep the last good color in the card until this one is valid
+                text.setAttribute('aria-invalid', 'true');
+                return;
+            }
+            text.removeAttribute('aria-invalid');
+            if (isHex(typed)) picker.value = pickerValue(typed);
+            colorProps.set(name, typed.toLowerCase() === 'transparent' ? 'transparent' : typed);
+            onChange();
+        });
+        fields.append(picker, text);
+    }
+
+    row.append(head, fields);
+    return row;
+};
+
+// Draws the added properties and keeps the menu in step: a property that is
+// already added cannot be chosen again.
+const renderProps = () => {
+    el.propList.replaceChildren();
+    const added = COLOR_PROPS.filter(({ name }) => colorProps.has(name));
+    if (added.length) {
+        added.forEach((prop) => el.propList.append(buildRow(prop, colorProps.get(prop.name))));
+    } else {
+        const note = document.createElement('p');
+        note.className = 'props__note';
+        note.textContent = "Nothing added: the card uses the theme's colors.";
+        el.propList.append(note);
+    }
+
+    const chosen = el.propSelect.value;
+    el.propSelect.replaceChildren(
+        ...COLOR_PROPS.map(({ name, hint }) => {
+            const option = new Option(`${name} · ${hint}`, name);
+            option.disabled = colorProps.has(name);
+            return option;
+        }),
+    );
+    const free = COLOR_PROPS.find(({ name }) => !colorProps.has(name));
+    el.propSelect.value = chosen && !colorProps.has(chosen) ? chosen : (free?.name ?? '');
+    el.propSelect.disabled = el.propAdd.disabled = !free;
+    el.propClear.disabled = colorProps.size === 0;
+};
+
+const addProp = () => {
+    const name = el.propSelect.value;
+    if (!name || colorProps.has(name)) return;
+    const gradient = name === 'bg_color' && radio('background-type') === 'gradient';
+    colorProps.set(name, gradient ? `${DEFAULT_ANGLE},${DEFAULT_COLOR},${DEFAULT_COLOR}` : DEFAULT_COLOR);
+    renderProps();
+    onChange();
+};
+
+const removeProp = (name) => {
+    colorProps.delete(name);
+    renderProps();
+    onChange();
+};
+
+el.propAdd.addEventListener('click', addProp);
+el.propClear.addEventListener('click', () => {
+    colorProps.clear();
+    renderProps();
+    onChange();
+});
+
+// Switching between solid and gradient changes how the background property is edited
+// and keeps its color: solid -> `45,color,color`, gradient -> its first color.
+document.querySelectorAll('input[name="background-type"]').forEach((input) =>
+    input.addEventListener('change', () => {
+        const value = colorProps.get('bg_color');
+        if (value === undefined) return; // the next background added uses the new type
+        const gradient = radio('background-type') === 'gradient';
+        const color = gradient ? value : value.split(',')[1] || DEFAULT_COLOR;
+        const seed = isHex(color) ? color : DEFAULT_COLOR; // a color name cannot be a gradient stop
+        colorProps.set('bg_color', gradient ? `${DEFAULT_ANGLE},${seed},${seed}` : seed);
+        renderProps();
+        onChange();
+    }),
+);
+
+renderProps();
+
+// The added colors as `name=value` for a URL, in the order of the menu. A gradient
+// background is `angle,hex,hex`; its commas stay as they are.
+const colorParams = () =>
+    COLOR_PROPS.filter(({ name }) => colorProps.get(name)).map(
+        ({ name }) => `${name}=${encodeURIComponent(colorProps.get(name)).replace(/%2C/g, ',')}`,
+    );
+
 
 /* ---------- Copy ---------- */
 

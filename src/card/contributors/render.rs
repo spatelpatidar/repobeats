@@ -27,7 +27,8 @@ pub fn render_contributors(
     let palette = &match &options.colors {
         Some(colors) => Palette::custom(colors),
         None => ContributorsTheme::of(options.theme).palette(),
-    };
+    }
+    .styled(&options.style);
     let mut ranked = snapshot
         .contributors
         .iter()

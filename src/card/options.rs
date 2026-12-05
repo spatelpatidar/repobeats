@@ -1,7 +1,7 @@
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use thiserror::Error;
 
-use super::colors::ColorScheme;
+use super::{colors::ColorScheme, style::CardStyle};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -161,6 +161,11 @@ pub struct CardOptions {
     /// Position decides the role, see [`ColorScheme`].
     #[serde(default)]
     pub colors: Option<ColorScheme>,
+    /// Colors set one by one (the Advanced options of the activity,
+    /// contributors and overview cards). Each replaces that color of the
+    /// theme or of `colors`.
+    #[serde(skip)]
+    pub style: CardStyle,
     /// Play the entrance and looping animations. Viewers with
     /// `prefers-reduced-motion` see the finished card either way.
     #[serde(default = "animate_default")]
@@ -179,6 +184,7 @@ impl Default for CardOptions {
             size: CardSize::default(),
             period: PeriodDays::default(),
             colors: None,
+            style: CardStyle::default(),
             animate: true,
         }
     }

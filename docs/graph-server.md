@@ -21,6 +21,7 @@ Then embed it:
 | Route | Returns |
 | --- | --- |
 | `GET /` | The graph page: a form for every parameter, a live preview, and Markdown/HTML/URL to copy. |
+| `GET /activity`, `GET /contributors` | With `repo=owner/name`, the card as SVG (`period` 7 to 365, `theme`, `size`, `animate` and the [advanced colors](themes-and-colors.md#advanced-colors)). Without `repo`, the page that builds the card. `/activity.html` and `/contributors.html` redirect. |
 | `GET /overview`, `GET /languages` | With `repo=owner/name`, the repository card as SVG. `/languages` also takes `user=name` alone for the languages of all that user's repositories (a token is needed). Without either, the page that builds the card. There is no `.html` in these addresses; the old `/overview.html`, `/languages.html` and `/index.html` redirect. A page opens with a repository filled in at `/overview?open=owner/name`. |
 | `GET /graph` | The SVG. Needs `username` (`user` also works), plus any [graph parameters](cards/graph.md#parameters), `theme`, `size` and `animate`. |
 | `GET /logo.svg` | The logo. |

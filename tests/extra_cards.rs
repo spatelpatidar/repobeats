@@ -344,3 +344,96 @@ fn repository_cards_parse_their_own_names_only() {
         assert_eq!(parse("radical"), None);
     }
 }
+
+fn styled(query: &str) -> CardOptions {
+    CardOptions {
+        style: repobeats::card::CardStyle::from_query(query).unwrap(),
+        ..CardOptions::default()
+    }
+}
+
+/// The colors of the parts (the Advanced options) replace those of the theme
+/// on the three cards that share them.
+#[test]
+fn the_colors_of_the_parts_replace_the_theme_on_the_shared_cards() {
+    let query = "bg_color=010203&title_color=aa0001&text_color=aa0002&muted_color=aa0003\
+                 &panel_color=aa0004&border_color=aa0005&primary_color=aa0006\
+                 &secondary_color=aa0007&tertiary_color=aa0008";
+    let overview = RepoOverview::from_json(
+        repository(),
+        Utc::now(),
+        &json!({"stargazers_count": 3, "description": "d"}),
+        None,
+    );
+    let cards = [
+        (
+            "activity",
+            SvgCardRenderer.render(&snapshot(), styled(query)).unwrap(),
+        ),
+        (
+            "contributors",
+            render_contributors(&snapshot(), styled(query)).unwrap(),
+        ),
+        ("overview", render_overview(&overview, styled(query))),
+    ];
+    for (name, svg) in cards {
+        let svg = flat(&svg);
+        // only the overview card draws plain body text, so it has no `text` color
+        let used = if name != "overview" {
+            vec!["#010203", "#aa0001", "#aa0003", "#aa0004", "#aa0005"]
+        } else {
+            vec![
+                "#010203", "#aa0001", "#aa0002", "#aa0003", "#aa0004", "#aa0005",
+            ]
+        };
+        for color in used {
+            assert!(svg.contains(color), "{name} lacks {color}");
+        }
+        assert!(!svg.contains("<linearGradient id=\"bg\""), "{name}");
+    }
+    // the series and tiles take the primary, secondary and tertiary colors
+    let overview = flat(&render_overview(&overview_for_tiles(), styled(query)));
+    for color in ["#aa0006", "#aa0007", "#aa0008"] {
+        assert!(overview.contains(color), "overview lacks {color}");
+    }
+    let activity = flat(&SvgCardRenderer.render(&snapshot(), styled(query)).unwrap());
+    for color in ["#aa0006", "#aa0007", "#aa0008"] {
+        assert!(activity.contains(color), "activity lacks {color}");
+    }
+}
+
+fn overview_for_tiles() -> RepoOverview {
+    RepoOverview::from_json(
+        repository(),
+        Utc::now(),
+        &json!({"stargazers_count": 3}),
+        None,
+    )
+}
+
+#[test]
+fn a_gradient_background_is_declared_and_used_on_the_shared_cards() {
+    let query = "bg_color=35,4158d0,c850c0,ffcc70";
+    let overview = overview_for_tiles();
+    let cards = [
+        flat(&SvgCardRenderer.render(&snapshot(), styled(query)).unwrap()),
+        flat(&render_contributors(&snapshot(), styled(query)).unwrap()),
+        flat(&render_overview(&overview, styled(query))),
+    ];
+    for svg in cards {
+        assert!(svg.contains("<linearGradient id=\"bg\" gradientTransform=\"rotate(35)\""));
+        let start = svg.find("<linearGradient id=\"bg\"").unwrap();
+        let end = start + svg[start..].find("</linearGradient>").unwrap();
+        assert_eq!(svg[start..end].matches("<stop ").count(), 3);
+        assert!(svg.contains("fill=\"url(#bg)\""));
+    }
+}
+
+#[test]
+fn an_unset_style_changes_nothing() {
+    let overview = overview_for_tiles();
+    assert_eq!(
+        render_overview(&overview, styled("")),
+        render_overview(&overview, CardOptions::default())
+    );
+}

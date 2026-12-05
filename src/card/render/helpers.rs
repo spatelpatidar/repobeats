@@ -13,7 +13,7 @@ use svg::{
     },
 };
 
-use super::{CardOptions, Palette, color_comment, style};
+use super::{CardOptions, Palette, background_defs, color_comment, style};
 
 pub(crate) const WIDTH: u32 = 814;
 pub(crate) const INNER: u32 = 813;
@@ -47,6 +47,7 @@ pub(crate) fn finish_with(
         .set("fill", "none")
         .add(comment)
         .add(Style::new(style(options.animate)))
+        .add(Blob::new(background_defs(&options.style)))
         .add(
             Rectangle::new()
                 .set("x", 0.5)

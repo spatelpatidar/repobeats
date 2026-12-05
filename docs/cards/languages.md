@@ -47,7 +47,8 @@ Given as `languages_options` in the action (a query string), `--languages-option
 | `card_width` | Width in pixels, 280 to 1000 | 300 |
 | `hide_title`, `hide_border` | Leave the title or the border out | `false` |
 | `border_radius` | Corner radius, 0 to 50 | 4.5 |
-| `title_color`, `text_color`, `bg_color`, `border_color` | Hex colors that replace the theme's | theme |
+| `title_color`, `text_color`, `border_color` | Hex colors that replace the theme's | theme |
+| `bg_color` | A hex color, `transparent`, or a gradient `angle,hex,hex[,hex[,hex]]` | theme |
 | `custom_title` | Replaces the title | none |
 | `exclude_repo` | Repositories to skip, comma separated (profile only) | none |
 | `size_weight`, `count_weight` | How languages are ranked (profile only): `bytes^size_weight * repos^count_weight`. `1` and `0` rank by code size, `0` and `1` by number of repositories. | `1`, `0` |
