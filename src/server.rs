@@ -54,7 +54,7 @@ use std::{
     collections::{HashMap, HashSet},
     env,
     net::SocketAddr,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -87,16 +87,62 @@ use repobeats::{
     params::{ParamError, invalid, parse_bool, parse_enum},
 };
 
-const PAGE: &str = include_str!("../web/index.html");
-const LANGUAGES_PAGE: &str = include_str!("../web/languages.html");
-const STREAK_PAGE: &str = include_str!("../web/streak.html");
-const STATS_PAGE: &str = include_str!("../web/stats.html");
-const PIN_PAGE: &str = include_str!("../web/pin.html");
-const GIST_PAGE: &str = include_str!("../web/gist.html");
-const TROPHY_PAGE: &str = include_str!("../web/trophy.html");
-const OVERVIEW_PAGE: &str = include_str!("../web/overview.html");
-const ACTIVITY_PAGE: &str = include_str!("../web/activity.html");
-const CONTRIBUTORS_PAGE: &str = include_str!("../web/contributors.html");
+/// The top bar and the footer that every page shares (`web/partials/`).
+const HEADER: &str = include_str!("../web/partials/header.html");
+const FOOTER: &str = include_str!("../web/partials/footer.html");
+
+/// A page with its shared parts filled in. A page file holds the comment
+/// `@header NAME` where its top bar goes (`NAME` is its route, `graph` for the
+/// home page, and that link is marked as the current one) and the comment
+/// `@footer` where its footer goes.
+fn compose(page: &str) -> String {
+    const HEADER_OPEN: &str = "<!-- @header ";
+    const CLOSE: &str = " -->";
+    let mut html = page.replace("<!-- @footer -->", FOOTER.trim_end());
+    let start = html
+        .find(HEADER_OPEN)
+        .expect("a page has an @header comment");
+    let name_end = start
+        + HEADER_OPEN.len()
+        + html[start + HEADER_OPEN.len()..]
+            .find(CLOSE)
+            .expect("@header comment is closed");
+    let name = html[start + HEADER_OPEN.len()..name_end].trim().to_owned();
+    let href = if name == "graph" {
+        "/".to_owned()
+    } else {
+        format!("/{name}")
+    };
+    let link = format!("<a href=\"{href}\">");
+    assert!(HEADER.contains(&link), "the top bar has no link to {href}");
+    let header = HEADER.replacen(
+        &link,
+        &format!("<a href=\"{href}\" aria-current=\"page\">"),
+        1,
+    );
+    html.replace_range(start..name_end + CLOSE.len(), header.trim_end());
+    html
+}
+
+macro_rules! pages {
+    ($($name:ident = $file:literal),* $(,)?) => {
+        $(static $name: LazyLock<String> =
+            LazyLock::new(|| compose(include_str!(concat!("../web/", $file))));)*
+    };
+}
+
+pages! {
+    PAGE = "index.html",
+    LANGUAGES_PAGE = "languages.html",
+    STREAK_PAGE = "streak.html",
+    STATS_PAGE = "stats.html",
+    PIN_PAGE = "pin.html",
+    GIST_PAGE = "gist.html",
+    TROPHY_PAGE = "trophy.html",
+    OVERVIEW_PAGE = "overview.html",
+    ACTIVITY_PAGE = "activity.html",
+    CONTRIBUTORS_PAGE = "contributors.html",
+}
 const LOGO: &str = include_str!("../assets/logo.svg");
 const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
 const MAX_CACHE_ENTRIES: usize = 500;
@@ -476,7 +522,7 @@ fn names_a_target(query: &str, names: &[&str]) -> bool {
 async fn languages(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["repo", "user", "username", "owner"]) {
-        return Html(LANGUAGES_PAGE).into_response();
+        return Html(LANGUAGES_PAGE.as_str()).into_response();
     }
     languages_card(&app, &query).await
 }
@@ -484,7 +530,7 @@ async fn languages(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Re
 async fn overview(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["repo"]) {
-        return Html(OVERVIEW_PAGE).into_response();
+        return Html(OVERVIEW_PAGE.as_str()).into_response();
     }
     repository_card(&app, &query, CardKind::Overview).await
 }
@@ -493,7 +539,7 @@ async fn overview(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Res
 async fn activity(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["repo"]) {
-        return Html(ACTIVITY_PAGE).into_response();
+        return Html(ACTIVITY_PAGE.as_str()).into_response();
     }
     repository_card(&app, &query, CardKind::Activity).await
 }
@@ -502,7 +548,7 @@ async fn activity(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Res
 async fn contributors(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["repo"]) {
-        return Html(CONTRIBUTORS_PAGE).into_response();
+        return Html(CONTRIBUTORS_PAGE.as_str()).into_response();
     }
     repository_card(&app, &query, CardKind::Contributors).await
 }
@@ -511,7 +557,7 @@ async fn contributors(State(app): State<Arc<App>>, RawQuery(query): RawQuery) ->
 async fn streak(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["user", "username"]) {
-        return Html(STREAK_PAGE).into_response();
+        return Html(STREAK_PAGE.as_str()).into_response();
     }
     streak_card(&app, &query).await
 }
@@ -586,7 +632,7 @@ async fn streak_card(app: &App, query: &str) -> Response {
 async fn stats(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["user", "username"]) {
-        return Html(STATS_PAGE).into_response();
+        return Html(STATS_PAGE.as_str()).into_response();
     }
     stats_card(&app, &query).await
 }
@@ -664,7 +710,7 @@ async fn stats_card(app: &App, query: &str) -> Response {
 async fn pin(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["repo"]) {
-        return Html(PIN_PAGE).into_response();
+        return Html(PIN_PAGE.as_str()).into_response();
     }
     pin_card(&app, &query).await
 }
@@ -708,7 +754,7 @@ async fn pin_card(app: &App, query: &str) -> Response {
 async fn gist(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["id"]) {
-        return Html(GIST_PAGE).into_response();
+        return Html(GIST_PAGE.as_str()).into_response();
     }
     gist_card(&app, &query).await
 }
@@ -773,7 +819,7 @@ async fn gist_card(app: &App, query: &str) -> Response {
 async fn trophy(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     if !names_a_target(&query, &["user", "username"]) {
-        return Html(TROPHY_PAGE).into_response();
+        return Html(TROPHY_PAGE.as_str()).into_response();
     }
     trophy_card(&app, &query).await
 }
@@ -1011,7 +1057,7 @@ async fn languages_card(app: &App, query: &str) -> Response {
 }
 
 async fn page() -> Html<&'static str> {
-    Html(PAGE)
+    Html(PAGE.as_str())
 }
 
 /// The themes of one card as JSON, so its page can show them as swatches.
@@ -1319,6 +1365,49 @@ mod tests {
     use repobeats::card::CardTheme;
 
     use super::*;
+
+    #[test]
+    fn every_page_gets_the_shared_top_bar_and_footer() {
+        let pages: [(&str, &LazyLock<String>); 10] = [
+            ("/", &PAGE),
+            ("/languages", &LANGUAGES_PAGE),
+            ("/streak", &STREAK_PAGE),
+            ("/stats", &STATS_PAGE),
+            ("/pin", &PIN_PAGE),
+            ("/gist", &GIST_PAGE),
+            ("/trophy", &TROPHY_PAGE),
+            ("/overview", &OVERVIEW_PAGE),
+            ("/activity", &ACTIVITY_PAGE),
+            ("/contributors", &CONTRIBUTORS_PAGE),
+        ];
+        for (route, page) in pages {
+            let html = page.as_str();
+            assert!(!html.contains("<!-- @"), "{route} has a placeholder left");
+            assert_eq!(
+                html.matches("<header class=\"topbar\">").count(),
+                1,
+                "{route}"
+            );
+            assert_eq!(
+                html.matches("<footer class=\"footer\">").count(),
+                1,
+                "{route}"
+            );
+            // exactly one link is the current one, and it is this page
+            assert_eq!(html.matches("aria-current=\"page\"").count(), 1, "{route}");
+            assert!(
+                html.contains(&format!("<a href=\"{route}\" aria-current=\"page\">")),
+                "{route}"
+            );
+            // the links of the top bar are the same on every page
+            for link in ["/activity", "/contributors", "/trophy", "/gist"] {
+                assert!(
+                    html.contains(&format!("href=\"{link}\"")),
+                    "{route} lacks {link}"
+                );
+            }
+        }
+    }
 
     fn parse(query: &str) -> Result<RepoRequest, ParamError> {
         parse_repo_request(query, CardKind::Overview)
