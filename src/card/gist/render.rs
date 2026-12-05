@@ -272,7 +272,8 @@ pub fn render_gist(data: &GistData, card: CardOptions, options: &GistOptions) ->
         .map(|line| format!("<tspan dy=\"1.2em\" x=\"25\">{}</tspan>", esc(line)))
         .collect();
     let line_height = if line_count > 3 { 12 } else { 10 };
-    let height = (if line_count > 1 { 120 } else { 110 }) + line_count * line_height;
+    let height =
+        options.height((if line_count > 1 { 120 } else { 110 }) + line_count * line_height);
 
     let mut footer: Vec<(String, f64)> = vec![(
         format!(
@@ -481,5 +482,18 @@ mod tests {
             &options,
         );
         assert!(svg.contains("* { animation-duration: 0s !important;"));
+    }
+    #[test]
+    fn card_height_sets_the_height_and_keeps_the_footer_at_the_bottom() {
+        let natural = card("");
+        assert!(natural.starts_with("<svg width=\"400\" height=\"120\""));
+        let tall = card("card_height=250");
+        assert!(tall.starts_with("<svg width=\"400\" height=\"250\" viewBox=\"0 0 400 250\""));
+        // the footer moves down with the bottom edge: 250 - 75
+        assert!(tall.contains("translate(30, 175)"), "{tall}");
+        assert!(natural.contains("translate(30, 45)"));
+        // a little shorter than the text needs is allowed, much shorter is not
+        assert!(card("card_height=112").starts_with("<svg width=\"400\" height=\"112\""));
+        assert!(card("card_height=100").starts_with("<svg width=\"400\" height=\"110\""));
     }
 }

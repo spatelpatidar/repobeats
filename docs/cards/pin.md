@@ -47,6 +47,7 @@ The server also accepts `disable_animations=true`, the name github-readme-stats 
 | `show_owner` | Show `owner/name` as the title | `false` |
 | `hide_border` | Leave the border out | `false` |
 | `description_lines_count` | Lines of description. A number is kept between 1 and 3 (`9` is 3, `0` is 1) and anything else counts as 1. The card is 10 pixels higher per line. | as many as the description needs, up to 3 |
+| `card_height` | Card height in pixels, 100 to 1000. The card is as tall as its text needs when left out. It can be made up to 10 pixels lower than that, and no lower, so the footer never runs into the description. The footer stays at the bottom edge, so extra height opens up between the description and the footer. A value that is not a number is ignored. | as tall as the text needs |
 | `border_radius` | Corner radius. Anything that is not a number of 0 or more is ignored. | 4.5 |
 | `locale` | Language of the `Template` and `Archived` badges: `en`, `ar`, `de`, `pt-br`, `zh-tw`, ... (the 46 of github-readme-stats, in any case) | `en` |
 | `title_color`, `icon_color`, `text_color`, `bg_color`, `border_color` | Colors as hex (3, 4, 6 or 8 digits). `bg_color` also takes a gradient `35,4158d0,c850c0,ffcc70`. A value that is not a color is ignored. | the theme |
