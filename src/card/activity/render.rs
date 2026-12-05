@@ -17,8 +17,8 @@ use crate::{
     card::{
         CardOptions, PeriodDays,
         render::{
-            Palette, Series, begin_section, color_comment, end_section, opacity, panel, style,
-            truncate_name,
+            Palette, Series, background_defs, begin_section, color_comment, end_section, opacity,
+            panel, style, truncate_name,
         },
     },
     model::{ActivitySnapshot, ContributorActivity, DailyActivity},
@@ -65,7 +65,8 @@ pub fn render(
     let palette = &match &options.colors {
         Some(colors) => Palette::custom(colors),
         None => ActivityTheme::of(options.theme).palette(),
-    };
+    }
+    .styled(&options.style);
     let mut body = String::with_capacity(20_000);
 
     render_header(&mut body, period.current, options.period, palette);
@@ -125,6 +126,7 @@ pub fn render(
         .set("fill", "none")
         .add(color_comment(&options))
         .add(Style::new(style(options.animate)))
+        .add(Blob::new(background_defs(&options.style)))
         .add(
             Rectangle::new()
                 .set("x", 0.5)

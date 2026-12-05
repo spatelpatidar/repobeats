@@ -13,7 +13,7 @@
 //! | `card_width`   | Width in pixels, 280 to 1000                                    | 300      |
 //! | `hide_title`, `hide_border` | Leave the title or the border out                  | `false`  |
 //! | `border_radius`| Corner radius, 0 to 50                                          | 4.5      |
-//! | `title_color`, `text_color`, `bg_color`, `border_color` | Hex colors that replace the theme's | theme |
+//! | `title_color`, `text_color`, `bg_color`, `border_color` | Hex colors that replace the theme's. `bg_color` also takes `transparent` or a gradient `angle,hex,hex` (up to four colors) | theme |
 //! | `exclude_repo` | Comma-separated repositories to leave out (profile only)        | none     |
 //! | `size_weight`  | Weight of the bytes of code when ranking (profile only)        | `1`      |
 //! | `count_weight` | Weight of the number of repositories (profile only)            | `0`      |
@@ -24,7 +24,7 @@
 //! the user owns. The card of one repository ignores them.
 
 use super::theme::LanguageTheme;
-use crate::card::colors::Rgb;
+use crate::card::{FILL_HINT, Fill, colors::Rgb};
 use crate::params::{ParamError, invalid};
 
 /// Most languages the card shows.
@@ -103,7 +103,7 @@ pub enum StatsFormat {
 pub struct ColorOverrides {
     pub title: Option<Rgb>,
     pub text: Option<Rgb>,
-    pub background: Option<Rgb>,
+    pub background: Option<Fill>,
     pub border: Option<Rgb>,
 }
 
@@ -270,7 +270,11 @@ impl LanguagesOptions {
                 }
                 "title_color" => options.colors.title = Some(color("title_color", value)?),
                 "text_color" => options.colors.text = Some(color("text_color", value)?),
-                "bg_color" => options.colors.background = Some(color("bg_color", value)?),
+                "bg_color" => {
+                    options.colors.background = Some(
+                        Fill::parse(value).ok_or_else(|| invalid("bg_color", value, FILL_HINT))?,
+                    );
+                }
                 "border_color" => options.colors.border = Some(color("border_color", value)?),
                 "exclude_repo" => options.exclude_repo = names(value),
                 "size_weight" => options.size_weight = weight("size_weight", value)?,
@@ -360,7 +364,19 @@ mod tests {
         let options =
             parse("title_color=f00&bg_color=0d1117&text_color=ffffff&border_color=123456");
         assert_eq!(options.colors.title, Rgb::parse("ff0000"));
-        assert_eq!(options.colors.background, Rgb::parse("0d1117"));
+        assert_eq!(
+            options.colors.background,
+            Rgb::parse("0d1117").map(Fill::Solid)
+        );
+        assert_eq!(
+            parse("bg_color=transparent").colors.background,
+            Some(Fill::Transparent)
+        );
+        assert!(matches!(
+            parse("bg_color=35,4158d0,c850c0").colors.background,
+            Some(Fill::Gradient(_))
+        ));
+        assert!(LanguagesOptions::from_query("bg_color=35,4158d0").is_err());
         assert!(options.colors.text.is_some() && options.colors.border.is_some());
         assert!(LanguagesOptions::from_query("title_color=red").is_err());
     }

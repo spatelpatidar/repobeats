@@ -49,7 +49,7 @@ To serve the graph over HTTP and embed a URL instead, see [Graph server](../grap
 | `hide_border` | `false` | No border. |
 | `radius` | `0` | Corner radius, 0 to 16 (larger values are set to 16). |
 | `height` | `420` | 200 to 600 (out-of-range values are clamped). The width follows `size`. |
-| `bg_color` | theme | Hex code with or without `#`, or `transparent`. |
+| `bg_color` | theme | Hex code with or without `#`, `transparent`, or a gradient `angle,hex,hex[,hex[,hex]]` such as `35,4158d0,c850c0`. |
 | `border_color`, `color`, `title_color`, `line`, `point`, `area_color` | theme | Hex codes. `color` is the text color. |
 
 ## Rules

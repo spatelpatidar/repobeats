@@ -60,6 +60,8 @@ struct Colors {
     title: String,
     text: String,
     background: String,
+    /// The `<defs>` of a gradient background, empty otherwise.
+    defs: String,
     border: String,
 }
 
@@ -77,6 +79,7 @@ impl Colors {
                 title: card.theme.title.to_owned(),
                 text: card.theme.text.to_owned(),
                 background: card.theme.background.to_owned(),
+                defs: String::new(),
                 border: card.theme.border.to_owned(),
             },
         };
@@ -87,8 +90,10 @@ impl Colors {
         if let Some(color) = set.text {
             colors.text = hex(color);
         }
-        if let Some(color) = set.background {
-            colors.background = hex(color);
+        if let Some(fill) = set.background {
+            let (paint, defs) = fill.paint("gradient");
+            colors.background = paint;
+            colors.defs = defs;
         }
         if let Some(color) = set.border {
             colors.border = hex(color);
@@ -103,6 +108,7 @@ impl Colors {
             background: scheme
                 .background
                 .map_or_else(|| "transparent".to_owned(), hex),
+            defs: String::new(),
             border: scheme.text.rgba(0.25),
         }
     }
@@ -648,6 +654,7 @@ pub fn render_languages<'a>(
         .replace("{TITLE}", &colors.title)
         .replace("{TEXT}", &colors.text);
     let _ = write!(svg, "<style>{style}{reduced}{still}</style>");
+    svg.push_str(&colors.defs);
     let _ = write!(
         svg,
         "<rect data-testid=\"card-bg\" x=\"0.5\" y=\"0.5\" rx=\"{}\" height=\"{}\" stroke=\"{}\" width=\"{}\" fill=\"{}\" stroke-opacity=\"{}\"/>",

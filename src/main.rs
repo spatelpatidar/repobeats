@@ -4,13 +4,13 @@ use anyhow::{Context, Result, bail};
 use chrono::Utc;
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, ColorScheme, GistOptions,
-        GraphOptions, LanguagesOptions, LanguagesSubject, PeriodDays, PinOptions, StatsOptions,
-        StreakOptions, SvgCardRenderer, TrophyOptions, activity_theme_ids, compute_streak,
-        contributors_theme_ids, graph_dates, overview_theme_ids, parse_activity_theme,
-        parse_contributors_theme, parse_gist_id, parse_overview_theme, render_contributors,
-        render_gist, render_graph, render_languages, render_overview, render_pin, render_stats,
-        render_streak, render_trophy,
+        CardKind, CardOptions, CardRenderer, CardSize, CardStyle, CardTheme, ColorScheme,
+        GistOptions, GraphOptions, LanguagesOptions, LanguagesSubject, PeriodDays, PinOptions,
+        StatsOptions, StreakOptions, SvgCardRenderer, TrophyOptions, activity_theme_ids,
+        compute_streak, contributors_theme_ids, graph_dates, overview_theme_ids,
+        parse_activity_theme, parse_contributors_theme, parse_gist_id, parse_overview_theme,
+        render_contributors, render_gist, render_graph, render_languages, render_overview,
+        render_pin, render_stats, render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -28,6 +28,7 @@ Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
                  [--streak-options \"theme=radical&mode=weekly\"]
                  [--stats-options \"theme=radical&show_icons=true\"]
                  [--pin-options \"theme=radical&show_owner=true\"]
+                 [--style-options \"bg_color=45,0d1117,161b22&title_color=ff7b72\"]
                  [--gist-id GIST_ID] [--gist-options \"theme=radical&show_owner=true\"]
                  [--trophy-options \"theme=onedark&column=4\"]
                  [--graph-options \"days=31&area=true&line=58a6ff\"]
@@ -82,6 +83,12 @@ go in --pin-options as a URL query string (theme, show_owner, hide_border,
 description_lines_count, border_radius, locale, title_color, icon_color,
 text_color, bg_color, border_color).
 
+--card activity, contributors and overview take the colors of their parts in
+--style-options, a URL query string: bg_color (hex, transparent, or a gradient
+angle,hex,hex), border_color, panel_color, title_color, text_color, muted_color,
+primary_color, secondary_color, tertiary_color. Each replaces that color of the
+theme (or of --colors).
+
 --card gist draws one gist (--gist-id GIST_ID, the hex id in the gist's URL) with
 its description, main language, stars and forks, like the gist card of
 github-readme-stats. It works without a token for a public gist, but the star
@@ -123,6 +130,7 @@ struct Args {
     streak_options: Option<String>,
     stats_options: Option<String>,
     pin_options: Option<String>,
+    style_options: Option<String>,
     gist_id: Option<String>,
     gist_options: Option<String>,
     trophy_options: Option<String>,
@@ -153,6 +161,7 @@ impl Args {
                 "--streak-options" => &mut args.streak_options,
                 "--stats-options" => &mut args.stats_options,
                 "--pin-options" => &mut args.pin_options,
+                "--style-options" => &mut args.style_options,
                 "--gist-id" => &mut args.gist_id,
                 "--gist-options" => &mut args.gist_options,
                 "--trophy-options" => &mut args.trophy_options,
@@ -285,9 +294,16 @@ async fn run() -> Result<()> {
             None,
         ),
     };
+    let style = match kind {
+        CardKind::Activity | CardKind::Contributors | CardKind::Overview => CardStyle::from_query(
+            &pick(args.style_options.take(), "STYLE_OPTIONS").unwrap_or_default(),
+        )?,
+        _ => CardStyle::default(),
+    };
     let options = CardOptions {
         kind,
         theme,
+        style,
         size: enum_value::<CardSize>(
             pick(args.size.take(), "SIZE"),
             "size (small, medium or large)",

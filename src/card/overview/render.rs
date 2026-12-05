@@ -72,7 +72,8 @@ pub fn render_overview(overview: &RepoOverview, options: CardOptions) -> String 
     let palette = &match &options.colors {
         Some(colors) => Palette::custom(colors),
         None => OverviewTheme::of(options.theme).palette(),
-    };
+    }
+    .styled(&options.style);
     let mut body = String::new();
 
     let header = if overview.description.is_some() {

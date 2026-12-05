@@ -13,6 +13,11 @@
 //! at `/languages` and `/overview` with no `.html`. The old `/languages.html`, `/overview.html` and
 //! `/index.html` addresses redirect there. `/` is the graph page.
 //!
+//! `GET /activity` and `GET /contributors` are the activity and contributors
+//! cards of `?repo=owner/name` (with `period=7|14|30|90|180|365`), and the
+//! pages that build them without it. They take the colors of the parts
+//! (`bg_color`, `title_color`, ...) like the other cards.
+//!
 //! `GET /streak?username=name` returns the streak card (total contributions,
 //! current and longest streak) and `/streak` alone the page that builds it.
 //!
@@ -64,17 +69,21 @@ use axum::{
 use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
-        ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardSize, ColorScheme,
-        GIST_THEMES, GRAPH_THEMES, GistData, GistOptions, GraphOptions, LANGUAGE_THEMES,
-        LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, PIN_THEMES, PinData, PinOptions,
-        STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions, TROPHY_THEMES, TrophyData,
-        TrophyOptions, UserStats, compute_streak, graph_dates, overview_theme_ids, parse_gist_id,
-        parse_overview_theme, render_gist, render_graph, render_graph_error, render_languages,
+        ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardRenderer, CardSize,
+        ColorScheme, GIST_THEMES, GRAPH_THEMES, GistData, GistOptions, GraphOptions,
+        LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, PIN_THEMES,
+        PeriodDays, PinData, PinOptions, STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions,
+        SvgCardRenderer, TROPHY_THEMES, TrophyData, TrophyOptions, UserStats, activity_theme_ids,
+        compute_streak, contributors_theme_ids, graph_dates, overview_theme_ids,
+        parse_activity_theme, parse_contributors_theme, parse_gist_id, parse_overview_theme,
+        render_contributors, render_gist, render_graph, render_graph_error, render_languages,
         render_overview, render_pin, render_stats, render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
-    model::{ContributionCalendar, LanguageBreakdown, RepoOverview, UserLanguages},
+    model::{
+        ActivitySnapshot, ContributionCalendar, LanguageBreakdown, RepoOverview, UserLanguages,
+    },
     params::{ParamError, invalid, parse_bool, parse_enum},
 };
 
@@ -86,6 +95,8 @@ const PIN_PAGE: &str = include_str!("../web/pin.html");
 const GIST_PAGE: &str = include_str!("../web/gist.html");
 const TROPHY_PAGE: &str = include_str!("../web/trophy.html");
 const OVERVIEW_PAGE: &str = include_str!("../web/overview.html");
+const ACTIVITY_PAGE: &str = include_str!("../web/activity.html");
+const CONTRIBUTORS_PAGE: &str = include_str!("../web/contributors.html");
 const LOGO: &str = include_str!("../assets/logo.svg");
 const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
 const MAX_CACHE_ENTRIES: usize = 500;
@@ -136,6 +147,9 @@ struct App {
     /// The languages of every repository of a user, by lowercased login.
     user_languages: Memo<UserLanguages>,
     overviews: Memo<RepoOverview>,
+    /// A repository's commits, issues and pull requests, by lowercased
+    /// `owner/name` (for the activity and contributors cards).
+    snapshots: Memo<ActivitySnapshot>,
     /// Every day with its count, by lowercased login (for the streak card).
     streaks: Memo<Vec<(NaiveDate, u32)>>,
     /// What GitHub says about a user, by lowercased login, the year of the
@@ -273,14 +287,47 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
 
     let mut card = card_options(&get)?;
     card.kind = kind;
-    if kind == CardKind::Overview
-        && let Some(theme) = get("theme")
+    if let Some(theme) = get("theme") {
+        match kind {
+            CardKind::Overview => {
+                card.theme = parse_overview_theme(theme).ok_or_else(|| {
+                    invalid("theme", theme, &format!("use {}", overview_theme_ids()))
+                })?;
+            }
+            CardKind::Activity => {
+                card.theme = parse_activity_theme(theme).ok_or_else(|| {
+                    invalid("theme", theme, &format!("use {}", activity_theme_ids()))
+                })?;
+            }
+            CardKind::Contributors => {
+                card.theme = parse_contributors_theme(theme).ok_or_else(|| {
+                    invalid("theme", theme, &format!("use {}", contributors_theme_ids()))
+                })?;
+            }
+            _ => {}
+        }
+    }
+    if matches!(kind, CardKind::Activity | CardKind::Contributors)
+        && let Some(period) = get("period")
     {
-        card.theme = parse_overview_theme(theme)
-            .ok_or_else(|| invalid("theme", theme, &format!("use {}", overview_theme_ids())))?;
+        card.period = period
+            .parse::<u16>()
+            .ok()
+            .and_then(|days| PeriodDays::try_from(days).ok())
+            .ok_or_else(|| invalid("period", period, "use 7, 14, 30, 90, 180 or 365"))?;
     }
     if let Some(colors) = get("colors") {
         card.colors = Some(parse_colors(colors)?);
+    }
+    // The colors of the parts: the Advanced options of the activity,
+    // contributors and overview cards.
+    if matches!(
+        kind,
+        CardKind::Activity | CardKind::Contributors | CardKind::Overview
+    ) {
+        for (name, value) in &pairs {
+            card.style.set(name, value)?;
+        }
     }
     Ok(RepoRequest { repository, card })
 }
@@ -440,6 +487,24 @@ async fn overview(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Res
         return Html(OVERVIEW_PAGE).into_response();
     }
     repository_card(&app, &query, CardKind::Overview).await
+}
+
+/// `/activity`: the activity card of `repo`, or the page that builds its URL.
+async fn activity(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    if !names_a_target(&query, &["repo"]) {
+        return Html(ACTIVITY_PAGE).into_response();
+    }
+    repository_card(&app, &query, CardKind::Activity).await
+}
+
+/// `/contributors`: the contributors card of `repo`, or the page that builds its URL.
+async fn contributors(State(app): State<Arc<App>>, RawQuery(query): RawQuery) -> Response {
+    let query = query.unwrap_or_default();
+    if !names_a_target(&query, &["repo"]) {
+        return Html(CONTRIBUTORS_PAGE).into_response();
+    }
+    repository_card(&app, &query, CardKind::Contributors).await
 }
 
 /// `/streak`: the streak card of `username`, or the page that builds its URL.
@@ -829,6 +894,28 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
     }
     let key = repository.to_string().to_ascii_lowercase();
     let ttl = app.ttl;
+    if matches!(kind, CardKind::Activity | CardKind::Contributors) {
+        let snapshot = match app.snapshots.get(&key, ttl) {
+            Some(data) => data,
+            None => match app.collector.collect(&repository).await {
+                Ok(data) => {
+                    let data = Arc::new(data);
+                    app.snapshots.put(key, Arc::clone(&data), ttl);
+                    data
+                }
+                Err(error) => return github_failure(&repository.to_string(), &error),
+            },
+        };
+        let body = if kind == CardKind::Activity {
+            SvgCardRenderer.render(&snapshot, card)
+        } else {
+            render_contributors(&snapshot, card)
+        };
+        return match body {
+            Ok(body) => svg(StatusCode::OK, "public, max-age=1800", body),
+            Err(error) => failure(StatusCode::BAD_REQUEST, &error.to_string()),
+        };
+    }
     let data = match app.overviews.get(&key, ttl) {
         Some(data) => data,
         None => match app.collector.overview(&repository).await {
@@ -1138,6 +1225,7 @@ async fn main() -> Result<()> {
         languages: Memo::new(),
         user_languages: Memo::new(),
         overviews: Memo::new(),
+        snapshots: Memo::new(),
         streaks: Memo::new(),
         stats: Memo::new(),
         pins: Memo::new(),
@@ -1160,6 +1248,8 @@ async fn main() -> Result<()> {
         .route("/graph", get(graph))
         .route("/languages", get(languages))
         .route("/overview", get(overview))
+        .route("/activity", get(activity))
+        .route("/contributors", get(contributors))
         .route("/streak", get(streak))
         .route("/stats", get(stats))
         .route("/pin", get(pin))
@@ -1172,6 +1262,14 @@ async fn main() -> Result<()> {
         .route(
             "/overview.html",
             get(|RawQuery(query): RawQuery| async move { moved_page("/overview", query) }),
+        )
+        .route(
+            "/activity.html",
+            get(|RawQuery(query): RawQuery| async move { moved_page("/activity", query) }),
+        )
+        .route(
+            "/contributors.html",
+            get(|RawQuery(query): RawQuery| async move { moved_page("/contributors", query) }),
         )
         .route(
             "/streak.html",

@@ -698,3 +698,12 @@ fn summary_row_moves_under_a_long_title() {
     );
     assert_finite(&svg);
 }
+
+#[test]
+fn bg_color_can_be_a_gradient() {
+    let svg = render("days=5&bg_color=35,4158d0,c850c0");
+    assert!(svg.contains("<linearGradient id=\"gradient\" gradientTransform=\"rotate(35)\""));
+    assert!(svg.contains("fill=\"url(#gradient)\""));
+    assert!(!render("days=5").contains("<linearGradient"));
+    assert!(render("days=5&bg_color=transparent").contains("fill=\"transparent\""));
+}

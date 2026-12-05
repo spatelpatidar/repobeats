@@ -38,3 +38,11 @@ Same as the [activity card](activity.md): commits and issues for 730 days, paged
 ## Privacy note
 
 The card contains the GitHub login (or commit author name) of each contributor. See [Tokens and privacy](../tokens.md#what-ends-up-in-the-svg).
+
+## Advanced colors
+
+`style_options` (a query string, or URL parameters on the server) sets the background and the color of single parts: `bg_color` (hex, `transparent` or a gradient such as `35,4158d0,c850c0`), `border_color`, `panel_color`, `title_color`, `text_color`, `muted_color`, `primary_color`, `secondary_color` and `tertiary_color`. See [Advanced colors](../themes-and-colors.md#advanced-colors). The web page has the same options in its Advanced section.
+
+```yaml
+    style_options: bg_color=35,4158d0,c850c0&title_color=ffffff
+```

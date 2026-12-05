@@ -22,6 +22,7 @@ Every input of the Action. The same options exist on the command line (see [Loca
 | `gist_options` | empty | Only for `card: gist`. A query string such as `theme=radical&show_owner=true`. A token adds the star count, which the REST API does not give. See [Gist card](cards/gist.md). |
 | `trophy_options` | empty | Only for `card: trophy`. A query string such as `theme=onedark&column=4`. See [Trophy card](cards/trophy.md). |
 | `languages_options` | empty | Only for `card: languages`. A query string such as `layout=compact&langs_count=8`. Set `user` and no `repo` for all of a user's repositories. See [Languages card](cards/languages.md). |
+| `style_options` | empty | Only for `activity`, `contributors` and `overview`. A query string of per-part colors such as `bg_color=35,4158d0,c850c0&title_color=ffffff&primary_color=ff0066`. See [Advanced colors](themes-and-colors.md#advanced-colors). |
 | `graph_options` | empty | Only for `card: graph` (set `user`, no `repo`). A query string such as `days=31&area=true`. See [Contribution graph](cards/graph.md). |
 | `filename` | `repobeats.svg` | Path relative to the workspace. Parent folders are created. |
 | `max_pages` | `50` | API pages (100 items each) read per list. Raise it for very busy repositories. |

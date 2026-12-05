@@ -42,6 +42,10 @@ inputs:
     description: "Days to summarise: 7, 14, 30, 90, 180 or 365. Used by the `activity` and `contributors` cards."
     required: false
     default: '30'
+  style_options:
+    description: "Only for `card: activity`, `contributors` and `overview`. URL query string with the color of each part of the card, for example `bg_color=45,0d1117,161b22&title_color=ff7b72`. Supported: bg_color (hex, `transparent`, or a gradient `angle,hex,hex`), border_color, panel_color, title_color, text_color, muted_color, primary_color, secondary_color, tertiary_color. Each replaces that color of the theme or of `colors`."
+    required: false
+    default: ''
   graph_options:
     description: "Only for `card: graph`. URL query string with the graph options, for example `days=31&area=true&line=58a6ff&point=f78166`. Supported: days, from, to, labels, area, grid, smooth, hide_title, hide_axis_titles, custom_title, hide_border, radius, height, bg_color, border_color, color, title_color, line, point, area_color."
     required: false

@@ -1,7 +1,7 @@
 use std::{borrow::Cow, fmt::Write as _};
 use svg::node::element::Rectangle;
 
-use super::{CardOptions, CardTheme, ColorScheme, Rgb};
+use super::{CardOptions, CardStyle, CardTheme, ColorScheme, Fill, Rgb};
 
 mod helpers;
 pub(crate) use helpers::{INNER, Label, compact, ellipsize, finish, label, plain, relative};
@@ -86,6 +86,17 @@ pub(crate) fn begin_section(svg: &mut String, step: usize) {
 
 pub(crate) fn end_section(svg: &mut String) {
     svg.push_str("</g>");
+}
+
+/// The id a gradient background is declared as.
+const BACKGROUND_ID: &str = "bg";
+
+/// The `<defs>` of a gradient background set with `bg_color`, or nothing.
+pub(crate) fn background_defs(style: &CardStyle) -> String {
+    match style.background {
+        Some(fill @ Fill::Gradient(_)) => fill.paint(BACKGROUND_ID).1,
+        _ => String::new(),
+    }
 }
 
 /// A data series: `main` for text and the darker bars, `light` for the lighter
@@ -238,6 +249,53 @@ impl Palette {
             ]
             .map(|color| color.to_string().into()),
         }
+    }
+
+    /// This palette with the colors set one by one (`bg_color`, ...) put on
+    /// top. A gradient background is painted as `url(#bg)`: the card adds the
+    /// `<defs>` with [`background_defs`].
+    pub(crate) fn styled(mut self, style: &CardStyle) -> Self {
+        if let Some(fill) = style.background {
+            self.background = fill.paint(BACKGROUND_ID).0.into();
+        }
+        let hex = |color: Rgb| -> Cow<'static, str> { color.to_string().into() };
+        if let Some(color) = style.border {
+            self.panel_stroke = hex(color);
+        }
+        if let Some(color) = style.panel {
+            self.panel_fill = hex(color);
+        }
+        if let Some(color) = style.title {
+            self.accent = hex(color);
+        }
+        if let Some(color) = style.text {
+            self.text = hex(color);
+        }
+        if let Some(color) = style.muted {
+            self.secondary_text = hex(color);
+        }
+        if let Some(color) = style.primary {
+            self.issues = Series::from_color(color);
+            self.contributor = hex(color);
+            self.heart_from = hex(color);
+            for index in [0, 3, 6] {
+                self.stripes[index] = hex(color);
+            }
+        }
+        if let Some(color) = style.secondary {
+            self.pulls = Series::from_color(color);
+            self.heart_to = hex(color);
+            for index in [1, 4, 7] {
+                self.stripes[index] = hex(color);
+            }
+        }
+        if let Some(color) = style.tertiary {
+            self.pushes = Series::from_color(color);
+            for index in [2, 5] {
+                self.stripes[index] = hex(color);
+            }
+        }
+        self
     }
 
     pub(crate) fn for_theme(theme: CardTheme) -> Self {

@@ -24,6 +24,14 @@ Stars, forks, open issues, watchers, license, main language, last push, latest r
     filename: overview.svg
 ```
 
+## Advanced colors
+
+`style_options` (a query string, or URL parameters on the server) sets the background and the color of single parts: `bg_color` (hex, `transparent` or a gradient such as `35,4158d0,c850c0`), `border_color`, `panel_color`, `title_color`, `text_color`, `muted_color`, `primary_color`, `secondary_color` and `tertiary_color`. See [Advanced colors](../themes-and-colors.md#advanced-colors). The web page has the same options in its Advanced section.
+
+```yaml
+    style_options: bg_color=35,4158d0,c850c0&title_color=ffffff
+```
+
 ## Notes
 
 - Uses **2** API requests, so it works well without a token on a single public repository.

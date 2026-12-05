@@ -18,12 +18,12 @@
 //! | `hide_border`  | No border                                            | `false`          |
 //! | `radius`       | Corner radius, 0 to 16 (clamped)                     | `0`              |
 //! | `height`       | Height in card units, 200 to 600 (clamped)           | `420`            |
-//! | `bg_color`, `border_color`, `color`, `title_color`, `line`, `point`, `area_color` | Hex colors, `#` optional. `bg_color` also takes `transparent`. Each one replaces that part of the theme. | from the theme |
+//! | `bg_color`, `border_color`, `color`, `title_color`, `line`, `point`, `area_color` | Hex colors, `#` optional. `bg_color` also takes `transparent` or a gradient `angle,hex,hex` (up to four colors). Each one replaces that part of the theme. | from the theme |
 
 use chrono::NaiveDate;
 
 use super::theme::GraphTheme;
-use crate::card::colors::Rgb;
+use crate::card::{FILL_HINT, Fill, Gradient, colors::Rgb};
 use crate::params::{ParamError, invalid, parse_bool};
 
 pub const DEFAULT_DAYS: u16 = 31;
@@ -78,6 +78,8 @@ pub enum GraphRange {
 pub enum Background {
     Transparent,
     Solid(Rgb),
+    /// `angle,hex,hex`, like github-readme-stats.
+    Gradient(Gradient),
 }
 
 /// Per-part color overrides. `None` keeps the color of the theme.
@@ -207,12 +209,12 @@ impl GraphOptions {
                         .clamp(MIN_HEIGHT, MAX_HEIGHT);
                 }
                 "bg_color" => {
-                    options.colors.background =
-                        Some(if value.eq_ignore_ascii_case("transparent") {
-                            Background::Transparent
-                        } else {
-                            Background::Solid(hex("bg_color", value)?)
-                        });
+                    options.colors.background = Some(match Fill::parse(value) {
+                        Some(Fill::Transparent) => Background::Transparent,
+                        Some(Fill::Solid(color)) => Background::Solid(color),
+                        Some(Fill::Gradient(gradient)) => Background::Gradient(gradient),
+                        None => return Err(invalid("bg_color", value, FILL_HINT)),
+                    });
                 }
                 "border_color" => options.colors.border = Some(hex("border_color", value)?),
                 "color" => options.colors.text = Some(hex("color", value)?),
@@ -244,4 +246,29 @@ fn hex(name: &'static str, value: &str) -> Result<Rgb, ParamError> {
 
 fn date(name: &'static str, value: &str) -> Result<NaiveDate, ParamError> {
     NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| invalid(name, value, DATE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bg_color_is_transparent_solid_or_a_gradient() {
+        let background = |query: &str| GraphOptions::from_query(query).unwrap().colors.background;
+        assert_eq!(
+            background("bg_color=transparent"),
+            Some(Background::Transparent)
+        );
+        assert_eq!(
+            background("bg_color=0d1117"),
+            Some(Background::Solid(Rgb(13, 17, 23)))
+        );
+        assert!(matches!(
+            background("bg_color=45,4158d0,c850c0"),
+            Some(Background::Gradient(_))
+        ));
+        assert_eq!(background(""), None);
+        assert!(GraphOptions::from_query("bg_color=45,fff").is_err());
+        assert!(GraphOptions::from_query("bg_color=red").is_err());
+    }
 }

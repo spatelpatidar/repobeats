@@ -93,3 +93,18 @@ An invalid list stops the run with a message naming the position, for example ``
 ### Graph card
 
 The [graph card](cards/graph.md) does not use `colors`. It has its own per-part parameters (`bg_color`, `line`, `point`, ...).
+
+## Advanced colors
+
+Every card has an Advanced section on its page. It sets the background and the color of single parts, on top of a theme. Nothing set means the theme is used as is.
+
+`bg_color` takes a hex color, `transparent`, or a gradient `angle,hex,hex[,hex[,hex]]` with 2 to 4 colors, for example `bg_color=35,4158d0,c850c0`. The angle is a whole number from -360 to 360.
+
+| Card | Per-part parameters |
+| --- | --- |
+| activity, contributors, overview | `bg_color`, `border_color`, `panel_color`, `title_color`, `text_color`, `muted_color`, `primary_color`, `secondary_color`, `tertiary_color` |
+| graph | `bg_color`, `border_color`, `color`, `title_color`, `line`, `point`, `area_color` |
+| languages | `title_color`, `text_color`, `bg_color`, `border_color` |
+| streak, stats, pin, gist | see their card pages |
+
+On activity, contributors and overview, `primary_color`, `secondary_color` and `tertiary_color` color the series and tiles (issues, pull requests, pushes, contributors and the like). In the action they go in `style_options`, on the command line in `--style-options`, and on the server in the URL. A bad value stops the run with a message that names the parameter.

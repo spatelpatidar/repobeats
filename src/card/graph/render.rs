@@ -97,6 +97,8 @@ impl Base {
 /// Colors for each part of the graph: the theme first, then the overrides.
 struct Colors {
     background: String,
+    /// The `<defs>` of a gradient background, empty otherwise.
+    defs: String,
     border: String,
     text: String,
     title: String,
@@ -110,12 +112,17 @@ impl Colors {
         let pick = |color: Option<Rgb>, fallback: &str| {
             color.map_or_else(|| fallback.to_owned(), |color| color.to_string())
         };
+        let (background, defs) = match over.background {
+            Some(Background::Transparent) => ("transparent".to_owned(), String::new()),
+            Some(Background::Solid(color)) => (color.to_string(), String::new()),
+            Some(Background::Gradient(gradient)) => {
+                ("url(#gradient)".to_owned(), gradient.defs("gradient"))
+            }
+            None => (base.background.clone(), String::new()),
+        };
         Self {
-            background: match over.background {
-                Some(Background::Transparent) => "transparent".to_owned(),
-                Some(Background::Solid(color)) => color.to_string(),
-                None => base.background.clone(),
-            },
+            background,
+            defs,
             border: if hide_border {
                 "none".to_owned()
             } else {
@@ -365,6 +372,7 @@ pub fn render_graph(
             None => format!("repobeats graph theme: {}", graph.theme.id),
         }))
         .add(Style::new(css))
+        .add(Blob::new(colors.defs))
         .add(
             Rectangle::new()
                 .set("x", 0.5)
