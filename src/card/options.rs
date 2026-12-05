@@ -59,6 +59,8 @@ pub enum CardKind {
     Pin,
     /// One gist with its description, language, stars and forks.
     Gist,
+    /// A row of trophies ranked from a user's activity.
+    Trophy,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq)]

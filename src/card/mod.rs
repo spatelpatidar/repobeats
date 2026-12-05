@@ -10,6 +10,7 @@ mod pin;
 mod render;
 mod stats;
 mod streak;
+mod trophy;
 
 pub use activity::{
     ACTIVITY_THEMES, ActivityTheme, CardRenderError, CardRenderer, SvgCardRenderer,
@@ -51,4 +52,10 @@ pub use stats::{
 pub use streak::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, STREAK_THEMES, Streak, StreakColors, StreakMode, StreakOptions,
     StreakStats, StreakTheme, compute_streak, counted_days, render_streak,
+};
+pub use trophy::{
+    DEFAULT_COLUMNS as TROPHY_DEFAULT_COLUMNS, DEFAULT_ROWS as TROPHY_DEFAULT_ROWS, MAX_GRID,
+    MAX_MARGIN, PANEL_SIZE, TROPHY_QUERY, TROPHY_THEMES, Trophy, TrophyData, TrophyOptions,
+    TrophyRank, TrophyRepository, TrophyStats, TrophyTheme, find_trophy_theme, render_trophy,
+    select_trophies,
 };
