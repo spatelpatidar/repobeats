@@ -1,12 +1,13 @@
 <!-- Shared top bar. A page includes it with the line "@header NAME" in a comment, where NAME
-     is the route of the page (graph for the home page). The server marks that link as current. -->
+     is the route of the page (graph for the home page). The server marks that link as current.
+     Below 900px the links fold into a menu. -->
 <style>
 /* ---------- Top bar ---------- */
 
 .topbar {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 30;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -36,20 +37,159 @@
     text-decoration: none;
 }
 
-.topbar__nav a:hover {
+.topbar__nav a:hover,
+.topbar__nav a[aria-current='page'] {
     color: var(--heading);
 }
 
 .topbar__icon {
     display: inline-flex;
 }
+
+/* Only the menu button on small screens; hidden by default and shown with the script */
+.topbar__menu {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    margin-right: -8px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.topbar__menu:hover,
+.topbar__menu[aria-expanded='true'] {
+    color: var(--heading);
+}
+
+.topbar__bars,
+.topbar__bars::before,
+.topbar__bars::after {
+    display: block;
+    width: 14px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transition:
+        transform 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.topbar__bars {
+    position: relative;
+}
+
+.topbar__bars::before,
+.topbar__bars::after {
+    content: '';
+    position: absolute;
+    left: 0;
+}
+
+.topbar__bars::before {
+    top: -4.5px;
+}
+
+.topbar__bars::after {
+    top: 4.5px;
+}
+
+.topbar__menu[aria-expanded='true'] .topbar__bars {
+    background: transparent;
+}
+
+.topbar__menu[aria-expanded='true'] .topbar__bars::before {
+    transform: translateY(4.5px) rotate(45deg);
+}
+
+.topbar__menu[aria-expanded='true'] .topbar__bars::after {
+    transform: translateY(-4.5px) rotate(-45deg);
+}
+
+.topbar__label {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .topbar__nav {
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        row-gap: 0;
+    }
+
+    /* With the script: a button opens the links as a list under the bar */
+    .js .topbar__menu {
+        display: inline-flex;
+    }
+
+    .js .topbar__nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        padding: 4px 0 8px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .js .topbar[data-open='true'] .topbar__nav {
+        display: flex;
+    }
+
+    .js .topbar__nav a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 16px;
+        font-size: 14px;
+    }
+
+    .js .topbar__nav a:hover {
+        background: color-mix(in srgb, var(--text) 8%, transparent);
+    }
+
+    .js .topbar__nav a[aria-current='page'] {
+        box-shadow: inset 2px 0 0 var(--focus);
+    }
+
+    .js .topbar__label {
+        display: inline;
+    }
+}
 </style>
-<header class="topbar">
+<script>
+document.documentElement.classList.add('js');
+</script>
+<header class="topbar" id="topbar">
     <a class="topbar__brand" href="./">
         <img src="/logo.svg" alt="" width="20" height="20" />
         <span>Repobeats</span>
     </a>
-    <nav class="topbar__nav" aria-label="Project">
+    <button
+        type="button"
+        class="topbar__menu"
+        id="topbar-menu"
+        aria-expanded="false"
+        aria-controls="topbar-nav"
+    >
+        <span class="topbar__bars" aria-hidden="true"></span>
+        <span>Menu</span>
+    </button>
+    <nav class="topbar__nav" id="topbar-nav" aria-label="Project">
         <a href="/">Graph</a>
         <a href="/languages">Languages</a>
         <a href="/overview">Overview</a>
@@ -73,6 +213,28 @@
                     d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
                 />
             </svg>
+            <span class="topbar__label">GitHub</span>
         </a>
     </nav>
 </header>
+<script>
+(function () {
+    const bar = document.getElementById('topbar');
+    const button = document.getElementById('topbar-menu');
+    const set = (open) => {
+        bar.dataset.open = String(open);
+        button.setAttribute('aria-expanded', String(open));
+    };
+    button.addEventListener('click', () => set(bar.dataset.open !== 'true'));
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && bar.dataset.open === 'true') {
+            set(false);
+            button.focus();
+        }
+    });
+    document.addEventListener('pointerdown', (event) => {
+        if (bar.dataset.open === 'true' && !bar.contains(event.target)) set(false);
+    });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', () => set(false));
+})();
+</script>
