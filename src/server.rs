@@ -90,15 +90,19 @@ use repobeats::{
 /// The top bar and the footer that every page shares (`web/partials/`).
 const HEADER: &str = include_str!("../web/partials/header.html");
 const FOOTER: &str = include_str!("../web/partials/footer.html");
+const MOBILE: &str = include_str!("../web/partials/mobile.html");
 
 /// A page with its shared parts filled in. A page file holds the comment
 /// `@header NAME` where its top bar goes (`NAME` is its route, `graph` for the
 /// home page, and that link is marked as the current one) and the comment
-/// `@footer` where its footer goes.
+/// `@footer` where its footer goes. The comment `@mobile`, last in `<head>`,
+/// brings the rules for small screens.
 fn compose(page: &str) -> String {
     const HEADER_OPEN: &str = "<!-- @header ";
     const CLOSE: &str = " -->";
-    let mut html = page.replace("<!-- @footer -->", FOOTER.trim_end());
+    let mut html = page
+        .replace("<!-- @footer -->", FOOTER.trim_end())
+        .replace("<!-- @mobile -->", MOBILE.trim_end());
     let start = html
         .find(HEADER_OPEN)
         .expect("a page has an @header comment");
@@ -1384,7 +1388,8 @@ mod tests {
             let html = page.as_str();
             assert!(!html.contains("<!-- @"), "{route} has a placeholder left");
             assert_eq!(
-                html.matches("<header class=\"topbar\">").count(),
+                html.matches("<header class=\"topbar\" id=\"topbar\">")
+                    .count(),
                 1,
                 "{route}"
             );

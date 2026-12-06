@@ -1,0 +1,113 @@
+<!-- Shared rules for phones and tablets. A page includes it with the line "@mobile" in a comment,
+     last in <head>, so these win over the page's own styles. -->
+<style>
+/* ---------- Phones and tablets ---------- */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img,
+svg {
+    max-width: 100%;
+}
+
+@media (max-width: 760px) {
+    /* iOS zooms into any field under 16px when it gets the focus */
+    .input,
+    .field input,
+    .prop__fields .input,
+    .addrow .input {
+        font-size: 16px;
+    }
+
+    /* A tall card must not fill the screen while the controls scroll under it */
+    .preview {
+        max-height: 50vh;
+        max-height: 50dvh;
+    }
+
+    .preview img {
+        object-fit: contain;
+    }
+
+    .copy textarea {
+        font-size: 12px;
+        overflow-x: auto;
+    }
+}
+
+/* A phone held sideways has no room for a pinned preview */
+@media (max-width: 760px) and (max-height: 520px) {
+    .preview {
+        position: static;
+        max-height: none;
+        box-shadow: none;
+    }
+}
+
+@media (max-width: 380px) {
+    .intro,
+    .builder > *,
+    .links__item {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .preview,
+    .preview__links {
+        margin-left: 12px;
+        margin-right: 12px;
+    }
+
+    .segmented span {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+}
+
+/* Fingers: bigger targets where the pointer is coarse */
+@media (pointer: coarse) {
+    .btn {
+        min-height: 40px;
+    }
+
+    .segmented span {
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+
+    .toggle {
+        min-height: 36px;
+    }
+
+    .toggle input {
+        width: 18px;
+        height: 18px;
+    }
+
+    .link-button {
+        padding: 8px 0;
+    }
+
+    .dropdown__list li {
+        min-height: 40px;
+    }
+
+    .prop__fields input[type='color'] {
+        width: 40px;
+        height: 38px;
+    }
+
+    .input {
+        min-height: 38px;
+    }
+
+    .footer a,
+    .theme-toggle {
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+}
+</style>
