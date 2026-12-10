@@ -4,13 +4,13 @@ use anyhow::{Context, Result, bail};
 use chrono::Utc;
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardRenderer, CardSize, CardStyle, CardTheme, ColorScheme,
-        GistOptions, GraphOptions, LanguagesOptions, LanguagesSubject, PeriodDays, PinOptions,
-        StatsOptions, StreakOptions, SvgCardRenderer, TrophyOptions, activity_theme_ids,
-        compute_streak, contributors_theme_ids, graph_dates, overview_theme_ids,
-        parse_activity_theme, parse_contributors_theme, parse_gist_id, parse_overview_theme,
-        render_contributors, render_gist, render_graph, render_languages, render_overview,
-        render_pin, render_stats, render_streak, render_trophy,
+        ActivityTheme, CardKind, CardOptions, CardRenderer, CardSize, CardStyle, ColorScheme,
+        ContributorsTheme, GistOptions, GraphOptions, LanguagesOptions, LanguagesSubject,
+        OverviewTheme, PeriodDays, PinOptions, StatsOptions, StreakOptions, SvgCardRenderer,
+        TrophyOptions, activity_theme_ids, compute_streak, contributors_theme_ids, graph_dates,
+        overview_theme_ids, parse_activity_theme, parse_contributors_theme, parse_gist_id,
+        parse_overview_theme, render_contributors, render_gist, render_graph, render_languages,
+        render_overview, render_pin, render_stats, render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -21,7 +21,10 @@ repobeats: write a GitHub repository activity card to an SVG file.
 
 Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
                  [--card activity|languages|contributors|overview|graph|streak|stats|pin|gist|trophy]
-                 [--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light]
+                 [--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light|
+                          github-light|gruvbox|gruvbox-light|monokai|catppuccin-mocha|
+                          catppuccin-latte|rose-pine|one-dark|night-owl|synthwave-84|
+                          midnight-ocean|ember]
                  [--size small|medium|large] [--period 7|14|30|90|180|365]
                  [--colors \"#bg,#primary,#secondary,#text[,#tertiary]\"]
                  [--animate true|false]
@@ -241,20 +244,21 @@ async fn repository_card(
     collector: &Collector,
     repository: &RepositoryName,
     options: CardOptions,
+    themes: RepoThemes,
 ) -> Result<String> {
     Ok(match options.kind {
         CardKind::Activity => {
             let snapshot = collector.collect(repository).await?;
-            SvgCardRenderer.render(&snapshot, options)?
+            SvgCardRenderer.render(&snapshot, options, themes.activity)?
         }
         CardKind::Contributors => {
             let snapshot = collector.collect(repository).await?;
-            render_contributors(&snapshot, options)?
+            render_contributors(&snapshot, options, themes.contributors)?
         }
         CardKind::Languages => bail!("the languages card is drawn by `run`"),
         CardKind::Overview => {
             let overview = collector.overview(repository).await?;
-            render_overview(&overview, options)
+            render_overview(&overview, options, themes.overview)
         }
         CardKind::Graph => bail!("the graph card is of a user, not a repository"),
         CardKind::Streak => bail!("the streak card is of a user, not a repository"),
@@ -273,26 +277,42 @@ async fn run() -> Result<()> {
     )?;
     // Every card has its own theme list, in its own folder under `src/card/`.
     let theme_arg = pick(args.theme.take(), "THEME");
-    let (theme, graph_theme) = match kind {
+    let mut themes = RepoThemes::default();
+    let graph_theme = match kind {
         CardKind::Graph
         | CardKind::Languages
         | CardKind::Streak
         | CardKind::Stats
         | CardKind::Pin
         | CardKind::Gist
-        | CardKind::Trophy => (CardTheme::default(), theme_arg),
-        CardKind::Activity => (
-            repository_theme(theme_arg, parse_activity_theme, activity_theme_ids)?,
-            None,
-        ),
-        CardKind::Contributors => (
-            repository_theme(theme_arg, parse_contributors_theme, contributors_theme_ids)?,
-            None,
-        ),
-        CardKind::Overview => (
-            repository_theme(theme_arg, parse_overview_theme, overview_theme_ids)?,
-            None,
-        ),
+        | CardKind::Trophy => theme_arg,
+        CardKind::Activity => {
+            themes.activity = repository_theme(
+                theme_arg,
+                parse_activity_theme,
+                ActivityTheme::default_theme,
+                activity_theme_ids,
+            )?;
+            None
+        }
+        CardKind::Contributors => {
+            themes.contributors = repository_theme(
+                theme_arg,
+                parse_contributors_theme,
+                ContributorsTheme::default_theme,
+                contributors_theme_ids,
+            )?;
+            None
+        }
+        CardKind::Overview => {
+            themes.overview = repository_theme(
+                theme_arg,
+                parse_overview_theme,
+                OverviewTheme::default_theme,
+                overview_theme_ids,
+            )?;
+            None
+        }
     };
     let style = match kind {
         CardKind::Activity | CardKind::Contributors | CardKind::Overview => CardStyle::from_query(
@@ -302,7 +322,6 @@ async fn run() -> Result<()> {
     };
     let options = CardOptions {
         kind,
-        theme,
         style,
         size: enum_value::<CardSize>(
             pick(args.size.take(), "SIZE"),
@@ -512,7 +531,7 @@ async fn run() -> Result<()> {
             "repobeats: collecting {repository} ({:?} card)",
             options.kind
         );
-        repository_card(&collector, &repository, options).await?
+        repository_card(&collector, &repository, options, themes).await?
     };
 
     if let Some(parent) = filename
@@ -538,14 +557,34 @@ async fn main() -> ExitCode {
     }
 }
 
+/// The theme chosen with `theme` for each repository card that has a list of
+/// its own. Only the one of the requested card is read; the others stay at their
+/// card's default.
+struct RepoThemes {
+    activity: &'static ActivityTheme,
+    contributors: &'static ContributorsTheme,
+    overview: &'static OverviewTheme,
+}
+
+impl Default for RepoThemes {
+    fn default() -> Self {
+        Self {
+            activity: ActivityTheme::default_theme(),
+            contributors: ContributorsTheme::default_theme(),
+            overview: OverviewTheme::default_theme(),
+        }
+    }
+}
+
 /// Reads `--theme` of a repository card from that card's own list.
-fn repository_theme(
+fn repository_theme<T: 'static>(
     value: Option<String>,
-    parse: fn(&str) -> Option<CardTheme>,
+    parse: fn(&str) -> Option<&'static T>,
+    default: fn() -> &'static T,
     ids: fn() -> String,
-) -> Result<CardTheme> {
+) -> Result<&'static T> {
     match value {
-        None => Ok(CardTheme::default()),
+        None => Ok(default()),
         Some(value) => {
             parse(&value).with_context(|| format!("invalid theme `{value}` (use {})", ids()))
         }

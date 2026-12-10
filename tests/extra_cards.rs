@@ -3,7 +3,8 @@ use std::str::FromStr;
 use chrono::{Duration, TimeZone, Utc};
 use repobeats::{
     card::{
-        CardKind, CardOptions, CardRenderer, CardSize, CardTheme, LanguagesOptions, PeriodDays,
+        ACTIVITY_THEMES, ActivityTheme, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardRenderer,
+        CardSize, ContributorsTheme, LanguagesOptions, OVERVIEW_THEMES, OverviewTheme, PeriodDays,
         SvgCardRenderer, activity_theme_ids, contributors_theme_ids, overview_theme_ids,
         parse_activity_theme, parse_contributors_theme, parse_overview_theme, render_contributors,
         render_languages, render_overview,
@@ -20,13 +21,6 @@ fn flat(svg: &str) -> String {
 
 fn repository() -> RepositoryName {
     RepositoryName::from_str("acme/widgets").unwrap()
-}
-
-fn options(theme: CardTheme) -> CardOptions {
-    CardOptions {
-        theme,
-        ..CardOptions::default()
-    }
 }
 
 fn snapshot() -> ActivitySnapshot {
@@ -63,26 +57,6 @@ fn snapshot() -> ActivitySnapshot {
 }
 
 #[test]
-fn themes_parse_from_kebab_case_names() {
-    for (name, theme) in [
-        ("light", CardTheme::Light),
-        ("dark", CardTheme::Dark),
-        ("github-dimmed", CardTheme::GithubDimmed),
-        ("dracula", CardTheme::Dracula),
-        ("nord", CardTheme::Nord),
-        ("tokyo-night", CardTheme::TokyoNight),
-        ("solarized-light", CardTheme::SolarizedLight),
-    ] {
-        assert_eq!(
-            serde_json::from_value::<CardTheme>(json!(name)).unwrap(),
-            theme
-        );
-    }
-    assert!(serde_json::from_value::<CardTheme>(json!("nope")).is_err());
-    assert_eq!(CardTheme::ALL.len(), 7);
-}
-
-#[test]
 fn card_kinds_parse_and_default_to_activity() {
     assert_eq!(CardKind::default(), CardKind::Activity);
     for (name, kind) in [
@@ -103,45 +77,55 @@ fn card_kinds_parse_and_default_to_activity() {
 }
 
 #[test]
-fn every_theme_renders_every_card_with_its_own_background() {
-    let backgrounds = [
-        (CardTheme::GithubDimmed, "#22272e"),
-        (CardTheme::Dracula, "#282a36"),
-        (CardTheme::Nord, "#2e3440"),
-        (CardTheme::TokyoNight, "#1a1b26"),
-        (CardTheme::SolarizedLight, "#fdf6e3"),
-    ];
+fn every_theme_renders_its_card_with_its_own_background() {
     let overview = RepoOverview::from_json(
         repository(),
         Utc::now(),
         &json!({"stargazers_count": 3}),
         None,
     );
-    for theme in CardTheme::ALL {
-        let options = options(theme);
-        let cards = [
-            SvgCardRenderer.render(&snapshot(), options).unwrap(),
-            render_contributors(&snapshot(), options).unwrap(),
-            render_languages(
-                &repository(),
-                &[("Rust".into(), 10)],
-                options,
-                &LanguagesOptions::default(),
-            ),
-            render_overview(&overview, options),
-        ];
-        for svg in cards {
-            assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"));
+    let options = CardOptions::default();
+    let has_background = |svg: &str, background: &str, id: &str| {
+        assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"), "{id}");
+        // A color written as `#rrggbb` is the fill behind the card.
+        if background.starts_with('#') {
+            assert!(
+                flat(svg).contains(&format!("fill=\"{background}\"")),
+                "{id}"
+            );
         }
+    };
+    for theme in ACTIVITY_THEMES {
+        let svg = SvgCardRenderer
+            .render(&snapshot(), options, theme, ActivityTheme::default_theme())
+            .unwrap();
+        has_background(&svg, theme.background, theme.id);
     }
-    for (theme, color) in backgrounds {
-        let svg = SvgCardRenderer.render(&snapshot(), options(theme)).unwrap();
-        let svg = flat(&svg);
-        assert!(svg.contains(&format!("fill=\"{color}\"")), "{theme:?}");
+    for theme in CONTRIBUTORS_THEMES {
+        let svg = render_contributors(
+            &snapshot(),
+            options,
+            theme,
+            ContributorsTheme::default_theme(),
+        )
+        .unwrap();
+        has_background(&svg, theme.background, theme.id);
     }
-    // Light and dark keep the original header color.
+    for theme in OVERVIEW_THEMES {
+        let svg = render_overview(&overview, options, theme, OverviewTheme::default_theme());
+        has_background(&svg, theme.background, theme.id);
+    }
+    // The languages card has a list of its own, drawn in its own test.
+    let languages = render_languages(
+        &repository(),
+        &[("Rust".into(), 10)],
+        options,
+        &LanguagesOptions::default(),
+    );
+    assert!(languages.starts_with("<svg") && languages.ends_with("</svg>"));
+    // Light keeps the original header color.
     let light = SvgCardRenderer
-        .render(&snapshot(), options(CardTheme::Light))
+        .render(&snapshot(), options, ActivityTheme::default_theme())
         .unwrap();
     assert!(light.contains("fill=\"#ec4899\""));
 }
@@ -162,7 +146,12 @@ fn parse_languages_sorts_by_bytes_and_ignores_junk() {
 
 #[test]
 fn contributors_card_ranks_by_the_selected_period() {
-    let svg = render_contributors(&snapshot(), options(CardTheme::Light)).unwrap();
+    let svg = render_contributors(
+        &snapshot(),
+        CardOptions::default(),
+        ContributorsTheme::default_theme(),
+    )
+    .unwrap();
     let svg = flat(&svg);
     // 30-day window: recent (10) > mid (5); old-timer is outside the window.
     assert!(svg.contains("2 contributors · 15 contributions · last 30 days"));
@@ -178,7 +167,7 @@ fn contributors_card_ranks_by_the_selected_period() {
         period: PeriodDays::YEAR,
         ..CardOptions::default()
     };
-    let svg = render_contributors(&snapshot(), year).unwrap();
+    let svg = render_contributors(&snapshot(), year, ContributorsTheme::default_theme()).unwrap();
     let svg = flat(&svg);
     assert!(svg.contains("3 contributors · 65 contributions · last 365 days"));
     assert!(svg.find("old-timer").unwrap() < svg.find(">recent<").unwrap());
@@ -188,13 +177,25 @@ fn contributors_card_ranks_by_the_selected_period() {
 fn contributors_card_reports_empty_periods_and_short_history() {
     let mut empty = snapshot();
     empty.contributors.clear();
-    let svg = render_contributors(&empty, CardOptions::default()).unwrap();
+    let svg = render_contributors(
+        &empty,
+        CardOptions::default(),
+        ContributorsTheme::default_theme(),
+    )
+    .unwrap();
     let svg = flat(&svg);
     assert!(svg.contains("No activity in this period"));
 
     let mut short = snapshot();
     short.current.truncate(10);
-    assert!(render_contributors(&short, CardOptions::default()).is_err());
+    assert!(
+        render_contributors(
+            &short,
+            CardOptions::default(),
+            ContributorsTheme::default_theme()
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -211,7 +212,12 @@ fn contributors_card_lists_at_most_ten_people() {
             }
         })
         .collect();
-    let svg = render_contributors(&many, CardOptions::default()).unwrap();
+    let svg = render_contributors(
+        &many,
+        CardOptions::default(),
+        ContributorsTheme::default_theme(),
+    )
+    .unwrap();
     let svg = flat(&svg);
     assert!(svg.contains("14 contributors"));
     assert!(svg.contains("user09") && !svg.contains("user10"));
@@ -231,7 +237,11 @@ fn overview_card_formats_counts_and_dates() {
         "pushed_at": (now - Duration::days(3)).to_rfc3339(),
     });
     let overview = RepoOverview::from_json(repository(), now, &body, Some("v1.2.3".into()));
-    let svg = render_overview(&overview, options(CardTheme::Nord));
+    let svg = render_overview(
+        &overview,
+        CardOptions::default(),
+        parse_overview_theme("nord").unwrap(),
+    );
     let svg = flat(&svg);
 
     for expected in [
@@ -255,13 +265,24 @@ fn overview_falls_back_gracefully_when_fields_are_missing() {
     let body = json!({"license": {"spdx_id": "NOASSERTION", "name": "Other"}});
     let overview = RepoOverview::from_json(repository(), Utc::now(), &body, None);
     assert_eq!(overview.license.as_deref(), Some("Other"));
-    let svg = render_overview(&overview, CardOptions::default());
+    let svg = render_overview(
+        &overview,
+        CardOptions::default(),
+        OverviewTheme::default_theme(),
+    );
     let svg = flat(&svg);
     assert!(svg.contains(">none<"));
     assert!(svg.contains(">n/a<"));
 
     let none = RepoOverview::from_json(repository(), Utc::now(), &json!({}), None);
-    assert!(flat(&render_overview(&none, CardOptions::default())).contains(">None<"));
+    assert!(
+        flat(&render_overview(
+            &none,
+            CardOptions::default(),
+            OverviewTheme::default_theme()
+        ))
+        .contains(">None<")
+    );
 }
 
 #[test]
@@ -278,6 +299,7 @@ fn the_overview_card_scales_with_size() {
                 size,
                 ..CardOptions::default()
             },
+            OverviewTheme::default_theme(),
         );
         let svg = flat(&svg);
         assert!(svg.contains(&format!("width=\"{width}\"")));
@@ -298,7 +320,11 @@ fn custom_colors_replace_the_overview_theme() {
         colors: Some("#010203,#aabbcc,#ddeeff,#ffffff".parse().unwrap()),
         ..CardOptions::default()
     };
-    let svg = flat(&render_overview(&overview, custom));
+    let svg = flat(&render_overview(
+        &overview,
+        custom,
+        OverviewTheme::default_theme(),
+    ));
     assert!(svg.contains("#010203"));
 }
 
@@ -323,26 +349,43 @@ fn the_languages_card_has_its_own_themes() {
     assert_ne!(draw("layout=bar"), draw("layout=list"));
 }
 
-/// Each repository card reads its own list: the seven names, strictly, and
+/// Each repository card reads its own list: its own names, strictly, and
 /// nothing from the graph's list.
 #[test]
 fn repository_cards_parse_their_own_names_only() {
-    type Parse = fn(&str) -> Option<CardTheme>;
-    let cards: [(Parse, fn() -> String); 3] = [
-        (parse_activity_theme, activity_theme_ids),
-        (parse_contributors_theme, contributors_theme_ids),
-        (parse_overview_theme, overview_theme_ids),
-    ];
-    for (parse, ids) in cards {
-        for theme in CardTheme::ALL {
-            assert_eq!(parse(&theme.id()), Some(theme));
-            assert!(ids().contains(&theme.id()));
+    fn check<T: 'static>(
+        themes: &'static [T],
+        id: fn(&T) -> &'static str,
+        parse: fn(&str) -> Option<&'static T>,
+        ids: fn() -> String,
+    ) {
+        for theme in themes {
+            assert_eq!(parse(id(theme)).map(id), Some(id(theme)));
+            assert!(ids().contains(id(theme)));
         }
         // No case folding for the card's own names, and no graph-only theme.
-        assert_eq!(parse("Dracula"), None);
-        assert_eq!(parse("nope"), None);
-        assert_eq!(parse("radical"), None);
+        assert!(parse("Dracula").is_none());
+        assert!(parse("nope").is_none());
+        assert!(parse("radical").is_none());
     }
+    check(
+        ACTIVITY_THEMES,
+        |theme| theme.id,
+        parse_activity_theme,
+        activity_theme_ids,
+    );
+    check(
+        CONTRIBUTORS_THEMES,
+        |theme| theme.id,
+        parse_contributors_theme,
+        contributors_theme_ids,
+    );
+    check(
+        OVERVIEW_THEMES,
+        |theme| theme.id,
+        parse_overview_theme,
+        overview_theme_ids,
+    );
 }
 
 fn styled(query: &str) -> CardOptions {
@@ -368,13 +411,23 @@ fn the_colors_of_the_parts_replace_the_theme_on_the_shared_cards() {
     let cards = [
         (
             "activity",
-            SvgCardRenderer.render(&snapshot(), styled(query)).unwrap(),
+            SvgCardRenderer
+                .render(&snapshot(), styled(query), ActivityTheme::default_theme())
+                .unwrap(),
         ),
         (
             "contributors",
-            render_contributors(&snapshot(), styled(query)).unwrap(),
+            render_contributors(
+                &snapshot(),
+                styled(query),
+                ContributorsTheme::default_theme(),
+            )
+            .unwrap(),
         ),
-        ("overview", render_overview(&overview, styled(query))),
+        (
+            "overview",
+            render_overview(&overview, styled(query), OverviewTheme::default_theme()),
+        ),
     ];
     for (name, svg) in cards {
         let svg = flat(&svg);
@@ -392,11 +445,19 @@ fn the_colors_of_the_parts_replace_the_theme_on_the_shared_cards() {
         assert!(!svg.contains("<linearGradient id=\"bg\""), "{name}");
     }
     // the series and tiles take the primary, secondary and tertiary colors
-    let overview = flat(&render_overview(&overview_for_tiles(), styled(query)));
+    let overview = flat(&render_overview(
+        &overview_for_tiles(),
+        styled(query),
+        OverviewTheme::default_theme(),
+    ));
     for color in ["#aa0006", "#aa0007", "#aa0008"] {
         assert!(overview.contains(color), "overview lacks {color}");
     }
-    let activity = flat(&SvgCardRenderer.render(&snapshot(), styled(query)).unwrap());
+    let activity = flat(
+        &SvgCardRenderer
+            .render(&snapshot(), styled(query), ActivityTheme::default_theme())
+            .unwrap(),
+    );
     for color in ["#aa0006", "#aa0007", "#aa0008"] {
         assert!(activity.contains(color), "activity lacks {color}");
     }
@@ -416,9 +477,24 @@ fn a_gradient_background_is_declared_and_used_on_the_shared_cards() {
     let query = "bg_color=35,4158d0,c850c0,ffcc70";
     let overview = overview_for_tiles();
     let cards = [
-        flat(&SvgCardRenderer.render(&snapshot(), styled(query)).unwrap()),
-        flat(&render_contributors(&snapshot(), styled(query)).unwrap()),
-        flat(&render_overview(&overview, styled(query))),
+        flat(
+            &SvgCardRenderer
+                .render(&snapshot(), styled(query), ActivityTheme::default_theme())
+                .unwrap(),
+        ),
+        flat(
+            &render_contributors(
+                &snapshot(),
+                styled(query),
+                ContributorsTheme::default_theme(),
+            )
+            .unwrap(),
+        ),
+        flat(&render_overview(
+            &overview,
+            styled(query),
+            OverviewTheme::default_theme(),
+        )),
     ];
     for svg in cards {
         assert!(svg.contains("<linearGradient id=\"bg\" gradientTransform=\"rotate(35)\""));
@@ -433,7 +509,11 @@ fn a_gradient_background_is_declared_and_used_on_the_shared_cards() {
 fn an_unset_style_changes_nothing() {
     let overview = overview_for_tiles();
     assert_eq!(
-        render_overview(&overview, styled("")),
-        render_overview(&overview, CardOptions::default())
+        render_overview(&overview, styled(""), OverviewTheme::default_theme()),
+        render_overview(
+            &overview,
+            CardOptions::default(),
+            OverviewTheme::default_theme()
+        )
     );
 }

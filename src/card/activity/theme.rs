@@ -3,21 +3,16 @@
 //! The activity card has its own list, apart from the graph's
 //! ([`crate::card::GRAPH_THEMES`]). `/themes?card=activity` serves this list
 //! and `theme=` on `/activity` reads it, so adding, changing or removing a
-//! theme here touches no other card. The colors are the same as the activity
-//! and contributors cards use for these seven names (a test checks it).
+//! theme here touches no other card.
 //!
-//! To add an activity theme, add one entry to [`ACTIVITY_THEMES`] and a
-//! matching variant to [`crate::card::CardTheme`]. The first entry is the
+//! To add an activity theme, add one entry to [`ACTIVITY_THEMES`]. The first entry is the
 //! default. Colors are CSS colors written as text: `#rrggbb`, `rgba(...)`,
 //! `none` or `transparent`. The series and stripe colors are the same in
 //! every theme.
 
 use std::borrow::Cow;
 
-use crate::card::{
-    CardTheme,
-    render::{Palette, palette_colors},
-};
+use crate::card::render::{Palette, palette_colors};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct ActivityTheme {
@@ -50,13 +45,9 @@ impl ActivityTheme {
         palette_colors(&self.palette())
     }
 
-    /// The theme the card selected with `theme`, or the default one.
-    pub fn of(theme: CardTheme) -> &'static Self {
-        let id = theme.id();
-        ACTIVITY_THEMES
-            .iter()
-            .find(|candidate| candidate.id == id)
-            .unwrap_or(&ACTIVITY_THEMES[0])
+    /// The theme the card uses when `theme` is not given: the first of the list.
+    pub fn default_theme() -> &'static Self {
+        &ACTIVITY_THEMES[0]
     }
 
     pub(crate) fn palette(&self) -> Palette {
@@ -176,6 +167,174 @@ pub const ACTIVITY_THEMES: &[ActivityTheme] = &[
         text: "#586e75",
         accent: "#d33682",
     },
+    ActivityTheme {
+        id: "github-light",
+        name: "GitHub Light",
+        background: "#ffffff",
+        panel_fill: "#f6f8fa",
+        panel_stroke: "#d0d7de",
+        panel_highlight: "rgba(255,255,255,0.6)",
+        secondary_text: "#59636e",
+        trend_up: "#1a7f37",
+        trend_down: "#cf222e",
+        contributor: "#1a7f37",
+        text: "#1f2328",
+        accent: "#0969da",
+    },
+    ActivityTheme {
+        id: "gruvbox",
+        name: "Gruvbox",
+        background: "#282828",
+        panel_fill: "#32302f",
+        panel_stroke: "#504945",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#b3a38c",
+        trend_up: "#b8bb26",
+        trend_down: "#fb4934",
+        contributor: "#b8bb26",
+        text: "#ebdbb2",
+        accent: "#fabd2f",
+    },
+    ActivityTheme {
+        id: "gruvbox-light",
+        name: "Gruvbox Light",
+        background: "#fbf1c7",
+        panel_fill: "#f2e5bc",
+        panel_stroke: "#d5c4a1",
+        panel_highlight: "rgba(255,255,255,0.4)",
+        secondary_text: "#665c54",
+        trend_up: "#6b660c",
+        trend_down: "#9d0006",
+        contributor: "#6b660c",
+        text: "#3c3836",
+        accent: "#af3a03",
+    },
+    ActivityTheme {
+        id: "monokai",
+        name: "Monokai",
+        background: "#272822",
+        panel_fill: "#1e1f1c",
+        panel_stroke: "#49483e",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#a8a48c",
+        trend_up: "#a6e22e",
+        trend_down: "#ff6188",
+        contributor: "#a6e22e",
+        text: "#f8f8f2",
+        accent: "#ff4d88",
+    },
+    ActivityTheme {
+        id: "catppuccin-mocha",
+        name: "Catppuccin Mocha",
+        background: "#1e1e2e",
+        panel_fill: "#313244",
+        panel_stroke: "#45475a",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#a6adc8",
+        trend_up: "#a6e3a1",
+        trend_down: "#f38ba8",
+        contributor: "#a6e3a1",
+        text: "#cdd6f4",
+        accent: "#cba6f7",
+    },
+    ActivityTheme {
+        id: "catppuccin-latte",
+        name: "Catppuccin Latte",
+        background: "#eff1f5",
+        panel_fill: "#e6e9ef",
+        panel_stroke: "#ccd0da",
+        panel_highlight: "rgba(255,255,255,0.5)",
+        secondary_text: "#5c5f77",
+        trend_up: "#26701a",
+        trend_down: "#d20f39",
+        contributor: "#26701a",
+        text: "#444760",
+        accent: "#8333ea",
+    },
+    ActivityTheme {
+        id: "rose-pine",
+        name: "Rosé Pine",
+        background: "#191724",
+        panel_fill: "#1f1d2e",
+        panel_stroke: "#403d52",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#908caa",
+        trend_up: "#9ccfd8",
+        trend_down: "#eb6f92",
+        contributor: "#9ccfd8",
+        text: "#e0def4",
+        accent: "#ebbcba",
+    },
+    ActivityTheme {
+        id: "one-dark",
+        name: "One Dark",
+        background: "#282c34",
+        panel_fill: "#21252b",
+        panel_stroke: "#3e4451",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#8f96a3",
+        trend_up: "#98c379",
+        trend_down: "#e06c75",
+        contributor: "#98c379",
+        text: "#b4bbc8",
+        accent: "#61afef",
+    },
+    ActivityTheme {
+        id: "night-owl",
+        name: "Night Owl",
+        background: "#011627",
+        panel_fill: "#0b2942",
+        panel_stroke: "#1d3b53",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#8aa4ba",
+        trend_up: "#addb67",
+        trend_down: "#ef5350",
+        contributor: "#addb67",
+        text: "#d6deeb",
+        accent: "#82aaff",
+    },
+    ActivityTheme {
+        id: "synthwave-84",
+        name: "Synthwave '84",
+        background: "#262335",
+        panel_fill: "#2a2139",
+        panel_stroke: "#495495",
+        panel_highlight: "rgba(255,255,255,0.06)",
+        secondary_text: "#a7a9d6",
+        trend_up: "#72f1b8",
+        trend_down: "#fe4450",
+        contributor: "#72f1b8",
+        text: "#f4f1ff",
+        accent: "#ff7edb",
+    },
+    ActivityTheme {
+        id: "midnight-ocean",
+        name: "Midnight Ocean",
+        background: "#0a1929",
+        panel_fill: "#0f2740",
+        panel_stroke: "#1e4468",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#8fb0cc",
+        trend_up: "#69f0ae",
+        trend_down: "#ff8a80",
+        contributor: "#4dd0e1",
+        text: "#e3f2fd",
+        accent: "#4dd0e1",
+    },
+    ActivityTheme {
+        id: "ember",
+        name: "Ember",
+        background: "#1a1210",
+        panel_fill: "#261a16",
+        panel_stroke: "#4a2f27",
+        panel_highlight: "rgba(255,255,255,0.05)",
+        secondary_text: "#c0a396",
+        trend_up: "#a3e635",
+        trend_down: "#ff5d5d",
+        contributor: "#ffb347",
+        text: "#fbe9e0",
+        accent: "#ff8a4c",
+    },
 ];
 
 #[cfg(test)]
@@ -183,29 +342,49 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_card_theme_has_an_entry() {
-        assert_eq!(ACTIVITY_THEMES.len(), CardTheme::ALL.len());
-        for theme in CardTheme::ALL {
-            assert_eq!(ActivityTheme::of(theme).id, theme.id());
+    fn ids_are_unique_and_the_default_comes_first() {
+        assert_eq!(ACTIVITY_THEMES[0].id, "light");
+        assert_eq!(ActivityTheme::default_theme().id, "light");
+        let mut ids: Vec<_> = ACTIVITY_THEMES.iter().map(|theme| theme.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), ACTIVITY_THEMES.len());
+    }
+
+    /// A theme draws exactly the colors written in its entry.
+    #[test]
+    fn a_theme_draws_its_own_colors() {
+        for theme in ACTIVITY_THEMES {
+            let palette = theme.palette();
+            assert_eq!(palette.background, theme.background);
+            assert_eq!(palette.panel_fill, theme.panel_fill);
+            assert_eq!(palette.panel_stroke, theme.panel_stroke);
+            assert_eq!(palette.panel_highlight, theme.panel_highlight);
+            assert_eq!(palette.secondary_text, theme.secondary_text);
+            assert_eq!(palette.trend_up, theme.trend_up);
+            assert_eq!(palette.trend_down, theme.trend_down);
+            assert_eq!(palette.contributor, theme.contributor);
+            assert_eq!(palette.text, theme.text);
+            assert_eq!(palette.accent, theme.accent);
         }
     }
 
-    /// The activity draws the same colors as before it had its own list.
     #[test]
-    fn colors_match_the_shared_palette() {
-        for theme in CardTheme::ALL {
-            let own = ActivityTheme::of(theme).palette();
-            let shared = Palette::for_theme(theme);
-            assert_eq!(own.background, shared.background);
-            assert_eq!(own.panel_fill, shared.panel_fill);
-            assert_eq!(own.panel_stroke, shared.panel_stroke);
-            assert_eq!(own.panel_highlight, shared.panel_highlight);
-            assert_eq!(own.secondary_text, shared.secondary_text);
-            assert_eq!(own.text, shared.text);
-            assert_eq!(own.accent, shared.accent);
-            assert_eq!(own.trend_up, shared.trend_up);
-            assert_eq!(own.trend_down, shared.trend_down);
-            assert_eq!(own.contributor, shared.contributor);
+    fn the_swatches_have_the_seven_names_of_the_params_page() {
+        for theme in ACTIVITY_THEMES {
+            let names: Vec<_> = theme.colors().iter().map(|(name, _)| *name).collect();
+            assert_eq!(
+                names,
+                [
+                    "bg_color",
+                    "border_color",
+                    "title_color",
+                    "color",
+                    "line",
+                    "point",
+                    "area_color"
+                ]
+            );
         }
     }
 }

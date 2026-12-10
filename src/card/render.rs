@@ -1,7 +1,7 @@
 use std::{borrow::Cow, fmt::Write as _};
 use svg::node::element::Rectangle;
 
-use super::{CardOptions, CardStyle, CardTheme, ColorScheme, Fill, Rgb};
+use super::{CardOptions, CardStyle, ColorScheme, Fill, Rgb};
 
 mod helpers;
 pub(crate) use helpers::{INNER, Label, compact, ellipsize, finish, label, plain, relative};
@@ -55,10 +55,6 @@ pub(crate) fn style(animate: bool) -> String {
 /// `border_color`, `title_color`, `color`, `line`, `point`, `area_color`), so
 /// every page draws its theme swatches the same way. The graph's themes are
 /// not here: see [`super::GraphTheme::colors`].
-pub fn card_theme_colors(theme: CardTheme) -> [(&'static str, String); 7] {
-    palette_colors(&Palette::for_theme(theme))
-}
-
 pub(crate) fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
     [
         ("bg_color", palette.background.to_string()),
@@ -71,11 +67,12 @@ pub(crate) fn palette_colors(palette: &Palette) -> [(&'static str, String); 7] {
     ]
 }
 
-/// An XML comment naming which list position became which color.
-pub(crate) fn color_comment(options: &CardOptions) -> svg::node::Comment {
+/// An XML comment naming which list position became which color, or the id of
+/// the card's `theme` when no custom colors are set.
+pub(crate) fn color_comment(options: &CardOptions, theme: &str) -> svg::node::Comment {
     svg::node::Comment::new(match &options.colors {
         Some(colors) => colors.describe(),
-        None => format!("repobeats theme: {:?}", options.theme),
+        None => format!("repobeats theme: {theme}"),
     })
 }
 
@@ -296,102 +293,6 @@ impl Palette {
             }
         }
         self
-    }
-
-    pub(crate) fn for_theme(theme: CardTheme) -> Self {
-        match theme {
-            CardTheme::Light => Self {
-                background: c("transparent"),
-                panel_fill: c("none"),
-                panel_stroke: c("rgba(0,0,0,0.15)"),
-                panel_highlight: c("rgba(255,255,255,0.3)"),
-                secondary_text: c("#777"),
-                trend_up: c("#459631"),
-                trend_down: c("#CF3E3E"),
-                contributor: c("#487B41"),
-                text: c("#24292f"),
-                accent: c("#ec4899"),
-                ..Self::brand()
-            },
-            CardTheme::Dark => Self {
-                background: c("#0d1117"),
-                panel_fill: c("#161b22"),
-                panel_stroke: c("#30363d"),
-                panel_highlight: c("rgba(255,255,255,0.08)"),
-                secondary_text: c("#8b949e"),
-                trend_up: c("#56d364"),
-                trend_down: c("#f85149"),
-                contributor: c("#7ee787"),
-                text: c("#e6edf3"),
-                accent: c("#ec4899"),
-                ..Self::brand()
-            },
-            CardTheme::GithubDimmed => Self {
-                background: c("#22272e"),
-                panel_fill: c("#2d333b"),
-                panel_stroke: c("#444c56"),
-                panel_highlight: c("rgba(255,255,255,0.06)"),
-                secondary_text: c("#768390"),
-                trend_up: c("#57ab5a"),
-                trend_down: c("#e5534b"),
-                contributor: c("#6bc46d"),
-                text: c("#adbac7"),
-                accent: c("#e275ad"),
-                ..Self::brand()
-            },
-            CardTheme::Dracula => Self {
-                background: c("#282a36"),
-                panel_fill: c("#21222c"),
-                panel_stroke: c("#44475a"),
-                panel_highlight: c("rgba(255,255,255,0.05)"),
-                secondary_text: c("#6272a4"),
-                trend_up: c("#50fa7b"),
-                trend_down: c("#ff5555"),
-                contributor: c("#50fa7b"),
-                text: c("#f8f8f2"),
-                accent: c("#ff79c6"),
-                ..Self::brand()
-            },
-            CardTheme::Nord => Self {
-                background: c("#2e3440"),
-                panel_fill: c("#3b4252"),
-                panel_stroke: c("#4c566a"),
-                panel_highlight: c("rgba(255,255,255,0.05)"),
-                secondary_text: c("#9aa5b8"),
-                trend_up: c("#a3be8c"),
-                trend_down: c("#bf616a"),
-                contributor: c("#a3be8c"),
-                text: c("#eceff4"),
-                accent: c("#88c0d0"),
-                ..Self::brand()
-            },
-            CardTheme::TokyoNight => Self {
-                background: c("#1a1b26"),
-                panel_fill: c("#24283b"),
-                panel_stroke: c("#414868"),
-                panel_highlight: c("rgba(255,255,255,0.05)"),
-                secondary_text: c("#7982a9"),
-                trend_up: c("#9ece6a"),
-                trend_down: c("#f7768e"),
-                contributor: c("#9ece6a"),
-                text: c("#c0caf5"),
-                accent: c("#bb9af7"),
-                ..Self::brand()
-            },
-            CardTheme::SolarizedLight => Self {
-                background: c("#fdf6e3"),
-                panel_fill: c("#eee8d5"),
-                panel_stroke: c("#d6cfb9"),
-                panel_highlight: c("rgba(255,255,255,0.4)"),
-                secondary_text: c("#657b83"),
-                trend_up: c("#859900"),
-                trend_down: c("#dc322f"),
-                contributor: c("#859900"),
-                text: c("#586e75"),
-                accent: c("#d33682"),
-                ..Self::brand()
-            },
-        }
     }
 }
 

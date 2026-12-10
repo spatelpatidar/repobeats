@@ -68,10 +68,14 @@ fn tile(svg: &mut String, tile: Tile<'_>, palette: &Palette) {
 }
 
 /// Stars, forks, open issues, watchers, license, language, last push and latest release.
-pub fn render_overview(overview: &RepoOverview, options: CardOptions) -> String {
+pub fn render_overview(
+    overview: &RepoOverview,
+    options: CardOptions,
+    theme: &OverviewTheme,
+) -> String {
     let palette = &match &options.colors {
         Some(colors) => Palette::custom(colors),
-        None => OverviewTheme::of(options.theme).palette(),
+        None => theme.palette(),
     }
     .styled(&options.style);
     let mut body = String::new();
@@ -174,5 +178,5 @@ pub fn render_overview(overview: &RepoOverview, options: CardOptions) -> String 
             palette,
         );
     }
-    finish(body, top + 80 + 60 + 2, options, palette)
+    finish(body, top + 80 + 60 + 2, options, theme.id, palette)
 }

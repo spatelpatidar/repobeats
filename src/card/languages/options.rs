@@ -109,8 +109,7 @@ pub struct ColorOverrides {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LanguagesOptions {
-    /// The card's own theme. It is not [`crate::card::CardTheme`], which some other
-    /// cards use, nor the graph's.
+    /// The card's own theme. It is not the graph's, nor another card's.
     pub theme: LanguageTheme,
     pub layout: LanguageLayout,
     /// `None` for the layout's default.

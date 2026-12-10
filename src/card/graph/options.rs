@@ -96,8 +96,8 @@ pub struct GraphColors {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GraphOptions {
-    /// The graph's own theme. It is not [`crate::card::CardTheme`], which the
-    /// repository cards use.
+    /// The graph's own theme. The repository cards each have a list of their
+    /// own.
     pub theme: GraphTheme,
     pub range: GraphRange,
     pub area: bool,

@@ -1,8 +1,9 @@
 use chrono::{Duration, NaiveDate};
 use repobeats::{
     card::{
-        Background, CardOptions, CardTheme, GRAPH_THEMES, GraphError, GraphOptions, GraphRange,
-        GraphTheme, LabelMode, card_theme_colors, graph_dates, render_graph, render_graph_error,
+        ACTIVITY_THEMES, Background, CONTRIBUTORS_THEMES, CardOptions, GRAPH_THEMES, GraphError,
+        GraphOptions, GraphRange, GraphTheme, LabelMode, OVERVIEW_THEMES, graph_dates,
+        render_graph, render_graph_error,
     },
     domain::parse_username,
     model::ContributionCalendar,
@@ -450,26 +451,6 @@ fn colors_and_theme_apply() {
     assert!(dark.contains("#282a36"));
 }
 
-/// The graph has its own themes: the theme of the repository cards
-/// (`CardOptions::theme`) does not change it.
-#[test]
-fn the_repository_card_theme_does_not_reach_the_graph() {
-    let svg = flat(
-        &render_graph(
-            &calendar(),
-            today(),
-            CardOptions {
-                theme: CardTheme::Dracula,
-                ..CardOptions::default()
-            },
-            &options("days=5"),
-        )
-        .unwrap(),
-    );
-    assert!(!svg.contains("#282a36"), "Dracula leaked into the graph");
-    assert!(svg.contains("repobeats graph theme: light"));
-}
-
 #[test]
 fn every_graph_theme_renders_with_its_own_colors() {
     for theme in GRAPH_THEMES {
@@ -607,8 +588,12 @@ fn theme_colors_list_every_graph_color() {
         assert_eq!(names, expected);
         assert!(colors.iter().all(|(_, value)| !value.is_empty()));
     }
-    for theme in CardTheme::ALL {
-        let colors = card_theme_colors(theme);
+    let repository_cards = ACTIVITY_THEMES
+        .iter()
+        .map(|theme| theme.colors())
+        .chain(CONTRIBUTORS_THEMES.iter().map(|theme| theme.colors()))
+        .chain(OVERVIEW_THEMES.iter().map(|theme| theme.colors()));
+    for colors in repository_cards {
         let names: Vec<_> = colors.iter().map(|(name, _)| *name).collect();
         assert_eq!(names, expected);
         assert!(colors.iter().all(|(_, value)| !value.is_empty()));
