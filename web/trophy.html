@@ -1224,11 +1224,31 @@ select.input { appearance: auto; }
                     <h2>Customize <span class="est">01</span></h2>
                     <p class="hint">The themes and options of github-profile-trophy. The server needs a GitHub token.</p>
 
+                    <!-- Theme -->
                     <div class="group">
-                        <label class="control">
-                            <span class="control__label">Theme</span>
-                            <select class="input" id="theme"><option value="default">default</option></select>
-                        </label>
+                        <span class="control__label" id="theme-label">Theme</span>
+                        <div class="dropdown" id="theme-dropdown">
+                            <button
+                                type="button"
+                                class="dropdown__button"
+                                id="theme-button"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                aria-labelledby="theme-label theme-button"
+                            >
+                                <span class="theme-chip" aria-hidden="true"></span>
+                                <span class="dropdown__value">Default</span>
+                                <span class="dropdown__chevron" aria-hidden="true"></span>
+                            </button>
+                            <ul
+                                class="dropdown__list"
+                                id="theme-list"
+                                role="listbox"
+                                tabindex="-1"
+                                aria-labelledby="theme-label"
+                                hidden
+                            ></ul>
+                        </div>
                     </div>
 
                     <div class="group">
@@ -1321,7 +1341,9 @@ const el = {
     username: $('username'),
     buildButton: $('build-button'),
     status: $('status'),
-    theme: $('theme'),
+    themeDropdown: $('theme-dropdown'),
+    themeButton: $('theme-button'),
+    themeList: $('theme-list'),
     preview: $('preview'),
     previewImage: $('preview-image'),
     markdown: $('markdown'),
@@ -1337,7 +1359,31 @@ const TITLES = [
 const RANKS = ['SECRET', 'SSS', 'SS', 'S', 'AAA', 'AA', 'A', 'B', 'C', '?'];
 const USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-const state = { user: '', objectUrl: '', requestId: 0 };
+// The themes of the server, the first one is the default. Until they load, the default alone works.
+let THEMES = [{ id: 'default', name: 'Default', bg: '#FFF', line: '#0366d6', point: '#000' }];
+const THEME_NAMES = {
+    onedark: 'One Dark',
+    gitdimmed: 'Git Dimmed',
+    tokyonight: 'Tokyo Night',
+    darkhub: 'Darkhub',
+    juicyfresh: 'Juicy Fresh',
+    dark_dimmed: 'Dark Dimmed',
+    dark_lover: 'Dark Lover',
+    kimbie_dark: 'Kimbie Dark',
+};
+
+const state = { user: '', objectUrl: '', requestId: 0, theme: THEMES[0] };
+
+const themeFromServer = (t) => ({
+    id: t.id,
+    name:
+        t.name ||
+        THEME_NAMES[t.id] ||
+        t.id.replace(/(^|[-_])([a-z])/g, (_, gap, c) => (gap ? ' ' : '') + c.toUpperCase()),
+    bg: t.bg_color,
+    line: t.line,
+    point: t.title_color,
+});
 
 const setStatus = (message, tone) => {
     el.status.textContent = message || '';
@@ -1356,7 +1402,8 @@ const checked = (id) => [...$(id).querySelectorAll('input:checked')].map((input)
 // The options of the card without user and animation, as `a=b` parts.
 const optionParams = () => {
     const params = [];
-    if (el.theme.value !== 'default') params.push(`theme=${el.theme.value}`);
+    // the first theme of the server's list is the default
+    if (state.theme !== THEMES[0]) params.push(`theme=${state.theme.id}`);
     for (const [name, fallback] of [['column', '8'], ['row', '3'], ['margin-w', '0'], ['margin-h', '0']]) {
         const value = $(name).value.trim();
         if (value !== '' && value !== fallback) params.push(`${name}=${encodeURIComponent(value)}`);
@@ -1488,6 +1535,104 @@ const build = async (event) => {
 
 el.form.addEventListener('submit', build);
 document.querySelector('.controls').addEventListener('input', onChange);
+
+/* ---------- Theme dropdown ---------- */
+
+const chipStyle = (t) => `--chip-bg:${t.bg};--chip-line:${t.line};--chip-point:${t.point}`;
+
+const renderThemeList = () => {
+    el.themeList.innerHTML = THEMES.map(
+        (t, i) =>
+            `<li role="option" id="theme-opt-${i}" data-index="${i}" aria-selected="${t === state.theme}">` +
+            `<span class="theme-chip" style="${chipStyle(t)}" aria-hidden="true"></span>` +
+            `<span>${t.name}</span></li>`,
+    ).join('');
+};
+
+const syncThemeButton = () => {
+    el.themeButton.querySelector('.dropdown__value').textContent = state.theme.name;
+    el.themeButton.querySelector('.theme-chip').setAttribute('style', chipStyle(state.theme));
+};
+
+let activeIndex = 0;
+const setActive = (index) => {
+    activeIndex = (index + THEMES.length) % THEMES.length;
+    el.themeList.querySelectorAll('[role="option"]').forEach((li, i) => {
+        li.classList.toggle('is-active', i === activeIndex);
+    });
+    const active = $(`theme-opt-${activeIndex}`);
+    el.themeList.setAttribute('aria-activedescendant', active.id);
+    active.scrollIntoView({ block: 'nearest' });
+};
+
+const openDropdown = () => {
+    renderThemeList();
+    el.themeList.hidden = false;
+    el.themeButton.setAttribute('aria-expanded', 'true');
+    setActive(THEMES.indexOf(state.theme));
+    el.themeList.focus();
+};
+
+const closeDropdown = (focusButton = true) => {
+    if (el.themeList.hidden) return;
+    el.themeList.hidden = true;
+    el.themeButton.setAttribute('aria-expanded', 'false');
+    if (focusButton) el.themeButton.focus();
+};
+
+const chooseTheme = (index) => {
+    state.theme = THEMES[index];
+    syncThemeButton();
+    closeDropdown();
+    onChange();
+};
+
+let typeahead = '';
+let typeaheadTimer;
+el.themeButton.addEventListener('click', () =>
+    el.themeList.hidden ? openDropdown() : closeDropdown(),
+);
+el.themeButton.addEventListener('keydown', (event) => {
+    if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        openDropdown();
+    }
+});
+el.themeList.addEventListener('keydown', (event) => {
+    const keys = {
+        ArrowDown: () => setActive(activeIndex + 1),
+        ArrowUp: () => setActive(activeIndex - 1),
+        Home: () => setActive(0),
+        End: () => setActive(THEMES.length - 1),
+        Enter: () => chooseTheme(activeIndex),
+        ' ': () => chooseTheme(activeIndex),
+        Escape: () => closeDropdown(),
+        Tab: () => closeDropdown(false),
+    };
+    if (keys[event.key]) {
+        if (event.key !== 'Tab') event.preventDefault();
+        keys[event.key]();
+    } else if (event.key.length === 1) {
+        // type to jump to a theme
+        typeahead += event.key.toLowerCase();
+        clearTimeout(typeaheadTimer);
+        typeaheadTimer = setTimeout(() => (typeahead = ''), 600);
+        const match = THEMES.findIndex((t) => t.name.toLowerCase().startsWith(typeahead));
+        if (match >= 0) setActive(match);
+    }
+});
+el.themeList.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option) chooseTheme(Number(option.dataset.index));
+});
+el.themeList.addEventListener('mousemove', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option && Number(option.dataset.index) !== activeIndex)
+        setActive(Number(option.dataset.index));
+});
+document.addEventListener('pointerdown', (event) => {
+    if (!el.themeDropdown.contains(event.target)) closeDropdown(false);
+});
 document.querySelectorAll('input[name="deploy"]').forEach((input) => input.addEventListener('change', updateSnippet));
 
 el.copyButton.addEventListener('click', async () => {
@@ -1506,7 +1651,9 @@ el.copyButton.addEventListener('click', async () => {
 const init = async () => {
     try {
         const themes = await (await fetch('/themes?card=trophy')).json();
-        el.theme.replaceChildren(...themes.map((theme) => new Option(theme.id, theme.id)));
+        THEMES = themes.map(themeFromServer);
+        state.theme = THEMES[0];
+        syncThemeButton();
     } catch {
         /* the default theme still works */
     }
