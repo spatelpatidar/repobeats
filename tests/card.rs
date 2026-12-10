@@ -45,9 +45,7 @@ fn supports_dark_small_seven_day_cards() {
         ..CardOptions::default()
     };
     let dark = parse_activity_theme("dark").unwrap();
-    let svg = SvgCardRenderer
-        .render(&snapshot(), options, dark, ActivityTheme::default_theme())
-        .unwrap();
+    let svg = SvgCardRenderer.render(&snapshot(), options, dark).unwrap();
 
     assert!(svg.contains("height=\"239\""));
     assert!(svg.contains("width=\"610\""));

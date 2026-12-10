@@ -96,23 +96,15 @@ fn every_theme_renders_its_card_with_its_own_background() {
         }
     };
     for theme in ACTIVITY_THEMES {
-        let svg = SvgCardRenderer
-            .render(&snapshot(), options, theme, ActivityTheme::default_theme())
-            .unwrap();
+        let svg = SvgCardRenderer.render(&snapshot(), options, theme).unwrap();
         has_background(&svg, theme.background, theme.id);
     }
     for theme in CONTRIBUTORS_THEMES {
-        let svg = render_contributors(
-            &snapshot(),
-            options,
-            theme,
-            ContributorsTheme::default_theme(),
-        )
-        .unwrap();
+        let svg = render_contributors(&snapshot(), options, theme).unwrap();
         has_background(&svg, theme.background, theme.id);
     }
     for theme in OVERVIEW_THEMES {
-        let svg = render_overview(&overview, options, theme, OverviewTheme::default_theme());
+        let svg = render_overview(&overview, options, theme);
         has_background(&svg, theme.background, theme.id);
     }
     // The languages card has a list of its own, drawn in its own test.
