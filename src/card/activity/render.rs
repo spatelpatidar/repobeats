@@ -29,6 +29,7 @@ pub trait CardRenderer {
         &self,
         snapshot: &ActivitySnapshot,
         options: CardOptions,
+        theme: &ActivityTheme,
     ) -> Result<String, CardRenderError>;
 }
 
@@ -40,8 +41,9 @@ impl CardRenderer for SvgCardRenderer {
         &self,
         snapshot: &ActivitySnapshot,
         options: CardOptions,
+        theme: &ActivityTheme,
     ) -> Result<String, CardRenderError> {
-        render(snapshot, options)
+        render(snapshot, options, theme)
     }
 }
 
@@ -52,6 +54,7 @@ pub struct CardRenderError(pub(crate) usize);
 pub fn render(
     snapshot: &ActivitySnapshot,
     options: CardOptions,
+    theme: &ActivityTheme,
 ) -> Result<String, CardRenderError> {
     let period = snapshot
         .period(options.period.get())
@@ -64,7 +67,7 @@ pub fn render(
     let pushes_previous = f64::from(ActivitySnapshot::pushes(period.previous));
     let palette = &match &options.colors {
         Some(colors) => Palette::custom(colors),
-        None => ActivityTheme::of(options.theme).palette(),
+        None => theme.palette(),
     }
     .styled(&options.style);
     let mut body = String::with_capacity(20_000);
@@ -124,7 +127,7 @@ pub fn render(
         .set("height", height)
         .set("viewBox", (0, 0, 814, 318))
         .set("fill", "none")
-        .add(color_comment(&options))
+        .add(color_comment(&options, theme.id))
         .add(Style::new(style(options.animate)))
         .add(Blob::new(background_defs(&options.style)))
         .add(

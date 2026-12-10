@@ -1,8 +1,8 @@
 //! Themes of the languages card.
 //!
 //! The languages card has its own list, apart from the graph's
-//! ([`crate::card::GRAPH_THEMES`]) and from the cards that still share
-//! [`crate::card::CardTheme`]. `/themes?card=languages` serves this list and
+//! ([`crate::card::GRAPH_THEMES`]) and from the other cards'.
+//! `/themes?card=languages` serves this list and
 //! `theme=` on `/languages` reads it, so adding, changing or removing a theme
 //! here touches no other card.
 //!

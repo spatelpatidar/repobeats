@@ -1,6 +1,6 @@
 //! The activity card: everything it needs lives in this folder.
 //!
-//! - `theme.rs`: the card's own themes ([`ACTIVITY_THEMES`], 7 of them)
+//! - `theme.rs`: the card's own themes ([`ACTIVITY_THEMES`])
 //! - `options.rs`: how `theme` is read ([`parse_theme`])
 //! - `render.rs`: the SVG ([`render`], [`SvgCardRenderer`])
 //!

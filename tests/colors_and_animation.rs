@@ -3,8 +3,10 @@ use std::str::FromStr;
 use chrono::{TimeZone, Utc};
 use repobeats::{
     card::{
-        CardOptions, CardRenderer, CardTheme, ColorError, ColorScheme, LanguagesOptions,
-        SvgCardRenderer, render_contributors, render_languages, render_overview,
+        ActivityTheme, CardOptions, CardRenderer, ColorError, ColorScheme, ContributorsTheme,
+        LanguagesOptions, OverviewTheme, SvgCardRenderer, parse_activity_theme,
+        parse_contributors_theme, parse_overview_theme, render_contributors, render_languages,
+        render_overview,
     },
     domain::RepositoryName,
     model::{ActivitySnapshot, ContributorActivity, DailyActivity, RepoOverview},
@@ -56,7 +58,11 @@ fn text_element<'a>(svg: &'a str, needle: &str) -> &'a str {
 #[test]
 fn colors_map_by_position() {
     let svg = SvgCardRenderer
-        .render(&snapshot(), with_colors(FIVE))
+        .render(
+            &snapshot(),
+            with_colors(FIVE),
+            ActivityTheme::default_theme(),
+        )
         .unwrap();
 
     // [0] background: the rectangle drawn behind everything
@@ -75,7 +81,11 @@ fn colors_map_by_position() {
 #[test]
 fn comment_documents_the_positions() {
     let svg = SvgCardRenderer
-        .render(&snapshot(), with_colors(FIVE))
+        .render(
+            &snapshot(),
+            with_colors(FIVE),
+            ActivityTheme::default_theme(),
+        )
         .unwrap();
 
     assert!(svg.contains(
@@ -98,6 +108,7 @@ fn four_colors_derive_the_tertiary() {
                 colors: Some(scheme),
                 ..CardOptions::default()
             },
+            ActivityTheme::default_theme(),
         )
         .unwrap();
     assert!(svg.contains("[4] tertiary=#00ff00 (derived)"));
@@ -114,6 +125,7 @@ fn transparent_background_is_only_allowed_first() {
                 colors: Some(scheme),
                 ..CardOptions::default()
             },
+            ActivityTheme::default_theme(),
         )
         .unwrap();
     assert!(svg.contains("[0] background=transparent"));
@@ -177,20 +189,29 @@ fn colors_replace_the_theme_on_every_card() {
         &json!({"stargazers_count": 3}),
         None,
     );
-    let options = CardOptions {
-        theme: CardTheme::Dracula,
-        ..with_colors(FIVE)
-    };
+    // Each card is given a theme, and the custom colors still replace it.
+    let options = with_colors(FIVE);
     let cards = [
-        SvgCardRenderer.render(&snapshot(), options).unwrap(),
-        render_contributors(&snapshot(), options).unwrap(),
+        SvgCardRenderer
+            .render(
+                &snapshot(),
+                options,
+                parse_activity_theme("dracula").unwrap(),
+            )
+            .unwrap(),
+        render_contributors(
+            &snapshot(),
+            options,
+            parse_contributors_theme("dracula").unwrap(),
+        )
+        .unwrap(),
         render_languages(
             &repository(),
             &[("Rust".into(), 10)],
             options,
             &LanguagesOptions::default(),
         ),
-        render_overview(&overview, options),
+        render_overview(&overview, options, parse_overview_theme("dracula").unwrap()),
     ];
     // [3] text: values on the overview card. The languages card writes its
     // colors in its style sheet (title, text) and on the card (background).
@@ -210,7 +231,11 @@ fn colors_replace_the_theme_on_every_card() {
 #[test]
 fn animation_is_on_by_default_and_can_be_turned_off() {
     let animated = SvgCardRenderer
-        .render(&snapshot(), CardOptions::default())
+        .render(
+            &snapshot(),
+            CardOptions::default(),
+            ActivityTheme::default_theme(),
+        )
         .unwrap();
     for expected in [
         "@keyframes rise",
@@ -231,6 +256,7 @@ fn animation_is_on_by_default_and_can_be_turned_off() {
                 animate: false,
                 ..CardOptions::default()
             },
+            ActivityTheme::default_theme(),
         )
         .unwrap();
     assert!(!still.contains("@keyframes"));
@@ -247,15 +273,17 @@ fn every_card_animates_and_stays_well_formed() {
     );
     let options = CardOptions::default();
     let cards = [
-        SvgCardRenderer.render(&snapshot(), options).unwrap(),
-        render_contributors(&snapshot(), options).unwrap(),
+        SvgCardRenderer
+            .render(&snapshot(), options, ActivityTheme::default_theme())
+            .unwrap(),
+        render_contributors(&snapshot(), options, ContributorsTheme::default_theme()).unwrap(),
         render_languages(
             &repository(),
             &[("Rust".into(), 10)],
             options,
             &LanguagesOptions::default(),
         ),
-        render_overview(&overview, options),
+        render_overview(&overview, options, OverviewTheme::default_theme()),
     ];
     for (index, svg) in cards.into_iter().enumerate() {
         // The languages card animates like github-readme-stats does.

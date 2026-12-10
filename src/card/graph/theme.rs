@@ -1,7 +1,7 @@
 //! Themes of the contribution graph card.
 //!
 //! This is the graph's own list. The repository cards (activity, languages,
-//! contributors, overview) keep a list of their own, [`crate::card::CardTheme`], and
+//! contributors, overview) keep a list of their own, and
 //! `/themes?card=graph` serves this one.
 //!
 //! Until a repository card has its own copy of a theme, it also offers every

@@ -18,6 +18,7 @@ use crate::{
 pub fn render_contributors(
     snapshot: &ActivitySnapshot,
     options: CardOptions,
+    theme: &ContributorsTheme,
 ) -> Result<String, CardRenderError> {
     const MAX_ROWS: usize = 10;
     let days = options.period.get();
@@ -26,7 +27,7 @@ pub fn render_contributors(
     }
     let palette = &match &options.colors {
         Some(colors) => Palette::custom(colors),
-        None => ContributorsTheme::of(options.theme).palette(),
+        None => theme.palette(),
     }
     .styled(&options.style);
     let mut ranked = snapshot
@@ -77,7 +78,7 @@ pub fn render_contributors(
             "No activity in this period",
         );
         end_section(&mut body);
-        return Ok(finish(body, 99, options, palette));
+        return Ok(finish(body, 99, options, theme.id, palette));
     }
 
     let rows = ranked.len() as u32;
@@ -117,7 +118,13 @@ pub fn render_contributors(
         );
         end_section(&mut body);
     }
-    Ok(finish(body, 58 + panel_height + 1, options, palette))
+    Ok(finish(
+        body,
+        58 + panel_height + 1,
+        options,
+        theme.id,
+        palette,
+    ))
 }
 
 fn trim_percent(value: f64) -> String {

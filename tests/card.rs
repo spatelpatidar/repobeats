@@ -2,7 +2,10 @@ use std::str::FromStr;
 
 use chrono::{TimeZone, Utc};
 use repobeats::{
-    card::{CardOptions, CardRenderer, CardSize, CardTheme, PeriodDays, SvgCardRenderer},
+    card::{
+        ActivityTheme, CardOptions, CardRenderer, CardSize, PeriodDays, SvgCardRenderer,
+        parse_activity_theme,
+    },
     domain::RepositoryName,
     model::{ActivitySnapshot, ContributorActivity, DailyActivity},
 };
@@ -10,7 +13,11 @@ use repobeats::{
 #[test]
 fn renders_reference_values_and_safe_contributor_names() {
     let svg = SvgCardRenderer
-        .render(&snapshot(), CardOptions::default())
+        .render(
+            &snapshot(),
+            CardOptions::default(),
+            ActivityTheme::default_theme(),
+        )
         .unwrap();
 
     assert!(svg.starts_with("<svg"));
@@ -33,12 +40,12 @@ fn renders_reference_values_and_safe_contributor_names() {
 #[test]
 fn supports_dark_small_seven_day_cards() {
     let options = CardOptions {
-        theme: CardTheme::Dark,
         size: CardSize::Small,
         period: PeriodDays::SEVEN,
         ..CardOptions::default()
     };
-    let svg = SvgCardRenderer.render(&snapshot(), options).unwrap();
+    let dark = parse_activity_theme("dark").unwrap();
+    let svg = SvgCardRenderer.render(&snapshot(), options, dark).unwrap();
 
     assert!(svg.contains("height=\"239\""));
     assert!(svg.contains("width=\"610\""));
@@ -75,6 +82,7 @@ fn renders_ninety_day_half_year_and_year_cards() {
                     period,
                     ..CardOptions::default()
                 },
+                ActivityTheme::default_theme(),
             )
             .unwrap();
 
@@ -102,6 +110,7 @@ fn old_snapshots_require_a_refresh_for_long_periods() {
                 period: PeriodDays::NINETY,
                 ..CardOptions::default()
             },
+            ActivityTheme::default_theme(),
         )
         .unwrap_err();
 

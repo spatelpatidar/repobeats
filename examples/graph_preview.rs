@@ -3,13 +3,15 @@
 //! (the optional last argument multiplies the counts, to try other value axes)
 use chrono::{Duration, NaiveDate};
 use repobeats::{
-    card::{CardOptions, CardTheme, GraphOptions, render_graph},
+    card::{CardOptions, GraphOptions, render_graph},
     model::ContributionCalendar,
 };
 
 fn main() {
     let query = std::env::args().nth(1).unwrap_or_default();
     let theme = std::env::args().nth(2).unwrap_or_else(|| "light".into());
+    // `--theme` goes first, so a `theme=` inside the query wins.
+    let query = format!("theme={theme}&{query}");
     let times = std::env::args()
         .nth(3)
         .and_then(|value| value.parse::<u32>().ok())
@@ -28,10 +30,7 @@ fn main() {
         name: Some("The Octocat".into()),
         days,
     };
-    let card = CardOptions {
-        theme: serde_json::from_value(serde_json::json!(theme)).unwrap_or(CardTheme::Light),
-        ..CardOptions::default()
-    };
+    let card = CardOptions::default();
     let graph = GraphOptions::from_query(&query).expect("bad query");
     print!(
         "{}",

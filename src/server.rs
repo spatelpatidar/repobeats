@@ -69,15 +69,15 @@ use axum::{
 use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
-        ACTIVITY_THEMES, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardRenderer, CardSize,
-        ColorScheme, GIST_THEMES, GRAPH_THEMES, GistData, GistOptions, GraphOptions,
-        LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES, PIN_THEMES,
-        PeriodDays, PinData, PinOptions, STATS_THEMES, STREAK_THEMES, StatsOptions, StreakOptions,
-        SvgCardRenderer, TROPHY_THEMES, TrophyData, TrophyOptions, UserStats, activity_theme_ids,
-        compute_streak, contributors_theme_ids, graph_dates, overview_theme_ids,
-        parse_activity_theme, parse_contributors_theme, parse_gist_id, parse_overview_theme,
-        render_contributors, render_gist, render_graph, render_graph_error, render_languages,
-        render_overview, render_pin, render_stats, render_streak, render_trophy,
+        ACTIVITY_THEMES, ActivityTheme, CONTRIBUTORS_THEMES, CardKind, CardOptions, CardRenderer,
+        CardSize, ColorScheme, ContributorsTheme, GIST_THEMES, GRAPH_THEMES, GistData, GistOptions,
+        GraphOptions, LANGUAGE_THEMES, LanguagesOptions, LanguagesSubject, OVERVIEW_THEMES,
+        OverviewTheme, PIN_THEMES, PeriodDays, PinData, PinOptions, STATS_THEMES, STREAK_THEMES,
+        StatsOptions, StreakOptions, SvgCardRenderer, TROPHY_THEMES, TrophyData, TrophyOptions,
+        UserStats, activity_theme_ids, compute_streak, contributors_theme_ids, graph_dates,
+        overview_theme_ids, parse_activity_theme, parse_contributors_theme, parse_gist_id,
+        parse_overview_theme, render_contributors, render_gist, render_graph, render_graph_error,
+        render_languages, render_overview, render_pin, render_stats, render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -298,10 +298,31 @@ fn parse_request(query: &str) -> Result<Request, ParamError> {
     })
 }
 
-/// A repository card request: the repository, and the options shared by the cards.
+/// A repository card request: the repository, the options shared by the cards,
+/// and the card's own theme.
 struct RepoRequest {
     repository: RepositoryName,
     card: CardOptions,
+    themes: RepoThemes,
+}
+
+/// The theme chosen with `theme` for each repository card that has a list of
+/// its own. Only the one of the requested card is read; the others stay at their
+/// card's default.
+struct RepoThemes {
+    activity: &'static ActivityTheme,
+    contributors: &'static ContributorsTheme,
+    overview: &'static OverviewTheme,
+}
+
+impl Default for RepoThemes {
+    fn default() -> Self {
+        Self {
+            activity: ActivityTheme::default_theme(),
+            contributors: ContributorsTheme::default_theme(),
+            overview: OverviewTheme::default_theme(),
+        }
+    }
 }
 
 /// `repo=owner/name`, or `username=owner&repo=name` (`user` and `owner` also
@@ -337,20 +358,21 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
 
     let mut card = card_options(&get)?;
     card.kind = kind;
+    let mut themes = RepoThemes::default();
     if let Some(theme) = get("theme") {
         match kind {
             CardKind::Overview => {
-                card.theme = parse_overview_theme(theme).ok_or_else(|| {
+                themes.overview = parse_overview_theme(theme).ok_or_else(|| {
                     invalid("theme", theme, &format!("use {}", overview_theme_ids()))
                 })?;
             }
             CardKind::Activity => {
-                card.theme = parse_activity_theme(theme).ok_or_else(|| {
+                themes.activity = parse_activity_theme(theme).ok_or_else(|| {
                     invalid("theme", theme, &format!("use {}", activity_theme_ids()))
                 })?;
             }
             CardKind::Contributors => {
-                card.theme = parse_contributors_theme(theme).ok_or_else(|| {
+                themes.contributors = parse_contributors_theme(theme).ok_or_else(|| {
                     invalid("theme", theme, &format!("use {}", contributors_theme_ids()))
                 })?;
             }
@@ -379,7 +401,11 @@ fn parse_repo_request(query: &str, kind: CardKind) -> Result<RepoRequest, ParamE
             card.style.set(name, value)?;
         }
     }
-    Ok(RepoRequest { repository, card })
+    Ok(RepoRequest {
+        repository,
+        card,
+        themes,
+    })
 }
 
 fn parse_colors(colors: &str) -> Result<ColorScheme, ParamError> {
@@ -421,7 +447,9 @@ fn parse_languages_request(query: &str) -> Result<LanguagesRequest, ParamError> 
             .map(|(_, value)| value.as_str())
     };
     if get("repo").is_some() {
-        let RepoRequest { repository, card } = parse_repo_request(query, CardKind::Languages)?;
+        let RepoRequest {
+            repository, card, ..
+        } = parse_repo_request(query, CardKind::Languages)?;
         return Ok(LanguagesRequest {
             target: LanguagesTarget::Repository(repository),
             card,
@@ -727,7 +755,9 @@ async fn pin_card(app: &App, query: &str) -> Response {
         Ok(request) => request,
         Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
     };
-    let RepoRequest { repository, card } = request;
+    let RepoRequest {
+        repository, card, ..
+    } = request;
     let options = match PinOptions::from_query(query) {
         Ok(options) => options,
         Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
@@ -938,7 +968,11 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
         Ok(request) => request,
         Err(error) => return failure(StatusCode::BAD_REQUEST, &error.to_string()),
     };
-    let RepoRequest { repository, card } = request;
+    let RepoRequest {
+        repository,
+        card,
+        themes,
+    } = request;
     if let Some(refusal) = refuse_owner(app, repository.owner()) {
         return refusal;
     }
@@ -957,9 +991,9 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
             },
         };
         let body = if kind == CardKind::Activity {
-            SvgCardRenderer.render(&snapshot, card)
+            SvgCardRenderer.render(&snapshot, card, themes.activity)
         } else {
-            render_contributors(&snapshot, card)
+            render_contributors(&snapshot, card, themes.contributors)
         };
         return match body {
             Ok(body) => svg(StatusCode::OK, "public, max-age=1800", body),
@@ -980,7 +1014,7 @@ async fn repository_card(app: &App, query: &str, kind: CardKind) -> Response {
     svg(
         StatusCode::OK,
         "public, max-age=1800",
-        render_overview(&data, card),
+        render_overview(&data, card, themes.overview),
     )
 }
 
@@ -1366,8 +1400,6 @@ async fn main() -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use repobeats::card::CardTheme;
-
     use super::*;
 
     #[test]
@@ -1422,7 +1454,7 @@ mod tests {
     fn repo_accepts_owner_slash_name() {
         let request = parse("repo=spatelpatidar/repobeats&theme=dracula").unwrap();
         assert_eq!(request.repository.to_string(), "spatelpatidar/repobeats");
-        assert_eq!(request.card.theme, CardTheme::Dracula);
+        assert_eq!(request.themes.overview.id, "dracula");
         assert_eq!(request.card.kind, CardKind::Overview);
     }
 

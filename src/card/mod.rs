@@ -36,7 +36,7 @@ pub use languages::{
     ColorOverrides, LANGUAGE_THEMES, LanguageLayout, LanguageTheme, LanguagesOptions,
     LanguagesSubject, MAX_LANGUAGES, MAX_WIDTH, MIN_WIDTH, StatsFormat, render_languages,
 };
-pub use options::{CardKind, CardOptions, CardSize, CardTheme, PeriodDays, PeriodDaysError};
+pub use options::{CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError};
 pub use overview::{
     OVERVIEW_THEMES, OverviewTheme, parse_theme as parse_overview_theme, render_overview,
     theme_ids as overview_theme_ids,
@@ -45,7 +45,6 @@ pub use pin::{
     MAX_DESCRIPTION_LINES, PIN_CARD_WIDTH, PIN_THEMES, PinColors, PinData, PinLanguage, PinOptions,
     PinTheme, language_color, render_pin,
 };
-pub use render::card_theme_colors;
 pub use stats::{
     DEFAULT_LINE_HEIGHT, MAX_REPOSITORY_PAGES, NumberFormat, REPOSITORIES_QUERY, Rank, RankIcon,
     RankInput, RepoStars, RepositoriesPage, STATS_MAX_WIDTH, STATS_THEMES, Stat, StatsColors,

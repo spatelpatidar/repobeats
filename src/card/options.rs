@@ -1,40 +1,7 @@
-use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
+use serde::{Deserialize, Deserializer, de::Error as _};
 use thiserror::Error;
 
 use super::{colors::ColorScheme, style::CardStyle};
-
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CardTheme {
-    #[default]
-    Light,
-    Dark,
-    GithubDimmed,
-    Dracula,
-    Nord,
-    TokyoNight,
-    SolarizedLight,
-}
-
-impl CardTheme {
-    /// The id used in the `theme` parameter: `light`, `github-dimmed`, ...
-    pub fn id(self) -> String {
-        serde_json::to_value(self)
-            .ok()
-            .and_then(|value| value.as_str().map(str::to_owned))
-            .unwrap_or_default()
-    }
-
-    pub const ALL: [Self; 7] = [
-        Self::Light,
-        Self::Dark,
-        Self::GithubDimmed,
-        Self::Dracula,
-        Self::Nord,
-        Self::TokyoNight,
-        Self::SolarizedLight,
-    ];
-}
 
 /// Which card to draw.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq)]
@@ -149,15 +116,11 @@ pub struct PeriodDaysError(u16);
 pub struct CardOptions {
     #[serde(default)]
     pub kind: CardKind,
-    /// Theme of the repository cards. The graph card ignores it and reads
-    /// [`super::GraphOptions::theme`].
-    #[serde(default)]
-    pub theme: CardTheme,
     #[serde(default)]
     pub size: CardSize,
     #[serde(default)]
     pub period: PeriodDays,
-    /// Custom colors. When set, they replace the colors of `theme`.
+    /// Custom colors. When set, they replace the colors of the card's theme.
     /// Position decides the role, see [`ColorScheme`].
     #[serde(default)]
     pub colors: Option<ColorScheme>,
@@ -180,7 +143,6 @@ impl Default for CardOptions {
     fn default() -> Self {
         Self {
             kind: CardKind::default(),
-            theme: CardTheme::default(),
             size: CardSize::default(),
             period: PeriodDays::default(),
             colors: None,

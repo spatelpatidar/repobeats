@@ -86,7 +86,7 @@ Line graph of a GitHub profile's daily contributions (sample with made-up data).
   <img alt="Contribution graph card" src="docs/assets/graph-light.svg">
 </picture>
 
-Seven themes are built in, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
+Nineteen themes are built in on the activity, contributors and overview cards, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
 
 ## Use it
 

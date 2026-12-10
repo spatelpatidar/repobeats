@@ -20,13 +20,15 @@ pub(crate) const INNER: u32 = 813;
 
 /// Wraps `body` in an SVG whose pixel size follows `options.size` and whose
 /// height follows the content (`view_height` in the 814-wide coordinate space).
+/// `theme` is the id of the card's theme, named in a comment.
 pub(crate) fn finish(
     body: String,
     view_height: u32,
     options: CardOptions,
+    theme: &str,
     palette: &Palette,
 ) -> String {
-    let comment = color_comment(&options);
+    let comment = color_comment(&options, theme);
     finish_with(body, view_height, options, palette, comment)
 }
 

@@ -8,17 +8,16 @@
 //! | `size`   | `small`, `medium` or `large`                                       | `medium`|
 //! | `animate`| Play the entrance and looping animations                           | `true`  |
 //!
-//! The values land in [`crate::card::CardOptions`], which the renderer reads.
+//! `theme` becomes the card's own [`OverviewTheme`]; the other values land in
+//! [`crate::card::CardOptions`], which the renderer reads.
 
 use super::theme::{OVERVIEW_THEMES, OverviewTheme};
-use crate::card::CardTheme;
 
 /// Reads the `theme` of the overview card. Only its own themes are accepted,
 /// with no case folding.
-pub fn parse_theme(value: &str) -> Option<CardTheme> {
+pub fn parse_theme(value: &str) -> Option<&'static OverviewTheme> {
     let value = value.trim();
-    let theme = OVERVIEW_THEMES.iter().find(|theme| theme.id == value)?;
-    CardTheme::ALL.into_iter().find(|own| own.id() == theme.id)
+    OVERVIEW_THEMES.iter().find(|theme| theme.id == value)
 }
 
 /// `light, dark, ...` for the error message of a bad `theme`.
@@ -36,8 +35,11 @@ mod tests {
 
     #[test]
     fn reads_its_own_themes_only() {
-        assert_eq!(parse_theme("dracula"), Some(CardTheme::Dracula));
-        assert_eq!(parse_theme(" nord "), Some(CardTheme::Nord));
+        assert_eq!(
+            parse_theme("dracula").map(|theme| theme.id),
+            Some("dracula")
+        );
+        assert_eq!(parse_theme(" nord ").map(|theme| theme.id), Some("nord"));
         assert_eq!(parse_theme("Dracula"), None);
         assert_eq!(parse_theme("radical"), None);
         assert!(theme_ids().starts_with("light, dark"));
