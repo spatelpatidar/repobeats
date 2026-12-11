@@ -1,17 +1,8 @@
 //! Themes of the contribution graph card.
 //!
-//! This is the graph's own list. The repository cards (activity, languages,
-//! contributors, overview) keep a list of their own, and
-//! `/themes?card=graph` serves this one.
-//!
-//! Until a repository card has its own copy of a theme, it also offers every
-//! theme here that its own list lacks, so a theme added here shows up on all
-//! cards at once and no card's code has to change. A theme with the same id in
-//! both lists keeps the repository card's own colors. Once a card gets its own
-//! list, turn the sharing off for it in [`crate::card::CardKind::shares_graph_themes`].
-//! Cards derive their panels, muted text and series colors from `background`,
-//! `text`, `title` and `line`, so those four must be `#rgb` or `#rrggbb`
-//! (`background` may also be `transparent`).
+//! This is the graph's own list, and no other card reads it. Every other card
+//! keeps a list of its own, and `/themes?card=graph` serves this one, so a theme
+//! added here shows up on the graph only.
 //!
 //! The list also holds the themes of
 //! [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph)

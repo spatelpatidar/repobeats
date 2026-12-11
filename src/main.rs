@@ -22,9 +22,9 @@ repobeats: write a GitHub repository activity card to an SVG file.
 Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
                  [--card activity|languages|contributors|overview|graph|streak|stats|pin|gist|trophy]
                  [--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light|
-                          github-light|gruvbox|gruvbox-light|monokai|catppuccin-mocha|
-                          catppuccin-latte|rose-pine|one-dark|night-owl|synthwave-84|
-                          midnight-ocean|ember]
+                          aurora|neon-nights|sunset|emerald|ultraviolet|
+                          cyber-lime|crimson|gold-rush|bubblegum|mint-fresh|
+                          sky-pop|citrus]
                  [--size small|medium|large] [--period 7|14|30|90|180|365]
                  [--colors \"#bg,#primary,#secondary,#text[,#tertiary]\"]
                  [--animate true|false]

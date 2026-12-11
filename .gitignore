@@ -2,3 +2,4 @@
 .vscode/
 .env
 *.log
+API_ENDPOINTS.md
