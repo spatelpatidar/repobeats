@@ -73,7 +73,7 @@ $env:GITHUB_TOKEN = "ghp_yourtoken"
 
 Open `card.svg` in a browser to see it.
 
-Options: `--repo owner/name`, `--card activity|languages|contributors|overview`, `--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light|github-light|gruvbox|gruvbox-light|monokai|catppuccin-mocha|catppuccin-latte|rose-pine|one-dark|night-owl|synthwave-84|midnight-ocean|ember`, `--size small|medium|large`, `--period 7|14|30|90|180|365`, `--filename file.svg`, `--max-pages N`. Run `repobeats --help` to list them.
+Options: `--repo owner/name`, `--card activity|languages|contributors|overview`, `--theme light|dark|github-dimmed|dracula|nord|tokyo-night|solarized-light|aurora|neon-nights|sunset|emerald|ultraviolet|cyber-lime|crimson|gold-rush|bubblegum|mint-fresh|sky-pop|citrus`, `--size small|medium|large`, `--period 7|14|30|90|180|365`, `--filename file.svg`, `--max-pages N`. Run `repobeats --help` to list them.
 
 Try the other cards the same way, for example `--card languages --theme dracula` or `--card overview`.
 

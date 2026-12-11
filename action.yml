@@ -23,7 +23,7 @@ inputs:
     required: false
     default: activity
   theme:
-    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `github-light`, `gruvbox`, `gruvbox-light`, `monokai`, `catppuccin-mocha`, `catppuccin-latte`, `rose-pine`, `one-dark`, `night-owl`, `synthwave-84`, `midnight-ocean` or `ember` (for the activity, contributors and overview cards). The graph, languages, streak, stats, pin, gist and trophy cards read this from their own theme lists (the streak card has 167)."
+    description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `aurora`, `neon-nights`, `sunset`, `emerald`, `ultraviolet`, `cyber-lime`, `crimson`, `gold-rush`, `bubblegum`, `mint-fresh`, `sky-pop` or `citrus` (for the activity, contributors and overview cards). The graph, languages, streak, stats, pin, gist and trophy cards read this from their own theme lists (the streak card has 167)."
     required: false
     default: light
   colors:
