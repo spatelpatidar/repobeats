@@ -1,0 +1,155 @@
+name: Deploy status
+
+# The server is deployed automatically after a push to main. This workflow runs
+# once CI and Release have finished for that commit, waits for the deploy of the
+# commit and fails if it does not go live, so a broken deploy shows up as a red
+# check.
+#
+# Release only runs when source files change (see release.yml), so a commit may
+# have CI alone. The first step checks both and carries on only when CI passed
+# and Release, if it ran, passed or was skipped.
+#
+# Setup (repository Settings > Secrets and variables > Actions > Secrets):
+#   DEPLOY_API_KEY      API key that can read deploys
+#   DEPLOY_STATUS_URL   full URL that lists the latest deploys
+#   DEPLOY_SERVICE_URL  (optional) public URL of the service; when set, the
+#                       workflow also checks `/healthz`
+# They are secrets so nothing about the host shows in the file or the logs.
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# CI and Release can finish at nearly the same moment and each starts this
+# workflow. One run per commit is enough.
+concurrency:
+  group: deploy-status-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEPLOY_API_KEY: ${{ secrets.DEPLOY_API_KEY }}
+      DEPLOY_STATUS_URL: ${{ secrets.DEPLOY_STATUS_URL }}
+      DEPLOY_SERVICE_URL: ${{ secrets.DEPLOY_SERVICE_URL }}
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Check that CI and Release are done for this commit
+        id: gate
+        run: |
+          set -euo pipefail
+
+          # A manual run has nothing to wait for.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "proceed=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          runs=$(gh api "repos/${REPO}/actions/runs?head_sha=${COMMIT_SHA}&event=push&per_page=100")
+
+          # State of the newest run of a workflow file: none, pending, ok or failed.
+          state() {
+            jq -r --arg path ".github/workflows/$1" '
+              [ .workflow_runs[] | select(.path == $path) ] | first
+              | if . == null then "none"
+                elif .status != "completed" then "pending"
+                elif .conclusion == "success" or .conclusion == "skipped" then "ok"
+                else "failed" end
+            ' <<<"${runs}"
+          }
+
+          ci=$(state ci.yml)
+          release=$(state release.yml)
+          echo "CI: ${ci}, Release: ${release}"
+
+          if [ "${ci}" = "ok" ] && { [ "${release}" = "ok" ] || [ "${release}" = "none" ]; }; then
+            echo "proceed=true" >> "${GITHUB_OUTPUT}"
+          elif [ "${ci}" = "pending" ] || [ "${ci}" = "none" ] || [ "${release}" = "pending" ]; then
+            echo "::notice::CI or Release is still running. The run started when it finishes will continue."
+            echo "proceed=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::warning::CI or Release did not pass, so the deploy is not checked."
+            echo "proceed=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Wait for the deploy of this commit
+        if: ${{ steps.gate.outputs.proceed == 'true' }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DEPLOY_API_KEY}" ] || [ -z "${DEPLOY_STATUS_URL}" ]; then
+            echo "::error::Set the DEPLOY_API_KEY and DEPLOY_STATUS_URL secrets."
+            exit 1
+          fi
+
+          deadline=$((SECONDS + 25 * 60))
+          last=""
+
+          while [ "${SECONDS}" -lt "${deadline}" ]; do
+            body=$(curl -fsS --retry 3 --retry-delay 5 \
+              -H "Authorization: Bearer ${DEPLOY_API_KEY}" \
+              -H "Accept: application/json" "${DEPLOY_STATUS_URL}" 2>/dev/null) || {
+              echo "Could not read the deploy list, retrying..."
+              sleep 20
+              continue
+            }
+
+            # The list is `[{"deploy": {...}}, ...]`; take the newest deploy of this commit.
+            row=$(jq -c --arg sha "${COMMIT_SHA}" '
+              [ .[] | (.deploy // .) | select(.commit.id == $sha) ] | first // empty
+            ' <<<"${body}")
+
+            if [ -z "${row}" ]; then
+              echo "No deploy for ${COMMIT_SHA} yet (is auto-deploy on?). Waiting..."
+              sleep 20
+              continue
+            fi
+
+            id=$(jq -r '.id' <<<"${row}")
+            status=$(jq -r '.status' <<<"${row}")
+            if [ "${status}" != "${last}" ]; then
+              echo "Deploy ${id}: ${status}"
+              last="${status}"
+            fi
+
+            case "${status}" in
+              live)
+                echo "::notice::Deploy ${id} is live."
+                exit 0
+                ;;
+              build_failed | update_failed | pre_deploy_failed | canceled | deactivated)
+                echo "::error::Deploy ${id} ended as ${status}."
+                exit 1
+                ;;
+            esac
+            sleep 20
+          done
+
+          echo "::error::The deploy of ${COMMIT_SHA} did not go live within 25 minutes (last status: ${last:-none})."
+          exit 1
+
+      - name: Check /healthz on the live service
+        if: ${{ steps.gate.outputs.proceed == 'true' && env.DEPLOY_SERVICE_URL != '' }}
+        run: |
+          set -euo pipefail
+          url="${DEPLOY_SERVICE_URL%/}/healthz"
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 "${url}" >/dev/null 2>&1; then
+              echo "::notice::/healthz answered."
+              exit 0
+            fi
+            echo "Attempt ${attempt}: /healthz did not answer yet."
+            sleep 10
+          done
+          echo "::error::/healthz did not answer after the deploy went live."
+          exit 1
