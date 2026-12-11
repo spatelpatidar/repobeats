@@ -10,7 +10,7 @@ Every input of the Action. The same options exist on the command line (see [Loca
 | `user` | current repo owner | Only needed when `repo` is a bare name. |
 | `repo` | current repository | `owner/name`, or a bare name together with `user`. |
 | `card` | `activity` | `activity`, `languages`, `contributors`, `overview`, `graph`, `streak`, `stats`, `pin`, `gist` or `trophy`. See [Cards](README.md#cards). |
-| `theme` | `light` | `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `aurora`, `neon-nights`, `sunset`, `emerald`, `ultraviolet`, `cyber-lime`, `crimson`, `gold-rush`, `bubblegum`, `mint-fresh`, `sky-pop`, `citrus`. See [Themes and colors](themes-and-colors.md). |
+| `theme` | the card's first theme (`light`; `github` on the graph) | `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `aurora`, `neon-nights`, `sunset`, `emerald`, `ultraviolet`, `cyber-lime`, `crimson`, `gold-rush`, `bubblegum`, `mint-fresh`, `sky-pop`, `citrus`. See [Themes and colors](themes-and-colors.md). |
 | `colors` | empty | 4 or 5 hex codes. Replaces `theme`. See [Custom colors](themes-and-colors.md#custom-colors). |
 | `animate` | `true` | `false` writes a static card. See [Animation](animation.md). |
 | `size` | `medium` | Width: `small` (610px), `medium` (814px), `large` (1221px). Height follows the card. |

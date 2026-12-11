@@ -4,9 +4,9 @@
 //! keeps a list of its own, and `/themes?card=graph` serves this one, so a theme
 //! added here shows up on the graph only.
 //!
-//! The list also holds the themes of
+//! The list is the themes of
 //! [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph)
-//! (MIT), so a theme name that works there works here.
+//! (MIT), so a theme name that works there and is listed here works here too.
 //!
 //! To add a graph theme, add one entry to [`GRAPH_THEMES`]. The `theme`
 //! parameter, its error message, the `/themes?card=graph` response and the
@@ -34,83 +34,6 @@ pub struct GraphTheme {
 }
 
 pub const GRAPH_THEMES: &[GraphTheme] = &[
-    GraphTheme {
-        id: "light",
-        name: "Light",
-        background: "transparent",
-        border: "rgba(0,0,0,0.15)",
-        text: "#24292f",
-        title: "#ec4899",
-        line: "#406CC4",
-        point: "#ec4899",
-        area: "#406CC4",
-    },
-    GraphTheme {
-        id: "dark",
-        name: "Dark",
-        background: "#0d1117",
-        border: "#30363d",
-        text: "#e6edf3",
-        title: "#ec4899",
-        line: "#406CC4",
-        point: "#ec4899",
-        area: "#406CC4",
-    },
-    GraphTheme {
-        id: "github-dimmed",
-        name: "GitHub Dimmed",
-        background: "#22272e",
-        border: "#444c56",
-        text: "#adbac7",
-        title: "#e275ad",
-        line: "#406CC4",
-        point: "#e275ad",
-        area: "#406CC4",
-    },
-    GraphTheme {
-        id: "dracula",
-        name: "Dracula",
-        background: "#282a36",
-        border: "#44475a",
-        text: "#f8f8f2",
-        title: "#ff79c6",
-        line: "#406CC4",
-        point: "#ff79c6",
-        area: "#406CC4",
-    },
-    GraphTheme {
-        id: "nord",
-        name: "Nord",
-        background: "#2e3440",
-        border: "#4c566a",
-        text: "#eceff4",
-        title: "#88c0d0",
-        line: "#406CC4",
-        point: "#88c0d0",
-        area: "#406CC4",
-    },
-    GraphTheme {
-        id: "tokyo-night",
-        name: "Tokyo Night",
-        background: "#1a1b26",
-        border: "#414868",
-        text: "#c0caf5",
-        title: "#bb9af7",
-        line: "#406CC4",
-        point: "#bb9af7",
-        area: "#406CC4",
-    },
-    GraphTheme {
-        id: "solarized-light",
-        name: "Solarized Light",
-        background: "#fdf6e3",
-        border: "#d6cfb9",
-        text: "#586e75",
-        title: "#d33682",
-        line: "#406CC4",
-        point: "#d33682",
-        area: "#406CC4",
-    },
     // From github-readme-activity-graph (MIT, see THIRD_PARTY_NOTICES.md). The ones
     // it shares by name with the themes above (dracula, nord, tokyo-night) are not
     // repeated, so those keep the colors they always had.
@@ -491,7 +414,7 @@ pub const GRAPH_THEMES: &[GraphTheme] = &[
 ];
 
 impl GraphTheme {
-    /// The first theme in [`GRAPH_THEMES`].
+    /// The first theme in [`GRAPH_THEMES`], `github`.
     pub const DEFAULT: Self = GRAPH_THEMES[0];
 
     /// Finds a theme by id. Case-insensitive, and `_` or a space count as `-`.
@@ -503,7 +426,7 @@ impl GraphTheme {
             .copied()
     }
 
-    /// `light, dark, ...`, for error messages.
+    /// `github, github-light, ...`, for error messages.
     pub fn id_list() -> String {
         GRAPH_THEMES
             .iter()
@@ -581,7 +504,7 @@ mod tests {
 
     #[test]
     fn the_github_readme_activity_graph_themes_are_there() {
-        assert!(GRAPH_THEMES.len() >= 40);
+        assert!(GRAPH_THEMES.len() >= 30);
         for id in [
             "github-dark",
             "radical",
@@ -593,8 +516,8 @@ mod tests {
             assert!(GraphTheme::parse(id).is_some(), "{id}");
         }
         // The first entry stays the default, and the older themes keep their colors.
-        assert_eq!(GRAPH_THEMES[0].id, "light");
-        assert_eq!(GraphTheme::parse("dracula").unwrap().background, "#282a36");
+        assert_eq!(GRAPH_THEMES[0].id, "github");
+        assert_eq!(GraphTheme::parse("radical").unwrap().background, "#141321");
         assert_eq!(
             GraphTheme::parse("github-compact").unwrap().background,
             "transparent"
@@ -603,10 +526,7 @@ mod tests {
 
     #[test]
     fn parse_is_forgiving_about_case_and_separators() {
-        assert_eq!(
-            GraphTheme::parse(" Tokyo_Night ").unwrap().id,
-            "tokyo-night"
-        );
+        assert_eq!(GraphTheme::parse(" Tokyo_Day ").unwrap().id, "tokyo-day");
         assert!(GraphTheme::parse("neon").is_none());
     }
 }

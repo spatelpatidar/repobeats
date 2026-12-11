@@ -447,8 +447,8 @@ fn colors_and_theme_apply() {
         assert!(svg.contains(color), "missing {color}");
     }
     assert!(render("days=5&hide_border=true").contains(r#"stroke="none""#));
-    let dark = render("days=5&theme=dracula");
-    assert!(dark.contains("#282a36"));
+    let dark = render("days=5&theme=radical");
+    assert!(dark.contains("#141321"));
 }
 
 #[test]
@@ -482,9 +482,9 @@ fn unknown_graph_themes_are_rejected_and_the_error_lists_the_graph_themes() {
 
 #[test]
 fn a_color_parameter_still_wins_over_the_graph_theme() {
-    let svg = render("days=5&theme=dracula&bg_color=010203");
+    let svg = render("days=5&theme=radical&bg_color=010203");
     assert!(svg.contains("#010203"));
-    assert!(!svg.contains("#282a36"));
+    assert!(!svg.contains("#141321"));
 }
 
 #[test]
