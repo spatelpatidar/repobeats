@@ -4,7 +4,7 @@
 //!
 //! | Parameter      | Meaning                                              | Default          |
 //! | -------------- | ---------------------------------------------------- | ---------------- |
-//! | `theme`        | One of the graph's own themes, see [`super::GRAPH_THEMES`] | `light`    |
+//! | `theme`        | One of the graph's own themes, see [`super::GRAPH_THEMES`] | `github`   |
 //! | `days`         | Days to plot, 1 to 365                               | `31`             |
 //! | `from`, `to`   | `YYYY-MM-DD` range, inclusive. Wins over `days`      |                  |
 //! | `area`         | Fill under the line                                  | `false`          |

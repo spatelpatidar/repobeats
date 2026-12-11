@@ -22,7 +22,7 @@ Set `user` and put the options in `graph_options` as a query string. A token is 
   with:
     card: graph
     user: spatelpatidar
-    theme: dracula
+    theme: radical
     graph_options: days=31&area=true&line=ff79c6&point=ffb86c
     token: ${{ secrets.GITHUB_TOKEN }}
     filename: graph.svg
@@ -60,7 +60,7 @@ To serve the graph over HTTP and embed a URL instead, see [Graph server](../grap
 - `theme` is read from the graph's own theme list (`GRAPH_THEMES`). No other card reads this list, and a theme added to another card's list does not appear on the graph.
 - The `colors` list is **not** used by this card. Use the per-part parameters above.
 - Parameter names follow github-readme-activity-graph where they exist (`username`, `days`, `custom_title`, `hide_title`, `hide_axis_titles`, `hide_border`, `bg_color`, `color`, `line`, `point`, `area_color`, `area`, `radius`, `height`).
-- Graph themes: `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, and the themes of [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph) (`github`, `github-light`, `github-compact`, `github-dark`, `github-dark-dimmed`, `gruvbox`, `gotham`, `rogue`, `xcode`, `radical`, `coral`, `react`, `react-dark`, `lucent`, `chartreuse-dark`, `minimal`, `material-palenight`, `green`, `noctis-minimus`, `one-dark`, `monokai`, `elegant`, `aqua`, `synthwave-84`, `merko`, `vue`, `tokyo-day`, `high-contrast`, `cobalt`, `material`, `nightowl`, `modern-lilac`, `arctic`, `espresso`). `dracula`, `nord` and `tokyo-night` keep the colors they had here. To add one, add an entry to `GRAPH_THEMES` in `src/card/graph/theme.rs`. See [Themes and colors](../themes-and-colors.md).
+- Graph themes: the themes of [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph) (`github` is the default, then `github-light`, `github-compact`, `github-dark`, `github-dark-dimmed`, `gruvbox`, `gotham`, `rogue`, `xcode`, `radical`, `coral`, `react`, `react-dark`, `lucent`, `chartreuse-dark`, `minimal`, `material-palenight`, `green`, `noctis-minimus`, `one-dark`, `monokai`, `elegant`, `aqua`, `synthwave-84`, `merko`, `vue`, `tokyo-day`, `high-contrast`, `cobalt`, `material`, `nightowl`, `modern-lilac`, `arctic` and `espresso`). To add one, add an entry to `GRAPH_THEMES` in `src/card/graph/theme.rs`. See [Themes and colors](../themes-and-colors.md).
 
 ## API cost
 

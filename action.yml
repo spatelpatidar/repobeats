@@ -25,7 +25,7 @@ inputs:
   theme:
     description: "`light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `aurora`, `neon-nights`, `sunset`, `emerald`, `ultraviolet`, `cyber-lime`, `crimson`, `gold-rush`, `bubblegum`, `mint-fresh`, `sky-pop` or `citrus` (for the activity, contributors and overview cards). The graph, languages, streak, stats, pin, gist and trophy cards read this from their own theme lists (the streak card has 167)."
     required: false
-    default: light
+    default: ""
   colors:
     description: "Custom colors, 4 or 5 hex codes separated by commas. Replaces `theme`. The position sets the role: 0 background (or `transparent`), 1 primary (titles, header, Issues, contributors), 2 secondary (Pull Requests), 3 text, 4 tertiary (Pushes, optional). Example: `0d1117,58a6ff,bc8cff,e6edf3,f78166`. Write the codes without `#`, or quote the whole value, because YAML treats `#` as a comment."
     required: false

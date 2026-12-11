@@ -1495,11 +1495,7 @@ const REPO = 'https://github.com/spatelpatidar/repobeats';
 // without '#', or '00000000' for transparent.
 let THEMES = [];
 
-const THEME_NAMES = {
-    'github-dimmed': 'GitHub Dimmed',
-    'tokyo-night': 'Tokyo Night',
-    'solarized-light': 'Solarized Light',
-};
+const THEME_NAMES = {};
 
 const DEFAULT_DAYS = 31;
 const DEFAULT_HEIGHT = 420;
@@ -1545,7 +1541,7 @@ const el = {
 
 const state = {
     username: '',
-    theme: { id: 'light', name: 'Light', bg: '00000000', border: 'd0d7de', title: 'ec4899', color: '24292f', line: '406cc4', point: 'ec4899', area: '406cc4' },
+    theme: { id: 'github', name: 'GitHub', bg: '293036', border: 'ffffff', title: 'ffffff', color: 'ffffff', line: '9ecbff', point: 'f97583', area: '9ecbff' },
     rendered: false, // whether the draw-in animation already played
     objectUrl: '',
     requestId: 0,
@@ -1621,7 +1617,7 @@ const dateRange = () => {
 // animation off once it has played, so changing a color does not replay it.
 const graphParams = (forPreview) => {
     const params = new URLSearchParams({ username: state.username });
-    if (state.theme.id !== 'light') params.set('theme', state.theme.id);
+    if (state.theme.id !== (THEMES[0] ? THEMES[0].id : 'github')) params.set('theme', state.theme.id);
     // Colors added under Advanced options, in the order of the menu
     for (const { name } of COLOR_PROPS) {
         const value = colorProps.get(name);
