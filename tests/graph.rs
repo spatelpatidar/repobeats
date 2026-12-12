@@ -451,6 +451,39 @@ fn colors_and_theme_apply() {
     assert!(dark.contains("#141321"));
 }
 
+/// The opening tag of the title text.
+fn title_tag(svg: &str) -> &str {
+    let class = svg.find(r#"class="sans header""#).expect("no title");
+    let start = svg[..class].rfind("<text").unwrap();
+    &svg[start..start + svg[start..].find('>').unwrap()]
+}
+
+#[test]
+fn title_color_falls_back_to_color_then_the_theme() {
+    // Like github-readme-activity-graph: `title_color`, then `color`, then the
+    // theme. github-light has a black title, so `color` must win over it.
+    let themed = render("days=5&theme=github-light&color=38bdf8");
+    assert!(
+        title_tag(&themed).contains("#38bdf8"),
+        "{}",
+        title_tag(&themed)
+    );
+
+    let explicit = render("days=5&theme=github-light&color=38bdf8&title_color=a855f7");
+    assert!(
+        title_tag(&explicit).contains("#a855f7"),
+        "{}",
+        title_tag(&explicit)
+    );
+
+    let plain = render("days=5&theme=github-light");
+    assert!(
+        title_tag(&plain).contains("#000000"),
+        "{}",
+        title_tag(&plain)
+    );
+}
+
 #[test]
 fn every_graph_theme_renders_with_its_own_colors() {
     for theme in GRAPH_THEMES {

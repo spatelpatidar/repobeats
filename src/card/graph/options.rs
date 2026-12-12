@@ -18,7 +18,7 @@
 //! | `hide_border`  | No border                                            | `false`          |
 //! | `radius`       | Corner radius, 0 to 16 (clamped)                     | `0`              |
 //! | `height`       | Height in card units, 200 to 600 (clamped)           | `420`            |
-//! | `bg_color`, `border_color`, `color`, `title_color`, `line`, `point`, `area_color` | Hex colors, `#` optional. `bg_color` also takes `transparent` or a gradient `angle,hex,hex` (up to four colors). Each one replaces that part of the theme. | from the theme |
+//! | `bg_color`, `border_color`, `color`, `title_color`, `line`, `point`, `area_color` | Hex colors, `#` optional. `bg_color` also takes `transparent` or a gradient `angle,hex,hex` (up to four colors). Each one replaces that part of the theme. `title_color` falls back to `color`, then to the theme, as in github-readme-activity-graph. | from the theme |
 
 use chrono::NaiveDate;
 
