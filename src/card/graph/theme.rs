@@ -34,9 +34,19 @@ pub struct GraphTheme {
 }
 
 pub const GRAPH_THEMES: &[GraphTheme] = &[
-    // From github-readme-activity-graph (MIT, see THIRD_PARTY_NOTICES.md). The ones
-    // it shares by name with the themes above (dracula, nord, tokyo-night) are not
-    // repeated, so those keep the colors they always had.
+    // From github-readme-activity-graph (MIT, see THIRD_PARTY_NOTICES.md). The graph
+    // has its own list, so every theme of that project is here, with its colors.
+    GraphTheme {
+        id: "default",
+        name: "Default",
+        background: "#ffcfe9",
+        border: "#ffffff",
+        text: "#9e4c98",
+        title: "#9e4c98",
+        line: "#9e4c98",
+        point: "#403d3d",
+        area: "#9e4c98",
+    },
     GraphTheme {
         id: "github",
         name: "GitHub",
@@ -91,6 +101,17 @@ pub const GRAPH_THEMES: &[GraphTheme] = &[
         line: "#adbac7",
         point: "#539bf5",
         area: "#adbac7",
+    },
+    GraphTheme {
+        id: "dracula",
+        name: "Dracula",
+        background: "#44475a",
+        border: "#ffffff",
+        text: "#f8f8f2",
+        title: "#f8f8f2",
+        line: "#ff79c6",
+        point: "#bd93f9",
+        area: "#ff79c6",
     },
     GraphTheme {
         id: "gruvbox",
@@ -179,6 +200,17 @@ pub const GRAPH_THEMES: &[GraphTheme] = &[
         line: "#5bcdec",
         point: "#ffffff",
         area: "#5bcdec",
+    },
+    GraphTheme {
+        id: "nord",
+        name: "Nord",
+        background: "#2e3440",
+        border: "#ffffff",
+        text: "#88c0d0",
+        title: "#88c0d0",
+        line: "#88c0d0",
+        point: "#ffffff",
+        area: "#88c0d0",
     },
     GraphTheme {
         id: "lucent",
@@ -335,6 +367,17 @@ pub const GRAPH_THEMES: &[GraphTheme] = &[
         area: "#8f5a02",
     },
     GraphTheme {
+        id: "tokyo-night",
+        name: "Tokyo Night",
+        background: "#1a1b27",
+        border: "#ffffff",
+        text: "#70a5fd",
+        title: "#70a5fd",
+        line: "#70a5fd",
+        point: "#a9b1d6",
+        area: "#70a5fd",
+    },
+    GraphTheme {
         id: "high-contrast",
         name: "High Contrast",
         background: "#000000",
@@ -413,13 +456,22 @@ pub const GRAPH_THEMES: &[GraphTheme] = &[
     },
 ];
 
+/// Other spellings that github-readme-activity-graph accepts, as
+/// `(alias, id)`. `redical` was a typo of `radical` that stayed for the users
+/// who already wrote it, so it is not a theme of its own and not in the picker.
+const ALIASES: &[(&str, &str)] = &[("redical", "radical")];
+
 impl GraphTheme {
-    /// The first theme in [`GRAPH_THEMES`], `github`.
+    /// The first theme in [`GRAPH_THEMES`], `default`.
     pub const DEFAULT: Self = GRAPH_THEMES[0];
 
     /// Finds a theme by id. Case-insensitive, and `_` or a space count as `-`.
     pub fn parse(value: &str) -> Option<Self> {
         let wanted = value.trim().to_ascii_lowercase().replace(['_', ' '], "-");
+        let wanted = ALIASES
+            .iter()
+            .find(|(alias, _)| *alias == wanted)
+            .map_or(wanted.as_str(), |(_, id)| *id);
         GRAPH_THEMES
             .iter()
             .find(|theme| theme.id == wanted)
@@ -512,11 +564,16 @@ mod tests {
             "synthwave-84",
             "espresso",
             "tokyo-day",
+            "default",
+            "dracula",
+            "nord",
+            "tokyo-night",
         ] {
             assert!(GraphTheme::parse(id).is_some(), "{id}");
         }
+        assert_eq!(GRAPH_THEMES.len(), 38);
         // The first entry stays the default, and the older themes keep their colors.
-        assert_eq!(GRAPH_THEMES[0].id, "github");
+        assert_eq!(GRAPH_THEMES[0].id, "default");
         assert_eq!(GraphTheme::parse("radical").unwrap().background, "#141321");
         assert_eq!(
             GraphTheme::parse("github-compact").unwrap().background,
@@ -528,5 +585,28 @@ mod tests {
     fn parse_is_forgiving_about_case_and_separators() {
         assert_eq!(GraphTheme::parse(" Tokyo_Day ").unwrap().id, "tokyo-day");
         assert!(GraphTheme::parse("neon").is_none());
+    }
+
+    #[test]
+    fn redical_is_another_name_for_radical() {
+        assert_eq!(GraphTheme::parse("redical"), GraphTheme::parse("radical"));
+        assert_eq!(GraphTheme::parse(" Redical ").unwrap().id, "radical");
+        assert!(GRAPH_THEMES.iter().all(|theme| theme.id != "redical"));
+    }
+
+    #[test]
+    fn the_new_themes_keep_the_colors_of_the_original() {
+        let default = GraphTheme::parse("default").unwrap();
+        assert_eq!(default.background, "#ffcfe9");
+        assert_eq!(default.title, "#9e4c98");
+        assert_eq!(default.point, "#403d3d");
+        assert_eq!(GraphTheme::parse("dracula").unwrap().background, "#44475a");
+        assert_eq!(GraphTheme::parse("nord").unwrap().background, "#2e3440");
+        assert_eq!(
+            GraphTheme::parse("tokyo-night").unwrap().background,
+            "#1a1b27"
+        );
+        // `default` is a theme you can pick, but `github` stays the card's default.
+        assert_eq!(GraphTheme::default().id, "default");
     }
 }

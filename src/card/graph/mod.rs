@@ -1,6 +1,6 @@
 //! The graph card: everything it needs lives in this folder.
 //!
-//! - `theme.rs`: the graph's own themes ([`GRAPH_THEMES`], 34 of them)
+//! - `theme.rs`: the graph's own themes ([`GRAPH_THEMES`], 38 of them)
 //! - `options.rs`: the options read from a query ([`GraphOptions`])
 //! - `render.rs`: the SVG ([`render_graph`])
 //!
