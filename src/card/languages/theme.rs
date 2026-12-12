@@ -49,6 +49,14 @@ pub const LANGUAGE_THEMES: &[LanguageTheme] = &[
         border: "#e4e2e2",
     },
     LanguageTheme {
+        id: "default-repocard",
+        name: "Default Repocard",
+        title: "#2f80ed",
+        text: "#434d58",
+        background: "#fffefe",
+        border: "#e4e2e2",
+    },
+    LanguageTheme {
         id: "transparent",
         name: "Transparent",
         title: "#006aff",
@@ -623,6 +631,14 @@ pub const LANGUAGE_THEMES: &[LanguageTheme] = &[
         text: "#edae49",
         background: "#2b2d40",
         border: "#e1bc29",
+    },
+    LanguageTheme {
+        id: "ambient-gradient",
+        name: "Ambient Gradient",
+        title: "#ffffff",
+        text: "#ffffff",
+        background: "35,4158d0,c850c0,ffcc70",
+        border: "#e4e2e2",
     },
 ];
 
