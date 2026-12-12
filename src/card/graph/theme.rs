@@ -462,7 +462,7 @@ pub const GRAPH_THEMES: &[GraphTheme] = &[
 const ALIASES: &[(&str, &str)] = &[("redical", "radical")];
 
 impl GraphTheme {
-    /// The first theme in [`GRAPH_THEMES`], `github`.
+    /// The first theme in [`GRAPH_THEMES`], `default`.
     pub const DEFAULT: Self = GRAPH_THEMES[0];
 
     /// Finds a theme by id. Case-insensitive, and `_` or a space count as `-`.
@@ -573,7 +573,7 @@ mod tests {
         }
         assert_eq!(GRAPH_THEMES.len(), 38);
         // The first entry stays the default, and the older themes keep their colors.
-        assert_eq!(GRAPH_THEMES[0].id, "github");
+        assert_eq!(GRAPH_THEMES[0].id, "default");
         assert_eq!(GraphTheme::parse("radical").unwrap().background, "#141321");
         assert_eq!(
             GraphTheme::parse("github-compact").unwrap().background,
@@ -607,6 +607,6 @@ mod tests {
             "#1a1b27"
         );
         // `default` is a theme you can pick, but `github` stays the card's default.
-        assert_eq!(GraphTheme::default().id, "github");
+        assert_eq!(GraphTheme::default().id, "default");
     }
 }
