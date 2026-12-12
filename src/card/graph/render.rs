@@ -129,7 +129,9 @@ impl Colors {
                 pick(over.border, &base.border)
             },
             text: pick(over.text, &base.text),
-            title: pick(over.title, &base.title),
+            // Like github-readme-activity-graph: `title_color`, then `color`,
+            // then the theme's title color.
+            title: pick(over.title.or(over.text), &base.title),
             line: pick(over.line, &base.line),
             point: pick(over.point, &base.point),
             area: pick(over.area, &base.area),
