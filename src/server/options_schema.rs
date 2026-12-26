@@ -318,24 +318,30 @@ mod tests {
     #[test]
     fn the_schema_has_every_option_the_parsers_document() {
         let sources = [
-            (CardKind::Graph, include_str!("card/graph/options.rs")),
+            (CardKind::Graph, include_str!("../card/graph/options.rs")),
             (
                 CardKind::Languages,
-                include_str!("card/languages/options.rs"),
+                include_str!("../card/languages/options.rs"),
             ),
-            (CardKind::Overview, include_str!("card/overview/options.rs")),
-            (CardKind::Activity, include_str!("card/activity/options.rs")),
+            (
+                CardKind::Overview,
+                include_str!("../card/overview/options.rs"),
+            ),
+            (
+                CardKind::Activity,
+                include_str!("../card/activity/options.rs"),
+            ),
             (
                 CardKind::Contributors,
-                include_str!("card/contributors/options.rs"),
+                include_str!("../card/contributors/options.rs"),
             ),
-            (CardKind::Streak, include_str!("card/streak/options.rs")),
-            (CardKind::Stats, include_str!("card/stats/options.rs")),
-            (CardKind::Pin, include_str!("card/pin/options.rs")),
-            (CardKind::Gist, include_str!("card/gist/options.rs")),
-            (CardKind::Hero, include_str!("card/hero/options.rs")),
-            (CardKind::Chat, include_str!("card/chat/options.rs")),
-            (CardKind::Arcade, include_str!("card/arcade/options.rs")),
+            (CardKind::Streak, include_str!("../card/streak/options.rs")),
+            (CardKind::Stats, include_str!("../card/stats/options.rs")),
+            (CardKind::Pin, include_str!("../card/pin/options.rs")),
+            (CardKind::Gist, include_str!("../card/gist/options.rs")),
+            (CardKind::Hero, include_str!("../card/hero/options.rs")),
+            (CardKind::Chat, include_str!("../card/chat/options.rs")),
+            (CardKind::Arcade, include_str!("../card/arcade/options.rs")),
         ];
         for (kind, source) in sources {
             let schema = options_of(kind);
