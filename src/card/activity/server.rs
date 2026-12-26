@@ -1,8 +1,8 @@
 //! The HTTP side of the activity card: its routes, its page (`page.html`, next
 //! to this file), the card itself and the lists the API serves about it.
-//! `src/server.rs` merges [`routes`] and calls [`themes`], [`locales`] and
+//! `src/server/main.rs` merges [`routes`] and calls [`themes`], [`locales`] and
 //! [`options`]. How the query is read and the data is fetched are shared with
-//! the other repository cards, so they stay in `src/server.rs`.
+//! the other repository cards, so they stay in `src/server/main.rs`.
 
 use super::options_schema::repo_card;
 use super::*;

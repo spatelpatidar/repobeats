@@ -13,7 +13,7 @@
 //! - `page.html`: the page that builds the card URL, served at `/gist`
 //!
 //! The data is fetched by `Collector::gist` in `src/collector.rs`; the server around
-//! it is `src/server.rs`. The card is the gist card of
+//! it is `src/server/main.rs`. The card is the gist card of
 //! [github-readme-stats](https://github.com/anuraghazra/github-readme-stats)
 //! (`/api/gist`, MIT, see `THIRD_PARTY_NOTICES.md`).
 

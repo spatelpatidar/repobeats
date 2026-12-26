@@ -101,38 +101,38 @@ use repobeats::{
 };
 use serde::Serialize;
 
-#[path = "card/activity/server.rs"]
+#[path = "../card/activity/server.rs"]
 mod activity_server;
 mod api_access;
-#[path = "card/arcade/server.rs"]
+#[path = "../card/arcade/server.rs"]
 mod arcade_server;
-#[path = "card/chat/server.rs"]
+#[path = "../card/chat/server.rs"]
 mod chat_server;
-#[path = "card/contributors/server.rs"]
+#[path = "../card/contributors/server.rs"]
 mod contributors_server;
-#[path = "card/gist/server.rs"]
+#[path = "../card/gist/server.rs"]
 mod gist_server;
-#[path = "card/graph/server.rs"]
+#[path = "../card/graph/server.rs"]
 mod graph_server;
-#[path = "card/hero/server.rs"]
+#[path = "../card/hero/server.rs"]
 mod hero_server;
-#[path = "card/languages/server.rs"]
+#[path = "../card/languages/server.rs"]
 mod languages_server;
 mod options_schema;
-#[path = "card/overview/server.rs"]
+#[path = "../card/overview/server.rs"]
 mod overview_server;
-#[path = "card/pin/server.rs"]
+#[path = "../card/pin/server.rs"]
 mod pin_server;
-#[path = "card/stats/server.rs"]
+#[path = "../card/stats/server.rs"]
 mod stats_server;
-#[path = "card/streak/server.rs"]
+#[path = "../card/streak/server.rs"]
 mod streak_server;
-#[path = "card/trophy/server.rs"]
+#[path = "../card/trophy/server.rs"]
 mod trophy_server;
 use api_access::ApiAccess;
 use options_schema::options_of;
 
-/// The top bar and the footer that every page shares (`src/partials/`).
+/// The top bar and the footer that every page shares (`src/server/partials/`).
 const HEADER: &str = include_str!("partials/header.html");
 const FOOTER: &str = include_str!("partials/footer.html");
 const MOBILE: &str = include_str!("partials/mobile.html");
@@ -181,8 +181,8 @@ fn compose(page: &str) -> String {
     html
 }
 
-const LOGO: &str = include_str!("../assets/logo.svg");
-const MAINLOGO: &str = include_str!("../assets/main-logo.svg");
+const LOGO: &str = include_str!("../../assets/logo.svg");
+const MAINLOGO: &str = include_str!("../../assets/main-logo.svg");
 const MAX_CACHE_ENTRIES: usize = 500;
 /// One request fetches this many days, so every `days`, `from` and `to`
 /// choice for a user is answered from the same cached calendar.

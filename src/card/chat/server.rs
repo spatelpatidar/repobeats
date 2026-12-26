@@ -1,6 +1,6 @@
 //! The HTTP side of the chat card: its routes, its page (`page.html`, next
 //! to this file), the card and the lists the API serves about it.
-//! `src/server.rs` merges [`routes`] and calls [`themes`], [`locales`] and
+//! `src/server/main.rs` merges [`routes`] and calls [`themes`], [`locales`] and
 //! [`options`].
 
 use super::options_schema::{

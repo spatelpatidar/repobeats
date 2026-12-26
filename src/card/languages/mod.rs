@@ -9,7 +9,7 @@
 //! - `page.html`: the page that builds the card URL, served at `/languages`
 //!
 //! The data comes from `Collector::languages` and `Collector::user_languages`
-//! in `src/collector.rs`; the server around it is `src/server.rs`.
+//! in `src/collector.rs`; the server around it is `src/server/main.rs`.
 
 mod locale;
 mod options;

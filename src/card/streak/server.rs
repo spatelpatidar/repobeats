@@ -1,6 +1,6 @@
 //! The HTTP side of the streak card: its routes, its page (`page.html`, next
 //! to this file), how a query is read, the card and the lists the API serves
-//! about it. `src/server.rs` merges [`routes`] and calls [`themes`],
+//! about it. `src/server/main.rs` merges [`routes`] and calls [`themes`],
 //! [`locales`] and [`options`].
 
 use super::options_schema::{

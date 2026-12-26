@@ -9,7 +9,7 @@
 //! - `page.html`: the page that builds the card URL, served at `/overview`
 //!
 //! The data comes from `Collector::overview` in `src/collector.rs`; the
-//! server around it is `src/server.rs`. The panel, fonts and
+//! server around it is `src/server/main.rs`. The panel, fonts and
 //! helpers it shares with the activity and contributors cards are in
 //! `../render.rs` and `../render/helpers.rs`.
 

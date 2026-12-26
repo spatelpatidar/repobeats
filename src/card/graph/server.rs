@@ -1,6 +1,6 @@
 //! The HTTP side of the graph card: its routes, its page (`page.html`, next to
 //! this file), how a query is read, and the lists the API serves about it.
-//! `src/server.rs` merges [`routes`] into the server and calls [`themes`],
+//! `src/server/main.rs` merges [`routes`] into the server and calls [`themes`],
 //! [`locales`] and [`options`] for `/themes`, `/locales` and `/options`.
 
 use super::options_schema::{
