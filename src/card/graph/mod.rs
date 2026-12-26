@@ -9,7 +9,7 @@
 //! - `page.html`: the page that builds the card URL, served at `/`
 //!
 //! The data comes from `Collector::contributions` in `src/collector.rs` and
-//! the server around it is `src/server.rs`.
+//! the server around it is `src/server/main.rs`.
 
 mod locale;
 mod options;
