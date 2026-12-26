@@ -13,7 +13,7 @@
 //! - `page.html`: the page that builds the card URL, served at `/trophy`
 //!
 //! The data is fetched by `Collector::trophy` in `src/collector.rs`; the server
-//! around it is `src/server.rs`.
+//! around it is `src/server/main.rs`.
 //!
 //! The card is a port of
 //! [github-profile-trophy](https://github.com/ryo-ma/github-profile-trophy)
