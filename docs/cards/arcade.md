@@ -13,6 +13,7 @@ The contribution calendar of a GitHub profile, played as a game. The SVG animate
 | `tetris` | Pieces fall and stack above the calendar, one piece for every five active days. The busier a week, the more pieces land near it, so the skyline follows the year. The stack rests on a floor line, so the month names stay readable, and is cleared when the game is over. |
 | `race` | Seven cars, one per weekday, race along the calendar. The seven rows are the lanes and every day is a boost pad: the more commits that day, the faster the car crosses it. Speed follows the real commit count (on a log scale against your busiest day), not the colour level, so 16 commits are faster than 15. The weekday with the most contributions wins (`1st: Fri`). The race has no random part, so `seed` changes nothing. |
 | `fishing` | Every active day is a fish, as big and bright as its colour level. A fisherman searches the water with binoculars, his ship sails to where the most and biggest fish are, drops anchor, catches a few with its line, then moves to the next best spot until all are caught. Days without contributions are plankton. When all fish are caught the sea fills up again. |
+| `forest` | Every active day grows a plant: a sprout, bush, pine, fruit tree, big tree or giant. They are relative to your own year, so your busiest day is a giant whether it has 20 contributions or 200. A day never gets a plant bigger than its count. The legend shows your numbers. The sky is day or night by the theme; the plants keep their own colors. It is always drawn in 3D, so it takes no `view`. |
 
 <img alt="Crane, flat" src="../assets/arcade-crane.svg">
 <img alt="Crane, 3D" src="../assets/arcade-crane-3d.svg">
@@ -22,6 +23,7 @@ The contribution calendar of a GitHub profile, played as a game. The SVG animate
 <img alt="Tetris" src="../assets/arcade-tetris.svg">
 <img alt="Car race" src="../assets/arcade-race.svg">
 <img alt="Fishing" src="../assets/arcade-fishing.svg">
+<img alt="Code forest" src="../assets/arcade-forest.svg">
 
 ## Use it
 
@@ -53,7 +55,7 @@ HTTP server: `GET /arcade?username=YOUR_NAME&game=crane&view=3d`. Open `/arcade`
 
 | Name | Default | Notes |
 | --- | --- | --- |
-| `game` | `crane` | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race` or `fishing`. |
+| `game` | `crane` | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race`, `fishing` or `forest`. |
 | `view` | `flat` | `flat` or `3d`. Only the crane has `3d`, every other game is flat: a gantry rolls on rails, its trolley slides, the container is lowered. |
 | `theme` | `dark` | `dark`, `light`, `auto` (follows the viewer's system), `halloween`, `ocean`, `neon`, `dracula`, `github`, `github-dark`, `github-halloween`, `github-halloween-dark`, `dracula-green`. `github` and `github-halloween` use GitHub's own calendar colors and follow the viewer's light or dark setting. |
 | `speed` | `1` | 0.25 to 4. |
