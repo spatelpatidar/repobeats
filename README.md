@@ -76,7 +76,7 @@ A profile card for a README: your photo as a mosaic of cells that follows the re
 
 ### [`card: arcade`](docs/cards/arcade.md)
 
-The contribution calendar of a profile played as a game: a container crane (2D or 3D), a snake, a brick breaker, Pac-Man, Tetris, a car race or a fishing trip.
+The contribution calendar of a profile played as a game: a container crane (2D or 3D), a snake, a brick breaker, Pac-Man, Tetris, a car race, a fishing trip or a code forest.
 
 <img alt="Arcade card, 3D crane" src="docs/assets/arcade-crane-3d.svg">
 
@@ -152,7 +152,7 @@ Then embed the file:
 | [`gist`](docs/cards/gist.md) | One gist with its description, language, stars and forks, with the github-readme-stats themes. |
 | [`trophy`](docs/cards/trophy.md) | Ranked trophies for a GitHub profile, with the github-profile-trophy themes. |
 | [`hero`](docs/cards/hero.md) | A profile card: the photo as a mosaic that follows the real image, the name as a dot banner, the bio and the city. |
-| [`arcade`](docs/cards/arcade.md) | The contribution calendar as a container crane (2D or 3D), snake, brick breaker, Pac-Man, Tetris, car race or fishing game. |
+| [`arcade`](docs/cards/arcade.md) | The contribution calendar as a container crane (2D or 3D), snake, brick breaker, Pac-Man, Tetris, car race, fishing game or code forest. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides

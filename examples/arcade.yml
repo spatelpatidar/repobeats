@@ -2,7 +2,7 @@
 # (for a profile card that is your profile repository, USERNAME/USERNAME).
 #
 # card: arcade. The contribution calendar of a profile played as a game: a container crane
-# (flat or 3D), a snake, a brick breaker, Pac-Man, Tetris, a car race or a fishing trip.
+# (flat or 3D), a snake, a brick breaker, Pac-Man, Tetris, a car race, a fishing trip or a code forest.
 # Set user. A token is required.
 # All options go in arcade_options as one query string, joined with &.
 #
@@ -230,6 +230,17 @@ jobs:
           card: arcade
           arcade_options: game=fishing&theme=ocean
           filename: arcade-fishing.svg
+          output_action: commit
+
+      # game=forest: every active day grows a plant, with taller trees and more fruit on your busier days.
+      - name: Code forest
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: arcade
+          arcade_options: game=forest&theme=auto
+          filename: arcade-forest.svg
           output_action: commit
 
       # size sets the width. animate: false draws the finished calendar. Viewers with reduced
