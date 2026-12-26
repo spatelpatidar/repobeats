@@ -10,7 +10,7 @@
 //! - `page.html`: the page that builds the card URL, served at `/streak`
 //!
 //! The data comes from `Collector::streak_contributions` in `src/collector.rs`; the
-//! server around it is `src/server.rs`.
+//! server around it is `src/server/main.rs`.
 
 mod locale;
 mod options;
