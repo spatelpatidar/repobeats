@@ -2,7 +2,7 @@
 //!
 //! | Name          | Meaning                                            | Default  |
 //! |---------------|----------------------------------------------------|----------|
-//! | `game`        | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race` or `fishing` | `crane` |
+//! | `game`        | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race`, `fishing` or `forest` | `crane` |
 //! | `view`        | `flat` or `3d` (only the crane has `3d`)           | `flat`   |
 //! | `theme`       | One of [`super::ARCADE_THEMES`]                    | `dark`   |
 //! | `speed`       | 0.25 to 4; 0.5 is half speed                       | `1`      |
@@ -24,6 +24,7 @@ pub enum ArcadeGame {
     Tetris,
     Race,
     Fishing,
+    Forest,
 }
 
 /// One game of the arcade card. [`ARCADE_GAMES`] is the only list of them: the
@@ -60,7 +61,7 @@ const fn game(
     }
 }
 
-pub const ARCADE_GAMES: [ArcadeGameInfo; 7] = [
+pub const ARCADE_GAMES: [ArcadeGameInfo; 8] = [
     ArcadeGameInfo {
         options: &GAME_OPTIONS,
         ..game(
@@ -108,6 +109,12 @@ pub const ARCADE_GAMES: [ArcadeGameInfo; 7] = [
         "fishing",
         "Fishing",
         "Every active day is a fish, as big and bright as its color. A ship catches them all.",
+    ),
+    game(
+        ArcadeGame::Forest,
+        "forest",
+        "Code forest",
+        "Every active day grows a plant. Your busier days grow taller trees with more fruit.",
     ),
 ];
 
@@ -333,6 +340,7 @@ mod tests {
             ("tetris", ArcadeGame::Tetris),
             ("race", ArcadeGame::Race),
             ("FISHING", ArcadeGame::Fishing),
+            ("forest", ArcadeGame::Forest),
         ] {
             let options = ArcadeOptions::from_query(&format!("game={name}")).unwrap();
             assert_eq!(options.game, game, "{name}");
