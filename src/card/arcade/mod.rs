@@ -17,6 +17,7 @@
 //!   active days
 //! - `race/`: seven cars, one per weekday lane; active days are boost pads
 //! - `fishing/`: every active day is a fish and a boat catches them
+//! - `forest/`: every active day grows a plant on an isometric field
 //! - `crane/`: the container crane. `crane/mod.rs` has what both views share,
 //!   `crane/2d/` is the flat view and `crane/3d/` the isometric one
 //! - `server.rs`: the routes, the card and the API lists (part of
@@ -33,6 +34,7 @@
 mod bricks;
 mod crane;
 mod fishing;
+mod forest;
 mod options;
 mod pacman;
 mod race;
@@ -59,7 +61,8 @@ pub fn render_arcade(
     options: &ArcadeOptions,
 ) -> String {
     let scene = Scene::new(calendar, card, options);
-    if !card.animate {
+    // a still card is the plain calendar, except for the forest, which draws its own
+    if !card.animate && options.game != ArcadeGame::Forest {
         let grid = scene.grid(|_| String::new());
         return scene.page("the contribution calendar of the last year", &grid, "");
     }
@@ -71,5 +74,6 @@ pub fn render_arcade(
         ArcadeGame::Tetris => tetris::render(&scene, options),
         ArcadeGame::Race => race::render(&scene, options),
         ArcadeGame::Fishing => fishing::render(&scene, options),
+        ArcadeGame::Forest => forest::render(&scene, options, &calendar.login, card.animate),
     }
 }

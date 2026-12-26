@@ -87,7 +87,7 @@ inputs:
     required: false
     default: ''
   arcade_options:
-    description: "Only for `card: arcade`. URL query string with the arcade options, for example `game=crane&view=3d&theme=auto`. Supported: game (crane, snake, bricks, pacman, tetris, race, fishing), view (flat, 3d for the crane), theme (dark, light, auto, halloween, ocean, neon, dracula, github, github-dark, github-halloween, github-halloween-dark, dracula-green), speed (0.25 to 4), fill (layers, columns, weeks), pick (multiple, single: the crane carries a whole day or one block at a time), seed, hide_border. Set `user`. A token is required."
+    description: "Only for `card: arcade`. URL query string with the arcade options, for example `game=crane&view=3d&theme=auto`. Supported: game (crane, snake, bricks, pacman, tetris, race, fishing, forest), view (flat, 3d for the crane), theme (dark, light, auto, halloween, ocean, neon, dracula, github, github-dark, github-halloween, github-halloween-dark, dracula-green), speed (0.25 to 4), fill (layers, columns, weeks), pick (multiple, single: the crane carries a whole day or one block at a time), seed, hide_border. Set `user`. A token is required."
     required: false
     default: ''
   chat_options:

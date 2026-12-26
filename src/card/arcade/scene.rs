@@ -99,6 +99,11 @@ impl Scene {
         }
     }
 
+    /// Width of the SVG on the page.
+    pub(super) fn shown_width(&self) -> f64 {
+        self.shown_width
+    }
+
     /// Screen position of the centre of a grid slot, on the ground.
     pub fn pos(&self, col: f64, row: f64) -> (f64, f64) {
         match self.view {
@@ -267,7 +272,7 @@ impl Scene {
     }
 }
 
-fn escape(value: &str) -> String {
+pub(super) fn escape(value: &str) -> String {
     value
         .replace('&', "&amp;")
         .replace('<', "&lt;")
