@@ -52,6 +52,7 @@ impl Scene {
         // quantile thresholds, so one huge day does not flatten everything else
         let q = |p: usize| sorted.get(sorted.len() * p / 100).copied().unwrap_or(0);
         let cuts = [q(35), q(60), q(80), q(93)];
+        let busiest = sorted.last().copied().unwrap_or(0);
         // weeks start on Sunday, like the profile calendar
         let start = days
             .first()
@@ -63,8 +64,15 @@ impl Scene {
                 let level = if count == 0 {
                     0
                 } else {
-                    (1 + cuts.iter().filter(|&&cut| count > cut).count())
-                        .min(options.theme.level_count())
+                    let by_share = (1 + cuts.iter().filter(|&&cut| count > cut).count())
+                        .min(options.theme.level_count());
+                    // the busiest days are the darkest, also when a busy year
+                    // has the same big number day after day
+                    if count >= busiest {
+                        by_share.max(options.theme.level_count().min(count as usize))
+                    } else {
+                        by_share
+                    }
                 };
                 Cell {
                     col: (at / 7).min(53),
@@ -344,4 +352,32 @@ impl Track {
 
 pub fn xy(p: (f64, f64)) -> String {
     format!("{:.1},{:.1}", p.0, p.1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::card::CardOptions;
+    use chrono::NaiveDate;
+
+    fn levels(counts: &[u32]) -> Vec<usize> {
+        let first = NaiveDate::from_ymd_opt(2025, 3, 5).unwrap();
+        let calendar = ContributionCalendar {
+            login: "octocat".into(),
+            name: None,
+            days: (0..)
+                .zip(counts)
+                .map(|(i, &c)| (first + chrono::Duration::days(i), c))
+                .collect(),
+        };
+        let options = ArcadeOptions::from_query("theme=dark").unwrap();
+        let scene = Scene::new(&calendar, CardOptions::default(), &options);
+        scene.cells.iter().map(|c| c.level).collect()
+    }
+
+    #[test]
+    fn a_steady_busy_year_is_not_drawn_as_a_quiet_one() {
+        assert_eq!(levels(&[100, 100, 0, 100]), [5, 5, 0, 5]);
+        assert_eq!(levels(&[1, 1, 0, 1]), [1, 1, 0, 1]);
+    }
 }

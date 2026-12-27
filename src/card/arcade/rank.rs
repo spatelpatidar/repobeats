@@ -1,6 +1,6 @@
 //! Judges a day against the other days of the same profile, for the games that
 //! give every active day a shape of its own (forest, aquarium). A fixed
-//! commit count would leave quiet profiles without the biggest shape.
+//! contribution count would leave quiet profiles without the biggest shape.
 
 pub struct Ranks {
     cuts: Vec<u32>,
@@ -42,7 +42,21 @@ impl Ranks {
 
     /// The fewest contributions that reach this level, if any count does.
     pub fn from(&self, level: usize) -> Option<u32> {
-        (1..=self.busiest).find(|&count| self.level(count) == Some(level))
+        // the level never falls as the count grows, so halve the range: trying
+        // every count would hang on a day with millions of contributions
+        if self.busiest == 0 {
+            return None;
+        }
+        let (mut low, mut high) = (1, self.busiest);
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if self.level(middle) < Some(level) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        (self.level(low) == Some(level)).then_some(low)
     }
 
     /// The count above which a day is on the highest level by its share.
@@ -77,5 +91,11 @@ mod tests {
         assert_eq!(ranks.level(2), Some(2));
         assert_eq!(ranks.from(3), None);
         assert_eq!(Ranks::new([0, 0].into_iter(), &STEPS).from(1), None);
+    }
+
+    #[test]
+    fn a_huge_count_is_found_at_once() {
+        let ranks = Ranks::new([1, 2, 3, u32::MAX].into_iter(), &STEPS);
+        assert_eq!(ranks.from(4), Some(4));
     }
 }

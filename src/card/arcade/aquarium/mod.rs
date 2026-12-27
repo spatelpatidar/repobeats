@@ -361,7 +361,8 @@ fn days(s: &Scene, ranks: &Ranks, rng: &mut Rng, speed: f64, animate: bool) -> S
         let height = if ranks.busiest() > from {
             f64::from(c.count.saturating_sub(from)) / f64::from(ranks.busiest() - from)
         } else {
-            1.0
+            // every fish had the same number: a school, not one crowded line
+            1.0 - c.row as f64 / ROWS as f64
         };
         let x = 225.0 + part * 1350.0;
         let y = DEPTHS.0 - (DEPTHS.0 - DEPTHS.1) * height;
@@ -418,7 +419,7 @@ fn legend(ranks: &Ranks) -> String {
     // the card's text is monospace at 13px
     const CHAR: f64 = 7.8;
     const GAP: f64 = 22.0;
-    const NOTE: &str = "Higher fish = more commits";
+    const NOTE: &str = "Higher fish = more contributions";
     // the width of each icon
     const ICONS: [f64; 4] = [12.0, 22.0, 22.0, 30.0];
     let label = |text: &str| text.len() as f64 * CHAR;
