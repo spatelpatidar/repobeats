@@ -3,9 +3,10 @@
 //! more fruit it carries. The sky is a day sky on a light theme and a night sky
 //! on a dark one (`auto` and the GitHub themes follow the viewer's system).
 //!
-//! The plants are relative to the profile ([`Scale`]): the busiest day of the
+//! The plants are relative to the profile ([`Ranks`]): the busiest day of the
 //! year is a giant whether it has 20 contributions or 200.
 use super::options::ArcadeOptions;
+use super::rank::Ranks;
 use super::rng::Rng;
 use super::scene::{Cell, ROWS, Scene, escape};
 use super::theme::{ArcadeTheme, Palette};
@@ -59,56 +60,13 @@ const PLANTS: [Plant; 6] = [
 /// The share of the active days, in percent, below each step to a bigger plant.
 const STEPS: [usize; 5] = [30, 55, 75, 90, 97];
 
-/// Which plant a day gets, judged against the other days of the same profile.
-struct Scale {
-    cuts: [u32; 5],
-    busiest: u32,
-}
-
-impl Scale {
-    fn new(counts: impl Iterator<Item = u32>) -> Self {
-        let mut active: Vec<u32> = counts.filter(|&c| c > 0).collect();
-        active.sort_unstable();
-        // percentiles, so one huge day does not turn all the others into sprouts
-        // the biggest count among the days below the step
-        let at = |p: usize| {
-            let below = (active.len() * p / 100).saturating_sub(1);
-            active.get(below).copied().unwrap_or(0)
-        };
-        Scale {
-            cuts: STEPS.map(at),
-            busiest: active.last().copied().unwrap_or(0),
-        }
+/// Giants also differ among themselves: up to a quarter taller, at the busiest day.
+fn height(ranks: &Ranks, count: u32) -> f64 {
+    let (from, busiest) = (ranks.top_cut(), ranks.busiest());
+    if ranks.level(count) != Some(PLANTS.len()) || busiest <= from {
+        return 1.0;
     }
-
-    /// The plant of a day, counted from 1; `None` for a day without contributions.
-    /// The busiest day gets the biggest one. A day never gets a plant bigger than
-    /// its count, so a year of one or two contributions a day grows no trees.
-    fn plant(&self, count: u32) -> Option<usize> {
-        if count == 0 {
-            return None;
-        }
-        let by_share = if count >= self.busiest {
-            PLANTS.len()
-        } else {
-            1 + self.cuts.iter().filter(|&&cut| count > cut).count()
-        };
-        Some(by_share.min(count as usize))
-    }
-
-    /// Giants also differ among themselves: up to a quarter taller, at the busiest day.
-    fn height(&self, count: u32) -> f64 {
-        let from = self.cuts[4];
-        if self.plant(count) != Some(PLANTS.len()) || self.busiest <= from {
-            return 1.0;
-        }
-        1.0 + 0.25 * f64::from(count.saturating_sub(from)) / f64::from(self.busiest - from)
-    }
-
-    /// The fewest contributions that grow this plant, if any count does.
-    fn from(&self, kind: usize) -> Option<u32> {
-        (1..=self.busiest).find(|&count| self.plant(count) == Some(kind))
-    }
+    1.0 + 0.25 * f64::from(count.saturating_sub(from)) / f64::from(busiest - from)
 }
 
 fn trunk(out: &mut String, w: f64, h: f64) {
@@ -406,7 +364,7 @@ fn birds(speed: f64) -> String {
 
 /// What each plant means, in the colors of the theme: a centred row of icons
 /// and labels, spaced by the length of each label.
-fn legend(scale: &Scale) -> String {
+fn legend(ranks: &Ranks) -> String {
     // the card's text is monospace at 13px
     const CHAR: f64 = 7.8;
     const GAP: f64 = 18.0;
@@ -423,7 +381,7 @@ fn legend(scale: &Scale) -> String {
     let texts: Vec<String> = PLANTS
         .iter()
         .enumerate()
-        .map(|(i, p)| match scale.from(i + 1) {
+        .map(|(i, p)| match ranks.from(i + 1) {
             Some(from) => format!("{} {from}+", p.name),
             None => p.name.to_owned(),
         })
@@ -504,11 +462,11 @@ pub fn render(s: &Scene, options: &ArcadeOptions, login: &str, animate: bool) ->
     }
     out.push_str(&months(&s.cells));
 
-    let scale = Scale::new(s.cells.iter().map(|c| c.count));
+    let ranks = Ranks::new(s.cells.iter().map(|c| c.count), &STEPS);
     for c in &order {
         let (x, y) = ground(c);
         let size = 0.9 + rng.below(21) as f64 / 100.0;
-        let Some(kind) = scale.plant(c.count) else {
+        let Some(kind) = ranks.level(c.count) else {
             continue;
         };
         let shadow = PLANTS[kind - 1].shadow;
@@ -523,7 +481,7 @@ pub fn render(s: &Scene, options: &ArcadeOptions, login: &str, animate: bool) ->
         );
         let tree = format!(
             r##"<use href="#p{kind}" transform="scale({:.2})"/>"##,
-            size * scale.height(c.count)
+            size * height(&ranks, c.count)
         );
         if animate {
             let delay = (0.2 + c.col as f64 * 0.06) / speed;
@@ -541,7 +499,7 @@ pub fn render(s: &Scene, options: &ArcadeOptions, login: &str, animate: bool) ->
     if animate {
         out.push_str(&birds(speed));
     }
-    out.push_str(&legend(&scale));
+    out.push_str(&legend(&ranks));
     out.push_str("</g>");
     if !options.hide_border {
         let _ = write!(
@@ -560,27 +518,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_busiest_day_is_a_giant_whatever_its_count() {
-        for busiest in [6, 20, 200] {
-            let scale = Scale::new((1..=busiest).chain([0, 0]));
-            assert_eq!(scale.plant(busiest), Some(6), "{busiest}");
-            assert_eq!(scale.plant(1), Some(1), "{busiest}");
-            assert_eq!(scale.plant(0), None);
-        }
-    }
-
-    #[test]
-    fn a_quiet_year_grows_no_giant() {
-        let scale = Scale::new([1, 1, 1, 2].into_iter());
-        assert_eq!(scale.plant(2), Some(2));
-        assert_eq!(scale.plant(1), Some(1));
-        assert_eq!(scale.from(3), None);
-    }
-
-    #[test]
     fn one_huge_day_does_not_shrink_the_others() {
-        let scale = Scale::new((1..=100).map(|i| i % 10 + 1).chain([500]));
-        assert!(scale.plant(10) >= Some(5));
-        assert!(scale.height(500) > scale.height(10));
+        let ranks = Ranks::new((1..=100).map(|i| i % 10 + 1).chain([500]), &STEPS);
+        assert!(ranks.level(10) >= Some(5));
+        assert!(height(&ranks, 500) > height(&ranks, 10));
     }
 }

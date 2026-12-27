@@ -2,7 +2,7 @@
 //!
 //! | Name          | Meaning                                            | Default  |
 //! |---------------|----------------------------------------------------|----------|
-//! | `game`        | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race`, `fishing` or `forest` | `crane` |
+//! | `game`        | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race`, `fishing`, `forest` or `aquarium` | `crane` |
 //! | `view`        | `flat` or `3d` (only the crane has `3d`)           | `flat`   |
 //! | `theme`       | One of [`super::ARCADE_THEMES`]                    | `dark`   |
 //! | `speed`       | 0.25 to 4; 0.5 is half speed                       | `1`      |
@@ -25,6 +25,7 @@ pub enum ArcadeGame {
     Race,
     Fishing,
     Forest,
+    Aquarium,
 }
 
 /// One game of the arcade card. [`ARCADE_GAMES`] is the only list of them: the
@@ -61,7 +62,7 @@ const fn game(
     }
 }
 
-pub const ARCADE_GAMES: [ArcadeGameInfo; 8] = [
+pub const ARCADE_GAMES: [ArcadeGameInfo; 9] = [
     ArcadeGameInfo {
         options: &GAME_OPTIONS,
         ..game(
@@ -115,6 +116,12 @@ pub const ARCADE_GAMES: [ArcadeGameInfo; 8] = [
         "forest",
         "Code forest",
         "Every active day grows a plant. Your busier days grow taller trees with more fruit.",
+    ),
+    game(
+        ArcadeGame::Aquarium,
+        "aquarium",
+        "Aquarium",
+        "Active days are bubbles, water plants, coral and fish. The busier the day, the higher the fish swims.",
     ),
 ];
 
@@ -341,6 +348,7 @@ mod tests {
             ("race", ArcadeGame::Race),
             ("FISHING", ArcadeGame::Fishing),
             ("forest", ArcadeGame::Forest),
+            ("aquarium", ArcadeGame::Aquarium),
         ] {
             let options = ArcadeOptions::from_query(&format!("game={name}")).unwrap();
             assert_eq!(options.game, game, "{name}");
