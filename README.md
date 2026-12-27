@@ -1,10 +1,10 @@
 <p align="center">
-  <img alt="Repobeats" src="assets/main-logo.svg" width="250">
+  <img alt="Repobeats" src="assets/main-logo.svg" width="50%">
 </p>
 
 # Repobeats
 
-GitHub repository cards (activity, languages, contributors, overview), generated as SVG files by a GitHub Action in your own workflow.
+GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
 
 There is no sign-in, no GitHub App to install, no hosted service and no database. The Action runs on your runner as a prebuilt Docker image, reads the repository with a token you provide, and writes an SVG file. Your token and your repository data never go to a third party; the only network calls are to `api.github.com`.
 
@@ -23,11 +23,45 @@ Pushes, issues, pull requests, top contributors, change against the previous per
   <img alt="Activity card" src="https://raw.githubusercontent.com/spatelpatidar/repobeats/output/activity-light.svg">
 </picture>
 
+### [`card: arcade`](docs/cards/arcade.md)
+
+The contribution calendar of a profile played as a game: a container crane (2D or 3D), a snake, a brick breaker, Pac-Man, Tetris, a car race, a fishing trip, a code forest or an aquarium.
+
+<img alt="Arcade card, 3D crane" src="docs/assets/arcade-crane-3d.svg">
+
+### [`card: chat`](docs/cards/chat.md)
+
+A chat conversation about your profile: name and picture from GitHub, up to 5 messages from each side, 16 languages, 15 themes and six message-box layouts (default, WhatsApp, iMessage, Instagram, Telegram, Messenger).
+
+<img alt="Chat card" src="docs/assets/chat-default.svg">
+
 ### [`card: contributors`](docs/cards/contributors.md)
 
 Ranked contributors with a bar per person.
 
 <img alt="Contributors card" src="https://raw.githubusercontent.com/spatelpatidar/repobeats/output/contributors-dark.svg">
+
+### [`card: gist`](docs/cards/gist.md)
+
+One gist with its description, language, stars and forks, with the 75 themes of github-readme-stats.
+
+<img alt="Gist card" src="docs/assets/gist-radical.svg">
+
+### [`card: graph`](docs/cards/graph.md)
+
+Line graph of a GitHub profile's daily contributions (sample with made-up data).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/graph-dracula.svg">
+  <img alt="Contribution graph card" src="docs/assets/graph-light.svg">
+</picture>
+
+### [`card: hero`](docs/cards/hero.md)
+
+A profile card for a README: your photo as a mosaic of cells that follows the real image, your name as a dot-matrix banner, your bio and your city.
+
+<img alt="Hero card" src="docs/assets/hero-ember.svg">
+
 
 ### [`card: languages`](docs/cards/languages.md)
 
@@ -38,54 +72,6 @@ Language breakdown by bytes of code.
   <img alt="Languages card" src="https://raw.githubusercontent.com/spatelpatidar/repobeats/output/languages-light.svg">
 </picture>
 
-### [`card: streak`](docs/cards/streak.md)
-
-Total contributions, current streak and longest streak of a GitHub profile, with the 167 themes of github-readme-streak-stats.
-
-<img alt="Streak card" src="docs/assets/streak-radical.svg">
-
-### [`card: stats`](docs/cards/stats.md)
-
-Stars, commits, pull requests, issues, contributions and a rank of a GitHub profile, with the 75 themes of github-readme-stats.
-
-<img alt="Stats card" src="docs/assets/stats-radical.svg">
-
-### [`card: pin`](docs/cards/pin.md)
-
-One repository with its description, language, stars and forks, with the 75 themes of github-readme-stats.
-
-<img alt="Pin card" src="docs/assets/pin-radical.svg">
-
-### [`card: gist`](docs/cards/gist.md)
-
-One gist with its description, language, stars and forks, with the 75 themes of github-readme-stats.
-
-<img alt="Gist card" src="docs/assets/gist-radical.svg">
-
-### [`card: trophy`](docs/cards/trophy.md)
-
-Ranked trophies for a GitHub profile, a port of github-profile-trophy with its 25 themes.
-
-<img alt="Trophy card" src="docs/assets/trophy-default.svg">
-
-### [`card: hero`](docs/cards/hero.md)
-
-A profile card for a README: your photo as a mosaic of cells that follows the real image, your name as a dot-matrix banner, your bio and your city.
-
-<img alt="Hero card" src="docs/assets/hero-ember.svg">
-
-### [`card: arcade`](docs/cards/arcade.md)
-
-The contribution calendar of a profile played as a game: a container crane (2D or 3D), a snake, a brick breaker, Pac-Man, Tetris, a car race, a fishing trip or a code forest.
-
-<img alt="Arcade card, 3D crane" src="docs/assets/arcade-crane-3d.svg">
-
-### [`card: chat`](docs/cards/chat.md)
-
-A chat conversation about your profile: name and picture from GitHub, up to 5 messages from each side, 16 languages, 15 themes and six message-box layouts (default, WhatsApp, iMessage, Instagram, Telegram, Messenger).
-
-<img alt="Chat card" src="docs/assets/chat-default.svg">
-
 ### [`card: overview`](docs/cards/overview.md)
 
 Stars, forks, open issues, watchers, license, last push, latest release.
@@ -95,14 +81,29 @@ Stars, forks, open issues, watchers, license, last push, latest release.
   <img alt="Overview card" src="https://raw.githubusercontent.com/spatelpatidar/repobeats/output/overview-light.svg">
 </picture>
 
-### [`card: graph`](docs/cards/graph.md)
+### [`card: pin`](docs/cards/pin.md)
 
-Line graph of a GitHub profile's daily contributions (sample with made-up data).
+One repository with its description, language, stars and forks, with the 75 themes of github-readme-stats.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/graph-dracula.svg">
-  <img alt="Contribution graph card" src="docs/assets/graph-light.svg">
-</picture>
+<img alt="Pin card" src="docs/assets/pin-radical.svg">
+
+### [`card: stats`](docs/cards/stats.md)
+
+Stars, commits, pull requests, issues, contributions and a rank of a GitHub profile, with the 75 themes of github-readme-stats.
+
+<img alt="Stats card" src="docs/assets/stats-radical.svg">
+
+### [`card: streak`](docs/cards/streak.md)
+
+Total contributions, current streak and longest streak of a GitHub profile, with the 167 themes of github-readme-streak-stats.
+
+<img alt="Streak card" src="docs/assets/streak-radical.svg">
+
+### [`card: trophy`](docs/cards/trophy.md)
+
+Ranked trophies for a GitHub profile, a port of github-profile-trophy with its 25 themes.
+
+<img alt="Trophy card" src="docs/assets/trophy-default.svg">
 
 Nineteen themes are built in on the activity, contributors and overview cards, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
 
@@ -152,7 +153,7 @@ Then embed the file:
 | [`gist`](docs/cards/gist.md) | One gist with its description, language, stars and forks, with the github-readme-stats themes. |
 | [`trophy`](docs/cards/trophy.md) | Ranked trophies for a GitHub profile, with the github-profile-trophy themes. |
 | [`hero`](docs/cards/hero.md) | A profile card: the photo as a mosaic that follows the real image, the name as a dot banner, the bio and the city. |
-| [`arcade`](docs/cards/arcade.md) | The contribution calendar as a container crane (2D or 3D), snake, brick breaker, Pac-Man, Tetris, car race, fishing game or code forest. |
+| [`arcade`](docs/cards/arcade.md) | The contribution calendar as a container crane (2D or 3D), snake, brick breaker, Pac-Man, Tetris, car race, fishing game, code forest or aquarium. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides
