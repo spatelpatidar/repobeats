@@ -4,7 +4,7 @@ use repobeats::{
     model::ContributionCalendar,
 };
 
-const QUERIES: [&str; 21] = [
+const QUERIES: [&str; 23] = [
     "game=crane",
     "game=crane&view=3d",
     "game=crane&fill=columns&speed=4",
@@ -26,6 +26,8 @@ const QUERIES: [&str; 21] = [
     "game=forest&speed=4&seed=3",
     "game=aquarium",
     "game=aquarium&speed=4&seed=3",
+    "game=city",
+    "game=city&speed=4&seed=3",
 ];
 
 fn calendar(days: u64, count: impl Fn(u64) -> u32) -> ContributionCalendar {
@@ -280,7 +282,9 @@ fn only_the_crane_has_a_3d_view() {
 #[test]
 fn every_game_follows_the_theme() {
     let data = busy_year();
-    for game in ["pacman", "tetris", "race", "fishing", "forest", "aquarium"] {
+    for game in [
+        "pacman", "tetris", "race", "fishing", "forest", "aquarium", "city",
+    ] {
         for theme in &ARCADE_THEMES {
             let svg = draw(
                 &data,
@@ -291,4 +295,36 @@ fn every_game_follows_the_theme() {
             assert_timelines_are_valid(&svg, &format!("{game} {}", theme.id));
         }
     }
+}
+
+/// Hundreds of contributions a day must not push a card out of shape.
+#[test]
+fn very_busy_years_still_draw_sane_cards() {
+    let calendars = [
+        calendar(365, |_| 500),
+        calendar(365, |i| (i * 37 % 1000) as u32),
+        calendar(365, |i| if i == 100 { 100_000 } else { (i % 3) as u32 }),
+        calendar(365, |_| u32::MAX),
+    ];
+    for data in &calendars {
+        for query in QUERIES {
+            let svg = draw(data, query, CardOptions::default());
+            assert!(svg.ends_with("</svg>"), "{query}");
+            assert!(!svg.contains("NaN") && !svg.contains("inf\""), "{query}");
+            // GitHub stops showing images over 5 MB
+            assert!(svg.len() < 3_000_000, "{query}: {} bytes", svg.len());
+            assert_timelines_are_valid(&svg, query);
+        }
+    }
+}
+
+#[test]
+fn a_city_tower_stops_at_forty_floors_and_shows_the_number() {
+    let data = calendar(30, |i| if i == 10 { 137 } else { 2 });
+    let svg = draw(&data, "game=city", CardOptions::default());
+    assert!(svg.contains(">137</text>"));
+    assert!(svg.contains("137 contributions on"));
+    // forty floors of 4.4 is the tallest roof
+    assert!(svg.contains("M0 -176.0l14.3"));
+    assert!(!svg.contains("M0 -180.4l14.3 11.5l15.9 -4.4l"));
 }
