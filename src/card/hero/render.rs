@@ -311,8 +311,8 @@ pub fn render_hero(data: &HeroData, card: CardOptions, options: &HeroOptions) ->
     let _ = write!(svg, "<style>.m{{font-family:{MONO}}}.b{{font-weight:700}}");
     if card.animate {
         svg.push_str(
-            ".dot{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.2,.8,.2,1) both}\
-             @keyframes pop{from{opacity:0;transform:scale(.4)}}\
+            ".dot{transform-box:fill-box;transform-origin:center;animation:pop 12s cubic-bezier(.2,.8,.2,1) infinite backwards}\
+             @keyframes pop{0%{opacity:0;transform:scale(.4)}4%,93%{opacity:1;transform:scale(1)}97%,100%{opacity:0;transform:scale(.4)}}\
              .in{animation:rise .6s ease-out both}\
              @keyframes rise{from{opacity:0;transform:translateY(6px)}}\
              .cell{animation:cell 12s infinite backwards}\
