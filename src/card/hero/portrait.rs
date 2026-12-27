@@ -194,7 +194,7 @@ fn find_head(base: &RgbImage, background: Rgb) -> Option<(u32, u32, u32)> {
                 distance(Rgb(p[0], p[1], p[2]), background) > 0.14
             });
             let left = filled.next()?;
-            Some((left, filled.last().unwrap_or(left)))
+            Some((left, filled.next_back().unwrap_or(left)))
         })
         .collect();
     let top = rows.iter().position(Option::is_some)?;
