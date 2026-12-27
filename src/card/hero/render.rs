@@ -227,24 +227,49 @@ fn banner(
     svg.push_str("</g>");
 }
 
-fn portrait(svg: &mut String, portrait: &Portrait, x: f64, y: f64, theme: &HeroTheme) {
+fn portrait(
+    svg: &mut String,
+    portrait: &Portrait,
+    x: f64,
+    y: f64,
+    theme: &HeroTheme,
+    animate: bool,
+) {
     let pitch = PORTRAIT / portrait.cells as f64;
     let size = pitch * 0.88;
     let radius = size * 0.12;
     let _ = write!(svg, r#"<g class="portrait" fill="{}">"#, theme.dot_off);
-    for (index, color) in portrait.colors.iter().enumerate() {
-        // A cell of the group's own color needs no fill of its own.
-        let fill = if *color == theme.dot_off {
-            String::new()
+    let cells = portrait.cells;
+    // One group per diagonal, so the squares ripple in from the top left.
+    for diagonal in 0..cells * 2 - 1 {
+        if animate {
+            let _ = write!(
+                svg,
+                r#"<g class="cell" style="animation-delay:{}ms">"#,
+                diagonal * 20
+            );
         } else {
-            format!(r#" fill="{color}""#)
-        };
-        let _ = write!(
-            svg,
-            r#"<rect{fill} x="{:.2}" y="{:.2}" width="{size:.2}" height="{size:.2}" rx="{radius:.2}"/>"#,
-            x + pitch * (index % portrait.cells) as f64,
-            y + pitch * (index / portrait.cells) as f64
-        );
+            svg.push_str("<g>");
+        }
+        for row in 0..cells {
+            let Some(column) = diagonal.checked_sub(row).filter(|column| *column < cells) else {
+                continue;
+            };
+            let color = portrait.colors[row * cells + column];
+            // A cell of the group's own color needs no fill of its own.
+            let fill = if color == theme.dot_off {
+                String::new()
+            } else {
+                format!(r#" fill="{color}""#)
+            };
+            let _ = write!(
+                svg,
+                r#"<rect{fill} x="{:.2}" y="{:.2}" width="{size:.2}" height="{size:.2}" rx="{radius:.2}"/>"#,
+                x + pitch * column as f64,
+                y + pitch * row as f64
+            );
+        }
+        svg.push_str("</g>");
     }
     svg.push_str("</g>");
 }
@@ -290,6 +315,8 @@ pub fn render_hero(data: &HeroData, card: CardOptions, options: &HeroOptions) ->
              @keyframes pop{from{opacity:0;transform:scale(.4)}}\
              .in{animation:rise .6s ease-out both}\
              @keyframes rise{from{opacity:0;transform:translateY(6px)}}\
+             .cell{animation:cell 12s infinite backwards}\
+             @keyframes cell{0%{opacity:0}4%,93%{opacity:1}97%,100%{opacity:0}}\
              @media (prefers-reduced-motion:reduce){*{animation:none!important}}",
         );
     }
@@ -316,7 +343,7 @@ pub fn render_hero(data: &HeroData, card: CardOptions, options: &HeroOptions) ->
             }
             None => blank(options.cells, theme),
         };
-        portrait(&mut svg, &cells, PAD, PAD, theme);
+        portrait(&mut svg, &cells, PAD, PAD, theme, card.animate);
     }
 
     let lines = banner_lines(&banner_text(data, options), column_width);
