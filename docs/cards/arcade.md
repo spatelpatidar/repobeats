@@ -14,6 +14,7 @@ The contribution calendar of a GitHub profile, played as a game. The SVG animate
 | `race` | Seven cars, one per weekday, race along the calendar. The seven rows are the lanes and every day is a boost pad: the more commits that day, the faster the car crosses it. Speed follows the real commit count (on a log scale against your busiest day), not the colour level, so 16 commits are faster than 15. The weekday with the most contributions wins (`1st: Fri`). The race has no random part, so `seed` changes nothing. |
 | `fishing` | Every active day is a fish, as big and bright as its colour level. A fisherman searches the water with binoculars, his ship sails to where the most and biggest fish are, drops anchor, catches a few with its line, then moves to the next best spot until all are caught. Days without contributions are plankton. When all fish are caught the sea fills up again. |
 | `forest` | Every active day grows a plant: a sprout, bush, pine, fruit tree, big tree or giant. They are relative to your own year, so your busiest day is a giant whether it has 20 contributions or 200. A day never gets a plant bigger than its count. The legend shows your numbers. The sky is day or night by the theme; the plants keep their own colors. It is always drawn in 3D, so it takes no `view`. |
+| `aquarium` | The year is the sand floor of a fish tank, from left to right. A day without contributions is empty sand; active days are, from the quietest to the busiest, bubbles, water plants, coral and fish. A fish swims above its day, the higher the more contributions it had. The four are relative to your own year, so your busiest day is a fish whether it has 20 contributions or 200. The legend shows your numbers. |
 
 <img alt="Crane, flat" src="../assets/arcade-crane.svg">
 <img alt="Crane, 3D" src="../assets/arcade-crane-3d.svg">
@@ -24,6 +25,7 @@ The contribution calendar of a GitHub profile, played as a game. The SVG animate
 <img alt="Car race" src="../assets/arcade-race.svg">
 <img alt="Fishing" src="../assets/arcade-fishing.svg">
 <img alt="Code forest" src="../assets/arcade-forest.svg">
+<img alt="Aquarium" src="../assets/arcade-aquarium.svg">
 
 ## Use it
 
