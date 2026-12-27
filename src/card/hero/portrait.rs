@@ -103,7 +103,12 @@ impl Portrait {
     ) -> Self {
         let cells = cells.max(1);
         let base = square(&flatten(image));
-        let (background, frame, plain) = find_subject(&base);
+        let (background, subject_frame, plain) = find_subject(&base);
+        let frame = if plain {
+            find_head(&base, background).unwrap_or(subject_frame)
+        } else {
+            subject_frame
+        };
         let cropped = imageops::crop_imm(&base, frame.0, frame.1, frame.2, frame.2).to_image();
         // Sharpen first, so the edges of the face survive the shrinking.
         let sharp = imageops::unsharpen(&cropped, 1.2, 2);
@@ -162,15 +167,65 @@ impl Portrait {
                         // Half the stretched lightness, half its rank among
                         // the cells: the rank spreads the tones evenly, so a
                         // photo keeps the detail of its face.
-                        theme.tone(0.5 * contrast((light - low) / span) + 0.5 * rank(light))
+                        let tone = 0.5 * contrast((light - low) / span) + 0.5 * rank(light);
+                        // Seven flat shades, from shadow to highlight.
+                        theme.tone(((tone * 7.0) as usize).min(6) as f64 / 6.0)
                     }
                     PortraitColor::Original => *color,
                 };
-                theme.dot_off.mix(cell, *strength)
+                // A cell is a whole square or an empty one, never a blend.
+                if *strength > 0.5 { cell } else { theme.dot_off }
             })
             .collect();
         Self { cells, colors }
     }
+}
+
+/// On a plain background, the square around the head: from the top of the
+/// subject down to the neck, where the outline narrows before the shoulders.
+/// `None` when the outline has no neck.
+fn find_head(base: &RgbImage, background: Rgb) -> Option<(u32, u32, u32)> {
+    const GRID: u32 = 96;
+    let thumb = imageops::resize(base, GRID, GRID, FilterType::Triangle);
+    let rows: Vec<Option<(u32, u32)>> = (0..GRID)
+        .map(|y| {
+            let mut filled = (0..GRID).filter(|x| {
+                let p = thumb.get_pixel(*x, y);
+                distance(Rgb(p[0], p[1], p[2]), background) > 0.14
+            });
+            let left = filled.next()?;
+            Some((left, filled.next_back().unwrap_or(left)))
+        })
+        .collect();
+    let top = rows.iter().position(Option::is_some)?;
+    let (mut widest, mut span) = (0, (0, 0));
+    for (y, row) in rows.iter().enumerate().skip(top) {
+        let (left, right) = (*row)?;
+        let width = right - left + 1;
+        if width > widest {
+            (widest, span) = (width, (left, right));
+        } else if width * 4 < widest * 3 && y - top > widest as usize / 2 {
+            // Go on to the narrowest row, so the chin stays in.
+            let mut neck = y;
+            let span_of = |row: usize| rows.get(row).copied().flatten().map(|(l, r)| r - l);
+            while matches!((span_of(neck), span_of(neck + 1)), (Some(here), Some(next)) if next <= here)
+            {
+                neck += 1;
+            }
+            let extent = f64::from(widest.max((neck - top) as u32)) * 1.1;
+            let extent = extent.clamp(f64::from(GRID) * 0.2, f64::from(GRID));
+            let clamp = |start: f64| start.clamp(0.0, f64::from(GRID) - extent);
+            let x = clamp(f64::from(span.0 + span.1 + 1) / 2.0 - extent / 2.0);
+            let y = clamp(top as f64 - extent * 0.05);
+            let scale = f64::from(base.width()) / f64::from(GRID);
+            return Some((
+                (x * scale) as u32,
+                (y * scale) as u32,
+                ((extent * scale) as u32).max(1),
+            ));
+        }
+    }
+    None
 }
 
 /// An S-curve: darker darks and brighter lights, so the face has depth.
@@ -209,8 +264,10 @@ fn find_subject(base: &RgbImage) -> (Rgb, (u32, u32, u32), bool) {
         let pixel = thumb.get_pixel(x, y);
         Rgb(pixel[0], pixel[1], pixel[2])
     };
+    // The bottom edge is left out: shoulders usually run off it.
     let border: Vec<Rgb> = (0..GRID)
-        .flat_map(|i| [at(i, 0), at(i, GRID - 1), at(0, i), at(GRID - 1, i)])
+        .map(|x| at(x, 0))
+        .chain((0..GRID * 2 / 3).flat_map(|y| [at(0, y), at(GRID - 1, y)]))
         .collect();
     let background = average(&border);
     // A plain background is one color all around the photo. Anything else (a
