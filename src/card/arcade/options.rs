@@ -2,7 +2,7 @@
 //!
 //! | Name          | Meaning                                            | Default  |
 //! |---------------|----------------------------------------------------|----------|
-//! | `game`        | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race`, `fishing`, `forest` or `aquarium` | `crane` |
+//! | `game`        | `crane`, `snake`, `bricks`, `pacman`, `tetris`, `race`, `fishing`, `forest`, `aquarium` or `city` | `crane` |
 //! | `view`        | `flat` or `3d` (only the crane has `3d`)           | `flat`   |
 //! | `theme`       | One of [`super::ARCADE_THEMES`]                    | `dark`   |
 //! | `speed`       | 0.25 to 4; 0.5 is half speed                       | `1`      |
@@ -26,6 +26,7 @@ pub enum ArcadeGame {
     Fishing,
     Forest,
     Aquarium,
+    City,
 }
 
 /// One game of the arcade card. [`ARCADE_GAMES`] is the only list of them: the
@@ -62,7 +63,7 @@ const fn game(
     }
 }
 
-pub const ARCADE_GAMES: [ArcadeGameInfo; 9] = [
+pub const ARCADE_GAMES: [ArcadeGameInfo; 10] = [
     ArcadeGameInfo {
         options: &GAME_OPTIONS,
         ..game(
@@ -103,7 +104,7 @@ pub const ARCADE_GAMES: [ArcadeGameInfo; 9] = [
         ArcadeGame::Race,
         "race",
         "Car race",
-        "Seven cars, one per weekday. Every day is a boost pad: the more commits that day, the faster the car crosses it. The weekday with the most commits wins.",
+        "Seven cars, one per weekday. Every day is a boost pad: the more contributions that day, the faster the car crosses it. The weekday with the most contributions wins.",
     ),
     game(
         ArcadeGame::Fishing,
@@ -122,6 +123,12 @@ pub const ARCADE_GAMES: [ArcadeGameInfo; 9] = [
         "aquarium",
         "Aquarium",
         "Active days are bubbles, water plants, coral and fish. The busier the day, the higher the fish swims.",
+    ),
+    game(
+        ArcadeGame::City,
+        "city",
+        "Pixel city",
+        "Every active day builds a tower, one floor per contribution, up to 40. The biggest of those days show their number on top.",
     ),
 ];
 
@@ -173,11 +180,7 @@ pub const ARCADE_PICKS: [Choice<ArcadePick>; 2] = [
         "multiple",
         "Multiple: a whole day at a time",
     ),
-    choice(
-        ArcadePick::Single,
-        "single",
-        "Single: one block (commit) at a time",
-    ),
+    choice(ArcadePick::Single, "single", "Single: one block at a time"),
 ];
 
 pub const ARCADE_SPEED_MIN: f64 = 0.25;
@@ -349,6 +352,7 @@ mod tests {
             ("FISHING", ArcadeGame::Fishing),
             ("forest", ArcadeGame::Forest),
             ("aquarium", ArcadeGame::Aquarium),
+            ("city", ArcadeGame::City),
         ] {
             let options = ArcadeOptions::from_query(&format!("game={name}")).unwrap();
             assert_eq!(options.game, game, "{name}");

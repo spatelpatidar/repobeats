@@ -7,7 +7,7 @@
 //! - `options.rs`: the options read from a query ([`ArcadeOptions`])
 //! - `scene.rs`: the grid, the two projections and the SVG page
 //! - `rng.rs`: the seeded random numbers
-//! - `rank.rs`: judges a day against the others (forest, aquarium)
+//! - `rank.rs`: judges a day against the others (forest, aquarium, city)
 //!
 //! One folder per game, each with a `render` function:
 //!
@@ -20,6 +20,7 @@
 //! - `fishing/`: every active day is a fish and a boat catches them
 //! - `forest/`: every active day grows a plant on an isometric field
 //! - `aquarium/`: active days are bubbles, plants, coral and fish in a tank
+//! - `city/`: every active day builds a tower, one floor per contribution
 //! - `crane/`: the container crane. `crane/mod.rs` has what both views share,
 //!   `crane/2d/` is the flat view and `crane/3d/` the isometric one
 //! - `server.rs`: the routes, the card and the API lists (part of
@@ -35,6 +36,7 @@
 
 mod aquarium;
 mod bricks;
+mod city;
 mod crane;
 mod fishing;
 mod forest;
@@ -66,7 +68,10 @@ pub fn render_arcade(
 ) -> String {
     let scene = Scene::new(calendar, card, options);
     // a still card is the plain calendar, except for the games with their own scenery
-    let own_scenery = matches!(options.game, ArcadeGame::Forest | ArcadeGame::Aquarium);
+    let own_scenery = matches!(
+        options.game,
+        ArcadeGame::Forest | ArcadeGame::Aquarium | ArcadeGame::City
+    );
     if !card.animate && !own_scenery {
         let grid = scene.grid(|_| String::new());
         return scene.page("the contribution calendar of the last year", &grid, "");
@@ -81,5 +86,6 @@ pub fn render_arcade(
         ArcadeGame::Fishing => fishing::render(&scene, options),
         ArcadeGame::Forest => forest::render(&scene, options, &calendar.login, card.animate),
         ArcadeGame::Aquarium => aquarium::render(&scene, options, &calendar.login, card.animate),
+        ArcadeGame::City => city::render(&scene, options, &calendar.login, card.animate),
     }
 }
