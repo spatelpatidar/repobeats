@@ -1,6 +1,6 @@
 //! Seven cars, one per weekday, race along the calendar from the first week to the
 //! last. The seven rows of the calendar are the lanes and every active day is a
-//! boost pad: the more commits that day, the faster the car crosses it. A car that goes
+//! boost pad: the more contributions that day, the faster the car crosses it. A car that goes
 //! through a lot of busy days wins, so the winner is the weekday with the most
 //! contributions. Nothing is random, so `seed` does not change this game.
 //!
@@ -23,8 +23,8 @@ const STOP_AT: f64 = 1.8;
 /// How much slower the weakest lane is than the strongest, as a share of the race.
 const SPREAD: f64 = 0.16;
 
-/// Seconds a car needs for a cell: a boost pad is faster the more commits its day
-/// has. It follows the real count, not the colour level, so 16 commits are always
+/// Seconds a car needs for a cell: a boost pad is faster the more contributions its day
+/// has. It follows the real count, not the colour level, so 16 contributions are always
 /// a little faster than 15. The count is taken on a log scale against the busiest
 /// day of the year, so one huge day does not make every other day look empty.
 fn cross(count: u32, busiest: u32, step: f64) -> f64 {
@@ -39,15 +39,15 @@ fn cross(count: u32, busiest: u32, step: f64) -> f64 {
 pub fn render(s: &Scene, options: &ArcadeOptions) -> String {
     let step = STEP / options.speed;
     let cols = s.cols;
-    let mut commits = vec![[0u32; ROWS]; cols];
+    let mut counts = vec![[0u32; ROWS]; cols];
     for c in &s.cells {
-        commits[c.col][c.row] = c.count;
+        counts[c.col][c.row] = c.count;
     }
     let busiest = s.cells.iter().map(|c| c.count).max().unwrap_or(0);
 
-    // the score of a lane: all the commits of its weekday
+    // the score of a lane: all the contributions of its weekday
     let score: Vec<f64> = (0..ROWS)
-        .map(|row| commits.iter().map(|col| f64::from(col[row])).sum())
+        .map(|row| counts.iter().map(|col| f64::from(col[row])).sum())
         .collect();
     let (low, high) = score
         .iter()
@@ -73,7 +73,7 @@ pub fn render(s: &Scene, options: &ArcadeOptions) -> String {
         let mut t = lights + 0.6 * step;
         for col in 0..cols {
             enter[row][col] = t;
-            t += cross(commits[col][row], busiest, step) * drag[row];
+            t += cross(counts[col][row], busiest, step) * drag[row];
         }
         enter[row][cols] = t;
         finish[row] = t + 0.31 * step * drag[row];
@@ -193,7 +193,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn more_commits_always_means_a_faster_cell() {
+    fn more_contributions_always_means_a_faster_cell() {
         let busiest = 300;
         let times: Vec<f64> = (0..=busiest).map(|n| cross(n, busiest, 0.2)).collect();
         assert!(times.windows(2).all(|w| w[1] < w[0]), "16 must beat 15");

@@ -67,6 +67,10 @@ pub struct Step {
     pub from: usize,
 }
 
+/// With more trips than this, `pick=single` carries bigger pieces, or a year of
+/// busy days makes an SVG too heavy for GitHub.
+const MAX_TRIPS: usize = 800;
+
 /// The trips of the crane. With `pick=multiple` there is one per day. With
 /// `pick=single` a day gets one trip per block, one for each level up to its own,
 /// and the trips are mixed like containers loaded onto a ship: each time the crane
@@ -97,14 +101,15 @@ pub fn steps(s: &Scene, options: &ArcadeOptions, order: &[usize]) -> Vec<Step> {
         ArcadeFill::Columns => cell,
         ArcadeFill::Weeks => 0, // one group: the whole year
     };
+    let blocks = |i: usize| s.cells[i].level.min(s.cells[i].count as usize).max(1);
+    let most = if order.iter().map(|&i| blocks(i)).sum::<usize>() > MAX_TRIPS {
+        (MAX_TRIPS / order.len()).max(1)
+    } else {
+        usize::MAX
+    };
     // (day, blocks still to place, level of the day so far)
-    let mut open: Vec<(usize, usize, usize)> = order
-        .iter()
-        .map(|&i| {
-            let c = &s.cells[i];
-            (i, c.level.min(c.count as usize).max(1), 0)
-        })
-        .collect();
+    let mut open: Vec<(usize, usize, usize)> =
+        order.iter().map(|&i| (i, blocks(i).min(most), 0)).collect();
     let mut rng = Rng::new(options.seed ^ 0x5A17);
     let mut steps = Vec::new();
     while !open.is_empty() {
