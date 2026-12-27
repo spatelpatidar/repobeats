@@ -4,7 +4,7 @@ use repobeats::{
     model::ContributionCalendar,
 };
 
-const QUERIES: [&str; 19] = [
+const QUERIES: [&str; 21] = [
     "game=crane",
     "game=crane&view=3d",
     "game=crane&fill=columns&speed=4",
@@ -24,6 +24,8 @@ const QUERIES: [&str; 19] = [
     "game=fishing&speed=4&seed=3",
     "game=forest",
     "game=forest&speed=4&seed=3",
+    "game=aquarium",
+    "game=aquarium&speed=4&seed=3",
 ];
 
 fn calendar(days: u64, count: impl Fn(u64) -> u32) -> ContributionCalendar {
@@ -268,7 +270,7 @@ fn fishing_catches_every_fish_and_the_sea_refills() {
 #[test]
 fn only_the_crane_has_a_3d_view() {
     for game in [
-        "snake", "bricks", "pacman", "tetris", "race", "fishing", "forest",
+        "snake", "bricks", "pacman", "tetris", "race", "fishing", "forest", "aquarium",
     ] {
         let error = ArcadeOptions::from_query(&format!("game={game}&view=3d")).unwrap_err();
         assert!(error.to_string().contains("crane"), "{game}");
@@ -278,7 +280,7 @@ fn only_the_crane_has_a_3d_view() {
 #[test]
 fn every_game_follows_the_theme() {
     let data = busy_year();
-    for game in ["pacman", "tetris", "race", "fishing", "forest"] {
+    for game in ["pacman", "tetris", "race", "fishing", "forest", "aquarium"] {
         for theme in &ARCADE_THEMES {
             let svg = draw(
                 &data,
