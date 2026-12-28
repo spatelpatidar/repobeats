@@ -7,7 +7,7 @@ use super::options_schema::{ERROR, flag, look, number, one_of, size, target};
 use super::*;
 use repobeats::card::{
     ARCADE_FILLS, ARCADE_GAMES, ARCADE_PICKS, ARCADE_SPEED_MAX, ARCADE_SPEED_MIN, ARCADE_THEMES,
-    ARCADE_VIEWS, ArcadeOptions, Choice, render_arcade,
+    ARCADE_VIEWS, ArcadeOptions, Choice, arcade_icon, render_arcade,
 };
 use serde_json::{Value, json};
 
@@ -48,7 +48,7 @@ pub(crate) fn options() -> Vec<Value> {
     let d = ArcadeOptions::default();
     let games = ARCADE_GAMES
         .iter()
-        .map(|g| json!({ "id": g.id, "label": g.name }))
+        .map(|g| json!({ "id": g.id, "label": g.name, "icon": arcade_icon(g.id) }))
         .collect();
     let mut options = vec![
         target("username", true),
@@ -77,7 +77,10 @@ pub(crate) fn options() -> Vec<Value> {
 fn choices<T: Copy + PartialEq>(name: &str, all: &[Choice<T>], default: T) -> Value {
     let values = all
         .iter()
-        .map(|c| json!({ "id": c.id, "label": c.label }))
+        .map(|c| {
+            let icon = arcade_icon(&format!("{name}-{}", c.id));
+            json!({ "id": c.id, "label": c.label, "icon": icon })
+        })
         .collect();
     let default = all.iter().find(|c| c.value == default).map(|c| c.id);
     one_of(name, values, default)
@@ -93,6 +96,7 @@ pub(crate) fn game_list() -> Vec<serde_json::Value> {
                 "name": game.name,
                 "description": game.description,
                 "options": game.options,
+                "icon": arcade_icon(game.id),
             })
         })
         .collect()
