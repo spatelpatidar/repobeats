@@ -3,6 +3,7 @@
 
 use repobeats::card::{
     ARCADE_FILLS, ARCADE_GAMES, ARCADE_PICKS, ARCADE_THEMES, ARCADE_VIEWS, CARDS, CardKind,
+    arcade_icon,
 };
 use std::{fs, path::Path};
 
@@ -66,5 +67,19 @@ fn every_card_id_is_the_one_the_options_read() {
     for card in CARDS {
         let kind: CardKind = serde_json::from_value(card.id.into()).unwrap();
         assert_eq!(kind, card.kind, "{}", card.id);
+    }
+}
+
+#[test]
+fn every_game_and_crane_choice_has_an_icon() {
+    let games = ARCADE_GAMES.iter().map(|g| g.id.to_owned());
+    let views = ARCADE_VIEWS.iter().map(|c| format!("view-{}", c.id));
+    let fills = ARCADE_FILLS.iter().map(|c| format!("fill-{}", c.id));
+    let picks = ARCADE_PICKS.iter().map(|c| format!("pick-{}", c.id));
+    for key in games.chain(views).chain(fills).chain(picks) {
+        let icon = arcade_icon(&key).unwrap_or_else(|| panic!("no icon for {key}"));
+        assert!(icon.starts_with("data:image/svg+xml,%3Csvg"), "{key}");
+        // it goes into CSS `url("...")`
+        assert!(!icon.contains(['"', '#', '<']), "{key}");
     }
 }

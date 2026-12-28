@@ -26,7 +26,7 @@ pub use activity::{
 pub use arcade::{
     ARCADE_FILLS, ARCADE_GAMES, ARCADE_PICKS, ARCADE_SPEED_MAX, ARCADE_SPEED_MIN, ARCADE_THEMES,
     ARCADE_VIEWS, ArcadeFill, ArcadeGame, ArcadeGameInfo, ArcadeOptions, ArcadePick, ArcadeTheme,
-    ArcadeView, Choice, GAME_OPTIONS, find_arcade_theme, render_arcade,
+    ArcadeView, Choice, GAME_OPTIONS, arcade_icon, find_arcade_theme, render_arcade,
 };
 pub use chat::{
     AvatarSource, CHAT_LOCALES, CHAT_THEMES, ChatAvatar, ChatColors, ChatContent, ChatData,

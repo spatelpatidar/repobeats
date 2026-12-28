@@ -1553,7 +1553,13 @@ const syncGame = () => {
 const fillSelect = (id, entries) => {
     const select = $(id);
     const chosen = select.value;
-    select.replaceChildren(...entries.map((e) => new Option(e.label, e.id)));
+    select.replaceChildren(
+        ...entries.map((e) => {
+            const option = new Option(e.label, e.id);
+            if (e.icon) option.dataset.icon = e.icon;
+            return option;
+        }),
+    );
     select.value = chosen;
 };
 const getJson = async (url) => {
@@ -1691,7 +1697,7 @@ const init = async () => {
     }
     try {
         games = await getJson('/arcade/games');
-        fillSelect('game', games.map((g) => ({ id: g.id, label: g.name })));
+        fillSelect('game', games.map((g) => ({ id: g.id, label: g.name, icon: g.icon })));
         const { options: schema } = await getJson('/arcade/options');
         for (const option of schema) {
             if (['view', 'fill', 'pick'].includes(option.name)) fillSelect(option.name, option.values);

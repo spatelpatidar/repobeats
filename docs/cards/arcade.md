@@ -85,8 +85,8 @@ Every address the server has for this card. Replace `http://localhost:5100` with
 | `GET /options?card=arcade` | Every option of the card. | Yes |
 | `GET /options?card=arcade&option=OPTION` | One option, such as `theme` or `game`. | Yes |
 | `GET /themes?card=arcade` | Every theme with its colors. | No |
-| `GET /arcade/games` | Every game with its options. | No |
-| `GET /arcade/options` | Every option, for the dropdowns of the page. | No |
+| `GET /arcade/games` | Every game with its options and `icon` (an SVG data URI). | No |
+| `GET /arcade/options` | Every option, for the dropdowns of the page. Game, view, fill and pick values have an `icon`. | No |
 | `GET /arcade` | The page that builds the card URL. | No |
 
 An address that needs a key takes `Authorization: Bearer YOUR_KEY` (or `X-API-Key: YOUR_KEY`), see [API keys](../api-keys.md).
