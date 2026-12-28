@@ -4,6 +4,9 @@
 //! drops anchor, takes a few of the biggest with its line, weighs anchor and moves
 //! on to the next best spot. Days without contributions are plankton. When every
 //! fish is caught the sea fills up again.
+mod fish;
+
+use self::fish::{fish, size};
 use super::options::ArcadeOptions;
 use super::rng::Rng;
 use super::scene::{Scene, Track, xy};
@@ -137,7 +140,7 @@ pub fn render(s: &Scene, options: &ArcadeOptions) -> String {
     let dur = ((end + 4.0) * 100.0).round() / 100.0;
     // a whole number of waves in one loop
     let period = dur / (dur / SWELL_TIME).round();
-    let (sea, fish) = sea_and_fish(s, &mut rng, &caught, end, dur, period);
+    let (sea, school) = sea_and_fish(s, &mut rng, &caught, end, dur, period);
     let float = Float::new(&route, period, dur);
 
     let mut hooked = String::new();
@@ -146,7 +149,7 @@ pub fn render(s: &Scene, options: &ArcadeOptions) -> String {
             hooked,
             r#"<g opacity="0" transform="translate(0,{:.1}) rotate(-90)">{}{}</g>"#,
             6.0 * size(level),
-            fish_shape(level, ""),
+            fish(level),
             track.attr("opacity", dur, true)
         );
     }
@@ -174,7 +177,7 @@ pub fn render(s: &Scene, options: &ArcadeOptions) -> String {
 
     s.page(
         "every active day is a fish, the ship catches them all and the sea fills up again",
-        &format!("{sea}{fish}"),
+        &format!("{sea}{school}"),
         &body,
     )
 }
@@ -299,29 +302,6 @@ fn order(s: &Scene, rng: &mut Rng) -> Vec<usize> {
     order
 }
 
-/// Scale of a fish of a colour level.
-fn size(level: usize) -> f64 {
-    0.6 + 0.1 * level as f64
-}
-
-/// A fish facing right, centred on the origin, filled by the colour of its level.
-fn fish_shape(level: usize, extra: &str) -> String {
-    let k = size(level);
-    format!(
-        r##"<g class="l{level}"{extra}><ellipse rx="{:.1}" ry="{:.1}"/><path d="M{:.1},0L{:.1},{:.1}L{:.1},{:.1}Z"/><circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#0b1020"/></g>"##,
-        6.0 * k,
-        3.7 * k,
-        -4.5 * k,
-        -10.0 * k,
-        -4.2 * k,
-        -10.0 * k,
-        4.2 * k,
-        3.0 * k,
-        -0.9 * k,
-        0.9 * k
-    )
-}
-
 /// The water with its waves, and a fish (or a speck of plankton) for every day.
 fn sea_and_fish(
     s: &Scene,
@@ -375,12 +355,13 @@ fn sea_and_fish(
         slide(32.0, period * 0.6),
     );
 
-    let mut fish = String::new();
+    // `school` because `fish` is the function drawing one
+    let mut school = fish::defs();
     for (i, c) in s.cells.iter().enumerate() {
         let (x, y) = s.pos(c.col as f64, c.row as f64);
         if c.level == 0 {
             let _ = write!(
-                fish,
+                school,
                 r#"<circle class="l0" cx="{x:.1}" cy="{y:.1}" r="1.4" opacity=".7"/>"#
             );
             continue;
@@ -398,9 +379,9 @@ fn sea_and_fish(
         gone.at(end + 1.5, "0");
         gone.at(end + 3.0, "1");
         let _ = write!(
-            fish,
+            school,
             r#"<g class="blk" transform="translate({x:.1},{y:.1}){flip}">{}{}</g>"#,
-            fish_shape(c.level, ""),
+            fish(c.level),
             // the animated group is the fish itself, so the swim is added around it
             format_args!(
                 r#"<animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;2.5,-1;0,0;-2.5,1;0,0" dur="{swim:.1}s" begin="{from:.1}s" repeatCount="indefinite"/>{}"#,
@@ -408,7 +389,7 @@ fn sea_and_fish(
             )
         );
     }
-    (sea, fish)
+    (sea, school)
 }
 
 #[cfg(test)]
