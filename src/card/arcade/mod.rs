@@ -40,6 +40,7 @@ mod city;
 mod crane;
 mod fishing;
 mod forest;
+mod icons;
 mod options;
 mod pacman;
 mod race;
@@ -50,6 +51,7 @@ mod snake;
 mod tetris;
 mod theme;
 
+pub use icons::arcade_icon;
 pub use options::{
     ARCADE_FILLS, ARCADE_GAMES, ARCADE_PICKS, ARCADE_SPEED_MAX, ARCADE_SPEED_MIN, ARCADE_VIEWS,
     ArcadeFill, ArcadeGame, ArcadeGameInfo, ArcadeOptions, ArcadePick, ArcadeView, Choice,
