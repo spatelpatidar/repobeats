@@ -1,0 +1,119 @@
+# Copy to .github/workflows/metrics-achievements.yml in your profile repository.
+#
+# card: metrics_achievements. GitHub achievements with ranks (from lowlighter/metrics).
+# Set user. A token is required. Options go in metrics_achievements_options.
+# A classic token with read:org, read:project and read:packages fills every badge.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics achievements card
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  achievements:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Detailed badges of rank C and above.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          filename: metrics_achievements-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (light, dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          theme: dracula
+          filename: metrics_achievements-theme.svg
+          output_action: commit
+
+      # display: detailed (default) or compact.
+      - name: display
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: display=compact
+          filename: metrics_achievements-display.svg
+          output_action: commit
+
+      # threshold: lowest rank shown: S, A, B, C (default) or X (all, also locked).
+      - name: threshold
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: threshold=B
+          filename: metrics_achievements-threshold.svg
+          output_action: commit
+
+      # secrets: false hides the secret achievements.
+      - name: secrets
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: secrets=false
+          filename: metrics_achievements-secrets.svg
+          output_action: commit
+
+      # limit: most badges shown, 0 (default) for all.
+      - name: limit
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: limit=6
+          filename: metrics_achievements-limit.svg
+          output_action: commit
+
+      # only: show just these.
+      - name: only
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: only=developer,contributor,polyglot
+          filename: metrics_achievements-only.svg
+          output_action: commit
+
+      # ignored: leave these out.
+      - name: ignored
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: ignored=follower,octonaut
+          filename: metrics_achievements-ignored.svg
+          output_action: commit
+
+      # hide_border: no border.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_achievements
+          metrics_achievements_options: hide_border=true
+          filename: metrics_achievements-hide_border.svg
+          output_action: commit

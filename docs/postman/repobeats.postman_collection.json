@@ -5276,6 +5276,109 @@
       ]
     },
     {
+      "name": "metrics_achievements",
+      "item": [
+        {
+          "name": "Card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/achievements?username=octocat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "achievements"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Compact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/achievements?username=octocat&display=compact&threshold=B",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "achievements"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                },
+                {
+                  "key": "display",
+                  "value": "compact"
+                },
+                {
+                  "key": "threshold",
+                  "value": "B"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Data (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/achievements?username=octocat&format=json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "achievements"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Metrics cards list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "cards"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "hero",
       "item": [
         {
