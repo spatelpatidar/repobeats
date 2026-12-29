@@ -1,5 +1,6 @@
 //! The workflows in `examples/*.yml` are what other developers copy, so every option in
 //! them must be one the real parsers accept, and every theme one the cards know.
+use repobeats::card::{AchievementsOptions, parse_achievements_theme};
 use repobeats::card::{
     ArcadeOptions, CardStyle, ChatOptions, ChatTheme, GistOptions, GistTheme, GraphOptions,
     GraphTheme, HeroOptions, LanguageTheme, LanguagesOptions, PinOptions, PinTheme, StatsOptions,
@@ -90,6 +91,7 @@ fn parse_options(key: &str, value: &str) -> Result<(), String> {
         "pin_options" => check!(PinOptions),
         "gist_options" => check!(GistOptions),
         "trophy_options" => check!(TrophyOptions),
+        "metrics_achievements_options" => check!(AchievementsOptions),
         "hero_options" => check!(HeroOptions),
         "chat_options" => check!(ChatOptions),
         "style_options" => check!(CardStyle),
@@ -107,6 +109,7 @@ fn theme_is_known(card: &str, theme: &str) -> bool {
         "pin" => PinTheme::parse(theme).is_some(),
         "gist" => GistTheme::parse(theme).is_some(),
         "trophy" => find_trophy_theme(theme).is_some(),
+        "metrics_achievements" => parse_achievements_theme(theme).is_some(),
         "hero" => find_hero_theme(theme).is_some(),
         "chat" => ChatTheme::parse(theme).is_some(),
         // arcade reads its theme from the options string
@@ -115,7 +118,7 @@ fn theme_is_known(card: &str, theme: &str) -> bool {
 }
 
 /// card name -> example file
-const CARDS: [(&str, &str); 13] = [
+const CARDS: [(&str, &str); 14] = [
     ("activity", "activity.yml"),
     ("contributors", "contributors.yml"),
     ("overview", "overview.yml"),
@@ -129,6 +132,7 @@ const CARDS: [(&str, &str); 13] = [
     ("hero", "hero.yml"),
     ("arcade", "arcade.yml"),
     ("chat", "chat.yml"),
+    ("metrics_achievements", "metrics/achievements.yml"),
 ];
 
 fn example(file: &str) -> std::path::PathBuf {
@@ -215,7 +219,9 @@ fn steps_in_one_example_never_write_the_same_file() {
 fn every_option_name_in_the_examples_is_documented() {
     let docs = |card: &str| -> String {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs");
-        let mut text = fs::read_to_string(root.join("cards").join(format!("{card}.md"))).unwrap();
+        // `metrics_<name>` is documented in cards/metrics/<name>.md
+        let page = card.replace("metrics_", "metrics/");
+        let mut text = fs::read_to_string(root.join("cards").join(format!("{page}.md"))).unwrap();
         // shared options are described in these pages
         for shared in ["themes-and-colors.md", "cards/locales.md"] {
             text.push_str(&fs::read_to_string(root.join(shared)).unwrap());

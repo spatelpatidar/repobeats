@@ -4,7 +4,7 @@
 
 # Repobeats
 
-GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
+GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
 
 There is no sign-in, no GitHub App to install, no hosted service and no database. The Action runs on your runner as a prebuilt Docker image, reads the repository with a token you provide, and writes an SVG file. Your token and your repository data never go to a third party; the only network calls are to `api.github.com`.
 
@@ -154,6 +154,7 @@ Then embed the file:
 | [`trophy`](docs/cards/trophy.md) | Ranked trophies for a GitHub profile, with the github-profile-trophy themes. |
 | [`hero`](docs/cards/hero.md) | A profile card: the photo as a mosaic that follows the real image, the name as a dot banner, the bio and the city. |
 | [`arcade`](docs/cards/arcade.md) | The contribution calendar as a container crane (2D or 3D), snake, brick breaker, Pac-Man, Tetris, car race, fishing game, code forest, aquarium or pixel city. |
+| [`metrics_achievements`](docs/cards/metrics/achievements.md) | GitHub achievements with ranks, from lowlighter/metrics. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides
