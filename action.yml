@@ -118,4 +118,4 @@ inputs:
 
 runs:
   using: docker
-  image: docker://ghcr.io/spatelpatidar/repobeats:v0.4.9
+  image: docker://ghcr.io/spatelpatidar/repobeats:v0.4.10
