@@ -1,0 +1,26 @@
+query($login: String!) {
+  user(login: $login) {
+    createdAt
+    developer: repositories(privacy: PUBLIC, ownerAffiliations: OWNER) { totalCount }
+    forker: repositories(privacy: PUBLIC, isFork: true) { totalCount }
+    popular: repositories(first: 1, privacy: PUBLIC, ownerAffiliations: OWNER, orderBy: {field: STARGAZERS, direction: DESC}) {
+      nodes { stargazerCount }
+    }
+    sources: repositories(first: 100, privacy: PUBLIC, ownerAffiliations: OWNER, isFork: false, orderBy: {field: PUSHED_AT, direction: DESC}) {
+      nodes {
+        forkCount
+        languages(first: 10) { nodes { name } }
+        deployments { totalCount }
+      }
+    }
+    pullRequests { totalCount }
+    contributionsCollection { pullRequestReviewContributions { totalCount } }
+    gists { totalCount }
+    starredRepositories { totalCount }
+    followers { totalCount }
+    following { totalCount }
+    discussionsStarted: repositoryDiscussions { totalCount }
+    discussionsComments: repositoryDiscussionComments { totalCount }
+    discussionAnswers: repositoryDiscussionComments(onlyAnswers: true) { totalCount }
+  }
+}
