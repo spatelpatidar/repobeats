@@ -7,7 +7,7 @@ use super::options_schema::{ERROR, flag, look, number, one_of, size, target};
 use super::*;
 use repobeats::card::{
     ARCADE_FILLS, ARCADE_GAMES, ARCADE_PICKS, ARCADE_SPEED_MAX, ARCADE_SPEED_MIN, ARCADE_THEMES,
-    ARCADE_VIEWS, ArcadeOptions, Choice, arcade_icon, render_arcade,
+    ARCADE_VIEWS, ArcadeGameInfo, ArcadeOptions, Choice, arcade_icon, render_arcade,
 };
 use serde_json::{Value, json};
 
@@ -46,8 +46,8 @@ pub(crate) fn themes() -> Vec<Value> {
 /// The options of the card, for `GET /options?card=arcade`.
 pub(crate) fn options() -> Vec<Value> {
     let d = ArcadeOptions::default();
-    let games = ARCADE_GAMES
-        .iter()
+    let games = games_by_name()
+        .into_iter()
         .map(|g| json!({ "id": g.id, "label": g.name, "icon": arcade_icon(g.id) }))
         .collect();
     let mut options = vec![
@@ -86,10 +86,18 @@ fn choices<T: Copy + PartialEq>(name: &str, all: &[Choice<T>], default: T) -> Va
     one_of(name, values, default)
 }
 
+/// The games from A to Z, the order the lists of the API have. `ARCADE_GAMES`
+/// keeps the order in which the games were added.
+fn games_by_name() -> Vec<&'static ArcadeGameInfo> {
+    let mut games: Vec<_> = ARCADE_GAMES.iter().collect();
+    games.sort_by_key(|game| game.name);
+    games
+}
+
 /// The games of the card: `id`, `name`, `description` and `options`.
 pub(crate) fn game_list() -> Vec<serde_json::Value> {
-    ARCADE_GAMES
-        .iter()
+    games_by_name()
+        .into_iter()
         .map(|game| {
             serde_json::json!({
                 "id": game.id,
