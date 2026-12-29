@@ -9,6 +9,7 @@ mod graph;
 mod hero;
 mod languages;
 mod locale_code;
+mod metrics;
 mod options;
 mod overview;
 mod pin;
@@ -59,6 +60,17 @@ pub use languages::{
     ColorOverrides, LANGUAGE_LOCALES, LANGUAGE_THEMES, LanguageLayout, LanguageTheme,
     LanguagesLocale, LanguagesOptions, LanguagesSubject, MAX_LANGUAGES, MAX_WIDTH, MIN_WIDTH,
     StatsFormat, render_languages,
+};
+pub use metrics::{
+    METRICS_CARDS, MetricsCard,
+    achievements::{
+        ACHIEVEMENT_IDS, ACHIEVEMENTS_THEMES, Achievement, AchievementsData, AchievementsOptions,
+        AchievementsTheme, Display as AchievementsDisplay, MAX_LIMIT as ACHIEVEMENTS_MAX_LIMIT,
+        OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY,
+        RANKING_QUERY, Rank as AchievementRank, Ranking as AchievementsRanking, SPONSORS_QUERY,
+        achievements, parse_achievements_theme, rank as achievement_rank,
+        render_metrics_achievements, select as select_achievements,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,

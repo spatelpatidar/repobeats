@@ -1,0 +1,8 @@
+query($stars: String!, $followers: String!, $forks: String!, $created: String!) {
+  repo_rank: search(query: $stars, type: REPOSITORY, first: 0) { repositoryCount }
+  user_rank: search(query: $followers, type: USER, first: 0) { userCount }
+  forks_rank: search(query: $forks, type: REPOSITORY, first: 0) { repositoryCount }
+  created_rank: search(query: $created, type: USER, first: 0) { userCount }
+  all_repositories: search(query: "created:>1970", type: REPOSITORY, first: 0) { repositoryCount }
+  all_users: search(query: "created:>1970", type: USER, first: 0) { userCount }
+}

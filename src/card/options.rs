@@ -34,6 +34,9 @@ pub enum CardKind {
     Arcade,
     /// A user's profile told as a chat in the look of WhatsApp, iMessage, ...
     Chat,
+    /// The achievements card of lowlighter/metrics.
+    #[serde(rename = "metrics_achievements")]
+    MetricsAchievements,
 }
 
 /// One card: its id (`card=`), the name in the top bar and its route on the server.
@@ -60,7 +63,7 @@ const fn info(
 }
 
 /// Every card, in the order of the top bar.
-pub const CARDS: [CardInfo; 13] = [
+pub const CARDS: [CardInfo; 14] = [
     info(CardKind::Graph, "graph", "Graph", "/"),
     info(CardKind::Languages, "languages", "Languages", "/languages"),
     info(CardKind::Overview, "overview", "Overview", "/overview"),
@@ -79,6 +82,12 @@ pub const CARDS: [CardInfo; 13] = [
     info(CardKind::Hero, "hero", "Hero", "/hero"),
     info(CardKind::Arcade, "arcade", "Arcade", "/arcade"),
     info(CardKind::Chat, "chat", "Chat", "/chat"),
+    info(
+        CardKind::MetricsAchievements,
+        "metrics_achievements",
+        "Achievements",
+        "/metrics/achievements",
+    ),
 ];
 
 /// Every card id, as `a, b or c`.

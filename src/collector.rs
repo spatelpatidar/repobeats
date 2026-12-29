@@ -20,9 +20,11 @@ use tokio::task::JoinSet;
 
 use crate::{
     card::{
-        AvatarSource, ChatAvatar, ChatData, GIST_COUNTS_QUERY, GistData, HeroData,
-        MAX_REPOSITORY_PAGES, PinData, REPOSITORIES_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY,
-        UserStats, parse_repositories_page,
+        AchievementsData, AchievementsRanking, AvatarSource, ChatAvatar, ChatData,
+        GIST_COUNTS_QUERY, GistData, HeroData, MAX_REPOSITORY_PAGES, OCTOCAT_QUERY,
+        ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY,
+        REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY, UserStats,
+        parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -315,6 +317,69 @@ impl Collector {
         TrophyData::from_graphql(&data).with_context(|| {
             format!("GitHub returned 404 for trophy: user `{login}` does not exist")
         })
+    }
+
+    /// What the `metrics_achievements` card needs about `login`. The profile is
+    /// required; what needs an extra token scope is left out when refused.
+    pub async fn metrics_achievements(&self, login: &str) -> Result<AchievementsData> {
+        if !self.authenticated {
+            bail!(
+                "the metrics_achievements card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let variables = serde_json::json!({ "login": login });
+        let payload = serde_json::json!({ "query": PROFILE_QUERY, "variables": variables });
+        let data = self.graphql_data(&payload, "achievements", login).await?;
+        let mut data = AchievementsData::from_graphql(login, &data).with_context(|| {
+            format!("GitHub returned 404 for achievements: user `{login}` does not exist")
+        })?;
+
+        let count = async |query: &str, field: &str| {
+            let answer = self.optional_graphql(query, &variables, field).await?;
+            answer["user"][field]["totalCount"].as_u64()
+        };
+        data.organizations = count(ORGANIZATIONS_QUERY, "organizations").await;
+        data.projects = count(PROJECTS_QUERY, "projectsV2").await;
+        data.packages = count(PACKAGES_QUERY, "packages").await;
+        data.sponsoring = count(SPONSORS_QUERY, "sponsorshipsAsSponsor").await;
+
+        data.follows_octocat = self
+            .optional_graphql(OCTOCAT_QUERY, &serde_json::json!({}), "octocat")
+            .await
+            .and_then(|answer| {
+                let own = answer["viewer"]["login"]
+                    .as_str()?
+                    .eq_ignore_ascii_case(login);
+                Some(own && answer["user"]["viewerIsFollowing"].as_bool()?)
+            });
+        let keys: std::result::Result<Value, _> = self
+            .client
+            .get(format!("/users/{login}/gpg_keys"), None::<&()>)
+            .await;
+        data.gpg_key = keys
+            .ok()
+            .and_then(|keys| Some(!keys.as_array()?.is_empty()));
+        data.in_actions = std::env::var("GITHUB_ACTIONS").is_ok_and(|value| value == "true");
+        data.ranking = self
+            .optional_graphql(RANKING_QUERY, &data.ranking_variables(), "ranking")
+            .await
+            .and_then(|answer| AchievementsRanking::from_graphql(&answer));
+        Ok(data)
+    }
+
+    /// A GraphQL request a card can do without.
+    async fn optional_graphql(&self, query: &str, variables: &Value, what: &str) -> Option<Value> {
+        let payload = serde_json::json!({ "query": query, "variables": variables });
+        match self.client.graphql::<Value>(&payload).await {
+            Ok(mut answer) => Some(match answer.get_mut("data") {
+                Some(data) => data.take(),
+                None => answer,
+            }),
+            Err(error) => {
+                eprintln!("repobeats: {what} left out: {error}");
+                None
+            }
+        }
     }
 
     /// Every commit `login` ever authored, from the commit search.
