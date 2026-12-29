@@ -1698,6 +1698,8 @@ const init = async () => {
     try {
         games = await getJson('/arcade/games');
         fillSelect('game', games.map((g) => ({ id: g.id, label: g.name, icon: g.icon })));
+        // the page starts on the first game of the list; a card URL without `game=` stays the crane
+        $('game').value = games[0].id;
         const { options: schema } = await getJson('/arcade/options');
         for (const option of schema) {
             if (['view', 'fill', 'pick'].includes(option.name)) fillSelect(option.name, option.values);
