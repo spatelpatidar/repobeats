@@ -295,7 +295,9 @@ select.input.is-enhanced {
         sync();
     };
 
-    const run = () => document.querySelectorAll('select.input').forEach(enhance);
+    const run = () => document.querySelectorAll('select.input:not(.is-enhanced)').forEach(enhance);
+    // for a page that adds selects later, such as /metrics
+    window.enhanceSelects = run;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
     else run();
 })();

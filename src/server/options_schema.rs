@@ -191,6 +191,7 @@ pub fn options_of(kind: CardKind) -> Vec<Value> {
         CardKind::Hero => hero_server::options(),
         CardKind::Arcade => arcade_server::options(),
         CardKind::Chat => chat_server::options(),
+        CardKind::MetricsAchievements => achievements_server::options(),
     };
     options.extend(animation());
     options
@@ -202,8 +203,8 @@ mod tests {
     use crate::graph_server::parse_request;
     use crate::languages_server::parse_languages_request;
     use repobeats::card::{
-        ArcadeOptions, ChatOptions, GistOptions, HeroOptions, PinOptions, StatsOptions,
-        StreakOptions, TrophyOptions,
+        AchievementsOptions, ArcadeOptions, ChatOptions, GistOptions, HeroOptions, PinOptions,
+        StatsOptions, StreakOptions, TrophyOptions,
     };
 
     /// Runs `query` through the parsers the route of `kind` uses.
@@ -237,6 +238,7 @@ mod tests {
             CardKind::Hero => HeroOptions::from_query(query).map(drop),
             CardKind::Arcade => ArcadeOptions::from_query(query).map(drop),
             CardKind::Chat => ChatOptions::from_query(query).map(drop),
+            CardKind::MetricsAchievements => AchievementsOptions::from_query(query).map(drop),
         }
     }
 
@@ -342,6 +344,10 @@ mod tests {
             (CardKind::Hero, include_str!("../card/hero/options.rs")),
             (CardKind::Chat, include_str!("../card/chat/options.rs")),
             (CardKind::Arcade, include_str!("../card/arcade/options.rs")),
+            (
+                CardKind::MetricsAchievements,
+                include_str!("../card/metrics/achievements/options.rs"),
+            ),
         ];
         for (kind, source) in sources {
             let schema = options_of(kind);

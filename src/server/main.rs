@@ -86,10 +86,10 @@ use axum::{
 use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
-        ActivityTheme, CARDS, CardKind, CardOptions, CardSize, ChatData, ColorScheme,
-        ContributorsTheme, GistData, HeroData, OverviewTheme, PeriodDays, PinData, TrophyData,
-        UserStats, activity_theme_ids, card_ids, contributors_theme_ids, overview_theme_ids,
-        parse_activity_locale, parse_activity_theme, parse_contributors_locale,
+        AchievementsData, ActivityTheme, CARDS, CardKind, CardOptions, CardSize, ChatData,
+        ColorScheme, ContributorsTheme, GistData, HeroData, OverviewTheme, PeriodDays, PinData,
+        TrophyData, UserStats, activity_theme_ids, card_ids, contributors_theme_ids,
+        overview_theme_ids, parse_activity_locale, parse_activity_theme, parse_contributors_locale,
         parse_contributors_theme, parse_overview_locale, parse_overview_theme, render_graph_error,
     },
     collector::Collector,
@@ -101,6 +101,8 @@ use repobeats::{
 };
 use serde::Serialize;
 
+#[path = "../card/metrics/achievements/server.rs"]
+mod achievements_server;
 #[path = "../card/activity/server.rs"]
 mod activity_server;
 mod api_access;
@@ -118,6 +120,8 @@ mod graph_server;
 mod hero_server;
 #[path = "../card/languages/server.rs"]
 mod languages_server;
+#[path = "../card/metrics/server.rs"]
+mod metrics_server;
 mod options_schema;
 #[path = "../card/overview/server.rs"]
 mod overview_server;
@@ -167,6 +171,8 @@ fn compose(page: &str) -> String {
     };
     let links: Vec<_> = CARDS
         .iter()
+        // the metrics cards share the one "Metrics" link of the header
+        .filter(|card| !card.route.starts_with("/metrics/"))
         .map(|card| format!("<a href=\"{}\">{}</a>", card.route, card.name))
         .collect();
     let header = HEADER.replace("<!-- @cards -->", &links.join("\n        "));
@@ -249,6 +255,8 @@ struct App {
     heroes: Memo<HeroData>,
     /// A profile, its repositories and its picture, by lowercased login (for the chat card).
     chats: Memo<ChatData>,
+    /// What the achievements of a user are awarded from, by lowercased login.
+    achievements: Memo<AchievementsData>,
     /// Collectors with the spare tokens of the trophy card.
     spare_collectors: Vec<Collector>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
@@ -648,7 +656,7 @@ fn card_locales(kind: CardKind) -> Option<serde_json::Value> {
         CardKind::Pin => Some(pin_server::locales()),
         CardKind::Gist => Some(gist_server::locales()),
         CardKind::Chat => Some(chat_server::locales()),
-        CardKind::Hero | CardKind::Arcade => None,
+        CardKind::Hero | CardKind::Arcade | CardKind::MetricsAchievements => None,
     }
 }
 
@@ -805,6 +813,7 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
         CardKind::Overview => overview_server::themes(),
         CardKind::Activity => activity_server::themes(),
         CardKind::Contributors => contributors_server::themes(),
+        CardKind::MetricsAchievements => achievements_server::themes(),
     }
 }
 
@@ -865,6 +874,7 @@ async fn main() -> Result<()> {
         trophies: Memo::new(),
         heroes: Memo::new(),
         chats: Memo::new(),
+        achievements: Memo::new(),
         spare_collectors: ["GITHUB_TOKEN1", "GITHUB_TOKEN2"]
             .iter()
             .filter_map(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
@@ -891,6 +901,8 @@ async fn main() -> Result<()> {
         .merge(hero_server::routes())
         .merge(arcade_server::routes())
         .merge(chat_server::routes())
+        .merge(metrics_server::routes())
+        .merge(achievements_server::routes())
         .route("/locales", get(locales))
         .route("/cards", get(cards))
         .route("/options", get(options))
@@ -930,7 +942,8 @@ mod tests {
 
     #[test]
     fn every_page_gets_the_shared_top_bar_and_footer() {
-        let pages: [(&str, &LazyLock<String>); 12] = [
+        let pages: [(&str, &LazyLock<String>); 13] = [
+            ("/metrics", &metrics_server::PAGE),
             ("/", &graph_server::PAGE),
             ("/languages", &languages_server::PAGE),
             ("/streak", &streak_server::PAGE),
