@@ -1,3 +1,4 @@
 //! Tests of the cards in `src/card/metrics/`.
 
 mod achievements_card;
+mod activity_card;
