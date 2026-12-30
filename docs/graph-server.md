@@ -32,8 +32,9 @@ Then embed it:
 | `GET /trophy` | With `username=name` (or `user=name`), the trophy card as SVG (needs a token; options in [Trophy card](cards/trophy.md)). Without it, the page that builds the card. `/trophy.html` redirects. |
 | `GET /metrics` | The page that builds the metrics cards. |
 | `GET /metrics/achievements` | With `username=name` (or `user=name`), the achievements card as SVG (needs a token; options in [Achievements card](cards/metrics/achievements.md)). Without it, the `/metrics` page. |
+| `GET /metrics/activity` | With `username=name` (or `user=name`), the recent activity card as SVG, public events only (options in [Metrics activity card](cards/metrics/activity.md)). Without it, the `/metrics` page. |
 | `GET /metrics/cards` | JSON with every metrics card and the options of those that are built. No API key needed. |
-| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `streak`, `stats`, `pin`, `gist`, `trophy`, `overview`, `activity`, `contributors` or `metrics_achievements`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`, the streak card `STREAK_THEMES` (167), the stats card `STATS_THEMES` (75) the pin card `PIN_THEMES` (75) and the gist card `GIST_THEMES` (75). The activity, contributors and overview cards list their own themes only. |
+| `GET /themes?card=graph` | JSON with the themes of one card (`graph`, `languages`, `streak`, `stats`, `pin`, `gist`, `trophy`, `overview`, `activity`, `contributors`, `metrics_achievements` or `metrics_activity`; `graph` when `card` is left out), used by that card's page. The graph lists `GRAPH_THEMES`. The languages card lists `LANGUAGE_THEMES`, the streak card `STREAK_THEMES` (167), the stats card `STATS_THEMES` (75) the pin card `PIN_THEMES` (75) and the gist card `GIST_THEMES` (75). The activity, contributors and overview cards list their own themes only. |
 | `GET /healthz` | `ok`. |
 
 ## Errors

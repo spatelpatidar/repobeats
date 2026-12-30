@@ -7,6 +7,7 @@
 //! `page.html` in this folder are part of `repobeats-server`.
 
 pub mod achievements;
+pub mod activity;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MetricsCard {
@@ -37,7 +38,12 @@ pub const METRICS_CARDS: [MetricsCard; 45] = [
         group: GITHUB,
         ready: true,
     },
-    soon("activity", "Activity", GITHUB),
+    MetricsCard {
+        id: "activity",
+        name: "Activity",
+        group: GITHUB,
+        ready: true,
+    },
     soon("calendar", "Calendar", GITHUB),
     soon("code", "Code snippet", GITHUB),
     soon("contributors", "Contributors", GITHUB),

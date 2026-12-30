@@ -5379,6 +5379,96 @@
       ]
     },
     {
+      "name": "metrics_activity",
+      "item": [
+        {
+          "name": "Card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/activity?username=octocat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pushes and pull requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/activity?username=octocat&filter=push,pr&limit=8&timestamps=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                },
+                {
+                  "key": "filter",
+                  "value": "push,pr"
+                },
+                {
+                  "key": "limit",
+                  "value": "8"
+                },
+                {
+                  "key": "timestamps",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Data (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/activity?username=octocat&format=json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "hero",
       "item": [
         {

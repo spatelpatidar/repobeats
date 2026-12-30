@@ -1286,7 +1286,7 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
 
             <!-- Links -->
             <section class="links">
-                <a class="links__item" href="https://github.com/spatelpatidar/repobeats/blob/main/docs/cards/metrics/achievements.md">
+                <a class="links__item" id="docs-link" href="https://github.com/spatelpatidar/repobeats/blob/main/docs/cards/metrics/achievements.md">
                     <h3>Customization <span aria-hidden="true">↗</span></h3>
                     <p>Every option of the metrics cards.</p>
                 </a>
@@ -1417,6 +1417,7 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
     async function select(card) {
         current = card;
         $('picker-value').textContent = card.name;
+        $('docs-link').href = `https://github.com/spatelpatidar/repobeats/blob/main/docs/cards/metrics/${card.id}.md`;
         try {
             themes = await (await fetch('/themes?card=' + card.card)).json();
         } catch {
@@ -1481,7 +1482,7 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
             `          user: ${user}`,
             `          card: ${current.card}`,
         ];
-        const options = String(optionParams());
+        const options = String(optionParams()).replace(/%2C/g, ',');
         if (options) lines.push(`          ${current.card}_options: "${options}"`);
         lines.push(`          filename: ${current.card}.svg`, '          output_action: commit');
         return lines.join('\n');
