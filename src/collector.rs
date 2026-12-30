@@ -21,10 +21,10 @@ use tokio::task::JoinSet;
 use crate::{
     card::{
         AchievementsData, AchievementsRanking, AvatarSource, ChatAvatar, ChatData,
-        GIST_COUNTS_QUERY, GistData, HeroData, MAX_REPOSITORY_PAGES, OCTOCAT_QUERY,
-        ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY,
-        REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY, UserStats,
-        parse_repositories_page,
+        GIST_COUNTS_QUERY, GistData, HeroData, MAX_REPOSITORY_PAGES, MetricsActivityCandidate,
+        MetricsActivityData, MetricsActivityOptions, OCTOCAT_QUERY, ORGANIZATIONS_QUERY,
+        PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY, REPOSITORIES_QUERY,
+        SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY, UserStats, parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -368,6 +368,58 @@ impl Collector {
     }
 
     /// A GraphQL request a card can do without.
+    /// The recent events of `login` for the `metrics_activity` card. Pages are
+    /// read until the card is full; GitHub keeps 300 events at most. A push or
+    /// pull request is asked for once more, since its event no longer says what
+    /// it holds.
+    pub async fn metrics_activity(
+        &self,
+        login: &str,
+        options: &MetricsActivityOptions,
+    ) -> Result<MetricsActivityData> {
+        let now = Utc::now();
+        let limit = options.limit as usize;
+        let mut events = Vec::new();
+        for page in 1..=3 {
+            let route = format!("/users/{login}/events?per_page=100&page={page}");
+            let answer = match self.get_json(&route, "events").await {
+                Ok(answer) => answer,
+                Err(error) if page == 1 => return Err(error),
+                Err(error) => {
+                    eprintln!("repobeats: older events left out: {error:#}");
+                    break;
+                }
+            };
+            let list = answer.as_array().map(Vec::as_slice).unwrap_or_default();
+            for raw in list {
+                if events.len() == limit {
+                    break;
+                }
+                let Some(candidate) = MetricsActivityCandidate::read(raw, options, now) else {
+                    continue;
+                };
+                let extra = match candidate.request() {
+                    Some(route) => self
+                        .get_json(&route, "event details")
+                        .await
+                        .inspect_err(|error| {
+                            eprintln!("repobeats: details of an event left out: {error:#}");
+                        })
+                        .ok(),
+                    None => None,
+                };
+                events.extend(candidate.build(extra.as_ref(), options));
+            }
+            if events.len() == limit || list.len() < 100 {
+                break;
+            }
+        }
+        Ok(MetricsActivityData {
+            login: login.to_owned(),
+            events,
+        })
+    }
+
     async fn optional_graphql(&self, query: &str, variables: &Value, what: &str) -> Option<Value> {
         let payload = serde_json::json!({ "query": query, "variables": variables });
         match self.client.graphql::<Value>(&payload).await {
