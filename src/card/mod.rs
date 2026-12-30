@@ -71,6 +71,14 @@ pub use metrics::{
         achievements, parse_achievements_theme, rank as achievement_rank,
         render_metrics_achievements, select as select_achievements,
     },
+    activity::{
+        Candidate as MetricsActivityCandidate, Detail as MetricsActivityDetail,
+        EVENT_TYPES as METRICS_ACTIVITY_TYPES, Icon as MetricsActivityIcon,
+        Line as MetricsActivityLine, MAX_DAYS as METRICS_ACTIVITY_MAX_DAYS,
+        MAX_LIMIT as METRICS_ACTIVITY_MAX_LIMIT, MetricsActivityData, MetricsActivityEvent,
+        MetricsActivityOptions, Span as MetricsActivitySpan,
+        Visibility as MetricsActivityVisibility, render_metrics_activity,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,
