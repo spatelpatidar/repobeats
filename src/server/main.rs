@@ -87,10 +87,11 @@ use chrono::{Duration as Days, NaiveDate, Utc};
 use repobeats::{
     card::{
         AchievementsData, ActivityTheme, CARDS, CardKind, CardOptions, CardSize, ChatData,
-        ColorScheme, ContributorsTheme, GistData, HeroData, OverviewTheme, PeriodDays, PinData,
-        TrophyData, UserStats, activity_theme_ids, card_ids, contributors_theme_ids,
-        overview_theme_ids, parse_activity_locale, parse_activity_theme, parse_contributors_locale,
-        parse_contributors_theme, parse_overview_locale, parse_overview_theme, render_graph_error,
+        ColorScheme, ContributorsTheme, GistData, HeroData, MetricsActivityData, OverviewTheme,
+        PeriodDays, PinData, TrophyData, UserStats, activity_theme_ids, card_ids,
+        contributors_theme_ids, overview_theme_ids, parse_activity_locale, parse_activity_theme,
+        parse_contributors_locale, parse_contributors_theme, parse_overview_locale,
+        parse_overview_theme, render_graph_error,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -103,6 +104,8 @@ use serde::Serialize;
 
 #[path = "../card/metrics/achievements/server.rs"]
 mod achievements_server;
+#[path = "../card/metrics/activity/server.rs"]
+mod activity_feed_server;
 #[path = "../card/activity/server.rs"]
 mod activity_server;
 mod api_access;
@@ -257,6 +260,8 @@ struct App {
     chats: Memo<ChatData>,
     /// What the achievements of a user are awarded from, by lowercased login.
     achievements: Memo<AchievementsData>,
+    /// By login and the options that pick the events.
+    metrics_activity: Memo<MetricsActivityData>,
     /// Collectors with the spare tokens of the trophy card.
     spare_collectors: Vec<Collector>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
@@ -656,7 +661,10 @@ fn card_locales(kind: CardKind) -> Option<serde_json::Value> {
         CardKind::Pin => Some(pin_server::locales()),
         CardKind::Gist => Some(gist_server::locales()),
         CardKind::Chat => Some(chat_server::locales()),
-        CardKind::Hero | CardKind::Arcade | CardKind::MetricsAchievements => None,
+        CardKind::Hero
+        | CardKind::Arcade
+        | CardKind::MetricsAchievements
+        | CardKind::MetricsActivity => None,
     }
 }
 
@@ -813,7 +821,7 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
         CardKind::Overview => overview_server::themes(),
         CardKind::Activity => activity_server::themes(),
         CardKind::Contributors => contributors_server::themes(),
-        CardKind::MetricsAchievements => achievements_server::themes(),
+        CardKind::MetricsAchievements | CardKind::MetricsActivity => achievements_server::themes(),
     }
 }
 
@@ -875,6 +883,7 @@ async fn main() -> Result<()> {
         heroes: Memo::new(),
         chats: Memo::new(),
         achievements: Memo::new(),
+        metrics_activity: Memo::new(),
         spare_collectors: ["GITHUB_TOKEN1", "GITHUB_TOKEN2"]
             .iter()
             .filter_map(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
@@ -903,6 +912,7 @@ async fn main() -> Result<()> {
         .merge(chat_server::routes())
         .merge(metrics_server::routes())
         .merge(achievements_server::routes())
+        .merge(activity_feed_server::routes())
         .route("/locales", get(locales))
         .route("/cards", get(cards))
         .route("/options", get(options))
