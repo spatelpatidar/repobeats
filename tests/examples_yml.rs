@@ -1,6 +1,6 @@
 //! The workflows in `examples/*.yml` are what other developers copy, so every option in
 //! them must be one the real parsers accept, and every theme one the cards know.
-use repobeats::card::{AchievementsOptions, parse_achievements_theme};
+use repobeats::card::{AchievementsOptions, MetricsActivityOptions, parse_achievements_theme};
 use repobeats::card::{
     ArcadeOptions, CardStyle, ChatOptions, ChatTheme, GistOptions, GistTheme, GraphOptions,
     GraphTheme, HeroOptions, LanguageTheme, LanguagesOptions, PinOptions, PinTheme, StatsOptions,
@@ -92,6 +92,7 @@ fn parse_options(key: &str, value: &str) -> Result<(), String> {
         "gist_options" => check!(GistOptions),
         "trophy_options" => check!(TrophyOptions),
         "metrics_achievements_options" => check!(AchievementsOptions),
+        "metrics_activity_options" => check!(MetricsActivityOptions),
         "hero_options" => check!(HeroOptions),
         "chat_options" => check!(ChatOptions),
         "style_options" => check!(CardStyle),
@@ -109,7 +110,7 @@ fn theme_is_known(card: &str, theme: &str) -> bool {
         "pin" => PinTheme::parse(theme).is_some(),
         "gist" => GistTheme::parse(theme).is_some(),
         "trophy" => find_trophy_theme(theme).is_some(),
-        "metrics_achievements" => parse_achievements_theme(theme).is_some(),
+        "metrics_achievements" | "metrics_activity" => parse_achievements_theme(theme).is_some(),
         "hero" => find_hero_theme(theme).is_some(),
         "chat" => ChatTheme::parse(theme).is_some(),
         // arcade reads its theme from the options string
@@ -118,7 +119,7 @@ fn theme_is_known(card: &str, theme: &str) -> bool {
 }
 
 /// card name -> example file
-const CARDS: [(&str, &str); 14] = [
+const CARDS: [(&str, &str); 15] = [
     ("activity", "activity.yml"),
     ("contributors", "contributors.yml"),
     ("overview", "overview.yml"),
@@ -133,6 +134,7 @@ const CARDS: [(&str, &str); 14] = [
     ("arcade", "arcade.yml"),
     ("chat", "chat.yml"),
     ("metrics_achievements", "metrics/achievements.yml"),
+    ("metrics_activity", "metrics/activity.yml"),
 ];
 
 fn example(file: &str) -> std::path::PathBuf {

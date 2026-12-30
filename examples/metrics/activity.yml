@@ -1,0 +1,132 @@
+# Copy to .github/workflows/metrics-activity.yml in your profile repository.
+#
+# card: metrics_activity. The recent GitHub activity of a user (from lowlighter/metrics).
+# Set user. Options go in metrics_activity_options. Only public events are shown
+# unless you add visibility=all.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics activity card
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  activity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The last 5 events of the past 14 days.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          filename: metrics_activity-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (light, dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          theme: dracula
+          filename: metrics_activity-theme.svg
+          output_action: commit
+
+      # limit: events shown, 1 to 20.
+      - name: limit
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: limit=10
+          filename: metrics_activity-limit.svg
+          output_action: commit
+
+      # days: oldest event in days, 0 for any age GitHub still has.
+      - name: days
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: days=0
+          filename: metrics_activity-days.svg
+          output_action: commit
+
+      # filter: event types: push, pr, issue, review, comment, release, ref/create,
+      # ref/delete, fork, star, wiki, member, public.
+      - name: filter
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: filter=push,pr
+          filename: metrics_activity-filter.svg
+          output_action: commit
+
+      # timestamps: show when each event happened (UTC).
+      - name: timestamps
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: timestamps=true
+          filename: metrics_activity-timestamps.svg
+          output_action: commit
+
+      # skipped: repositories to leave out.
+      - name: skipped
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: skipped=dotfiles,owner/name
+          filename: metrics_activity-skipped.svg
+          output_action: commit
+
+      # ignored: users to leave out, such as bots.
+      - name: ignored
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: ignored=dependabot[bot]
+          filename: metrics_activity-ignored.svg
+          output_action: commit
+
+      # hide_border: no border.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: hide_border=true
+          filename: metrics_activity-hide_border.svg
+          output_action: commit
+
+      # visibility: all adds private events the token can read. Anyone who sees the
+      # card sees those repository names.
+      - name: visibility
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_activity
+          metrics_activity_options: visibility=all
+          filename: metrics_activity-visibility.svg
+          output_action: commit
