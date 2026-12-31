@@ -9,6 +9,7 @@
 pub mod achievements;
 pub mod activity;
 pub mod calendar;
+pub mod code;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MetricsCard {
@@ -51,7 +52,12 @@ pub const METRICS_CARDS: [MetricsCard; 45] = [
         group: GITHUB,
         ready: true,
     },
-    soon("code", "Code snippet", GITHUB),
+    MetricsCard {
+        id: "code",
+        name: "Code snippet",
+        group: GITHUB,
+        ready: true,
+    },
     soon("contributors", "Contributors", GITHUB),
     soon("discussions", "Discussions", GITHUB),
     soon("followup", "Follow-up", GITHUB),

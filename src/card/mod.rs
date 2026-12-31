@@ -83,6 +83,12 @@ pub use metrics::{
         MAX_YEARS as METRICS_CALENDAR_MAX_YEARS, MetricsCalendarData, MetricsCalendarOptions,
         MetricsCalendarYear, Scale as MetricsCalendarScale, render_metrics_calendar,
     },
+    code::{
+        LineKind as MetricsCodeLineKind, MAX_DAYS as METRICS_CODE_MAX_DAYS,
+        MAX_LINES as METRICS_CODE_MAX_LINES, MetricsCodeData, MetricsCodeLine, MetricsCodeOptions,
+        MetricsCodePush, MetricsCodeSnippet, Visibility as MetricsCodeVisibility, daily_seed,
+        render_metrics_code,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,
