@@ -40,6 +40,9 @@ pub enum CardKind {
     /// The activity card of lowlighter/metrics.
     #[serde(rename = "metrics_activity")]
     MetricsActivity,
+    /// The calendar card of lowlighter/metrics.
+    #[serde(rename = "metrics_calendar")]
+    MetricsCalendar,
 }
 
 /// One card: its id (`card=`), the name in the top bar and its route on the server.
@@ -66,7 +69,7 @@ const fn info(
 }
 
 /// Every card, in the order of the top bar.
-pub const CARDS: [CardInfo; 15] = [
+pub const CARDS: [CardInfo; 16] = [
     info(CardKind::Graph, "graph", "Graph", "/"),
     info(CardKind::Languages, "languages", "Languages", "/languages"),
     info(CardKind::Overview, "overview", "Overview", "/overview"),
@@ -96,6 +99,12 @@ pub const CARDS: [CardInfo; 15] = [
         "metrics_activity",
         "Activity",
         "/metrics/activity",
+    ),
+    info(
+        CardKind::MetricsCalendar,
+        "metrics_calendar",
+        "Calendar",
+        "/metrics/calendar",
     ),
 ];
 
