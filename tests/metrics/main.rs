@@ -3,3 +3,4 @@
 mod achievements_card;
 mod activity_card;
 mod calendar_card;
+mod code_card;
