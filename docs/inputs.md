@@ -9,7 +9,7 @@ Every input of the Action. The same options exist on the command line (see [Loca
 | `token` | empty | See [Tokens](tokens.md). |
 | `user` | current repo owner | Only needed when `repo` is a bare name. |
 | `repo` | current repository | `owner/name`, or a bare name together with `user`. |
-| `card` | `activity` | `activity`, `languages`, `contributors`, `overview`, `graph`, `streak`, `stats`, `pin`, `gist`, `trophy`, `hero`, `arcade`, `metrics_achievements` or `metrics_activity`. See [Cards](README.md#cards). |
+| `card` | `activity` | `activity`, `languages`, `contributors`, `overview`, `graph`, `streak`, `stats`, `pin`, `gist`, `trophy`, `hero`, `arcade`, `metrics_achievements`, `metrics_activity` or `metrics_calendar`. See [Cards](README.md#cards). |
 | `theme` | the card's first theme (`light`; `github` on the graph) | `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `aurora`, `neon-nights`, `sunset`, `emerald`, `ultraviolet`, `cyber-lime`, `crimson`, `gold-rush`, `bubblegum`, `mint-fresh`, `sky-pop`, `citrus`. See [Themes and colors](themes-and-colors.md). |
 | `colors` | empty | 4 or 5 hex codes. Replaces `theme`. See [Custom colors](themes-and-colors.md#custom-colors). |
 | `animate` | `true` | `false` writes a static card. See [Animation](animation.md). |
@@ -26,6 +26,7 @@ Every input of the Action. The same options exist on the command line (see [Loca
 | `trophy_options` | empty | Only for `card: trophy`. A query string such as `theme=onedark&column=4`. See [Trophy card](cards/trophy.md). |
 | `metrics_achievements_options` | empty | Only for `card: metrics_achievements`. A query string such as `display=compact&threshold=B`. See [Achievements card](cards/metrics/achievements.md). |
 | `metrics_activity_options` | empty | Only for `card: metrics_activity`. A query string such as `limit=8&filter=push,pr`. See [Metrics activity card](cards/metrics/activity.md). |
+| `metrics_calendar_options` | empty | Only for `card: metrics_calendar`. A query string such as `limit=3&scale=accent`. See [Metrics calendar card](cards/metrics/calendar.md). |
 | `chat_options` | empty | Only for `card: chat`. A query string such as `layout=whatsapp&theme=emerald&locale=fr`. Set `user`. See [Chat card](cards/chat.md). |
 | `chat_messages` | empty | Only for `card: chat`. Lines starting with `<` (visitor) or `>` (you), 5 per side. See [Chat card](cards/chat.md). |
 | `chat_file` | empty | Only for `card: chat`. Path of a JSON file with `name`, `status`, `label`, `avatar`, `messages` and `locales`. See [Chat card](cards/chat.md). |

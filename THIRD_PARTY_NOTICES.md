@@ -141,7 +141,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## lowlighter/metrics
 
-The cards in `src/card/metrics/` are ports of plugins of [lowlighter/metrics](https://github.com/lowlighter/metrics), used under the MIT License. For the achievements card: the ranks and wording (`rules.rs`), the badge icons (`icons.rs`), the requests (`queries/`) and the layout (`render.rs`). For the activity card: the events read and their wording (`data.rs`) and the layout (`render.rs`); its icons (`icons.rs`) are [Octicons](https://github.com/primer/octicons), MIT License, Copyright (c) GitHub Inc.
+The cards in `src/card/metrics/` are ports of plugins of [lowlighter/metrics](https://github.com/lowlighter/metrics), used under the MIT License. For the achievements card: the ranks and wording (`rules.rs`), the badge icons (`icons.rs`), the requests (`queries/`) and the layout (`render.rs`). For the activity card: the events read and their wording (`data.rs`) and the layout (`render.rs`); its icons (`icons.rs`) are [Octicons](https://github.com/primer/octicons), MIT License, Copyright (c) GitHub Inc. For the calendar card: the layout (`render.rs`) and its Octicons icon.
 
 ```
 MIT License

@@ -193,6 +193,7 @@ pub fn options_of(kind: CardKind) -> Vec<Value> {
         CardKind::Chat => chat_server::options(),
         CardKind::MetricsAchievements => achievements_server::options(),
         CardKind::MetricsActivity => activity_feed_server::options(),
+        CardKind::MetricsCalendar => calendar_years_server::options(),
     };
     options.extend(animation());
     options
@@ -205,7 +206,8 @@ mod tests {
     use crate::languages_server::parse_languages_request;
     use repobeats::card::{
         AchievementsOptions, ArcadeOptions, ChatOptions, GistOptions, HeroOptions,
-        MetricsActivityOptions, PinOptions, StatsOptions, StreakOptions, TrophyOptions,
+        MetricsActivityOptions, MetricsCalendarOptions, PinOptions, StatsOptions, StreakOptions,
+        TrophyOptions,
     };
 
     /// Runs `query` through the parsers the route of `kind` uses.
@@ -241,6 +243,7 @@ mod tests {
             CardKind::Chat => ChatOptions::from_query(query).map(drop),
             CardKind::MetricsAchievements => AchievementsOptions::from_query(query).map(drop),
             CardKind::MetricsActivity => MetricsActivityOptions::from_query(query).map(drop),
+            CardKind::MetricsCalendar => MetricsCalendarOptions::from_query(query).map(drop),
         }
     }
 
@@ -353,6 +356,10 @@ mod tests {
             (
                 CardKind::MetricsActivity,
                 include_str!("../card/metrics/activity/options.rs"),
+            ),
+            (
+                CardKind::MetricsCalendar,
+                include_str!("../card/metrics/calendar/options.rs"),
             ),
         ];
         for (kind, source) in sources {

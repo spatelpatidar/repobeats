@@ -5276,91 +5276,10 @@
       ]
     },
     {
-      "name": "metrics_achievements",
+      "name": "metrics",
       "item": [
         {
-          "name": "Card",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/metrics/achievements?username=octocat",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics",
-                "achievements"
-              ],
-              "query": [
-                {
-                  "key": "username",
-                  "value": "octocat"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Compact",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/metrics/achievements?username=octocat&display=compact&threshold=B",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics",
-                "achievements"
-              ],
-              "query": [
-                {
-                  "key": "username",
-                  "value": "octocat"
-                },
-                {
-                  "key": "display",
-                  "value": "compact"
-                },
-                {
-                  "key": "threshold",
-                  "value": "B"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Data (JSON)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/metrics/achievements?username=octocat&format=json",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics",
-                "achievements"
-              ],
-              "query": [
-                {
-                  "key": "username",
-                  "value": "octocat"
-                },
-                {
-                  "key": "format",
-                  "value": "json"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Metrics cards list",
+          "name": "All metrics cards",
           "request": {
             "method": "GET",
             "header": [],
@@ -5373,98 +5292,1587 @@
                 "metrics",
                 "cards"
               ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
             }
-          }
-        }
-      ]
-    },
-    {
-      "name": "metrics_activity",
-      "item": [
-        {
-          "name": "Card",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/metrics/activity?username=octocat",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics",
-                "activity"
-              ],
-              "query": [
-                {
-                  "key": "username",
-                  "value": "octocat"
-                }
-              ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
             }
-          }
+          ]
         },
         {
-          "name": "Pushes and pull requests",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/metrics/activity?username=octocat&filter=push,pr&limit=8&timestamps=true",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics",
-                "activity"
-              ],
-              "query": [
+          "name": "achievements",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
                 {
-                  "key": "username",
-                  "value": "octocat"
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_achievements",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
                 },
                 {
-                  "key": "filter",
-                  "value": "push,pr"
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_achievements&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
                 },
                 {
-                  "key": "limit",
-                  "value": "8"
+                  "name": "Option: display",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_achievements&option=display",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        },
+                        {
+                          "key": "option",
+                          "value": "display"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
                 },
                 {
-                  "key": "timestamps",
-                  "value": "true"
+                  "name": "Option: threshold",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_achievements&option=threshold",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        },
+                        {
+                          "key": "option",
+                          "value": "threshold"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/achievements?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "achievements"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/achievements?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "achievements"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Compact, rank B and better",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/achievements?username={{username}}&display=compact&threshold=B",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "achievements"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "display",
+                          "value": "compact"
+                        },
+                        {
+                          "key": "threshold",
+                          "value": "B"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/achievements?username={{username}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "achievements"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_achievements",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/achievements",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "achievements"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_achievements",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_achievements&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_achievements"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown display -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/achievements?username={{username}}&display=nope&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "achievements"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "display",
+                          "value": "nope"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
                 }
               ]
             }
-          }
+          ]
         },
         {
-          "name": "Data (JSON)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/metrics/activity?username=octocat&format=json",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "metrics",
-                "activity"
-              ],
-              "query": [
+          "name": "activity",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
                 {
-                  "key": "username",
-                  "value": "octocat"
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_activity",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
                 },
                 {
-                  "key": "format",
-                  "value": "json"
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_activity&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: limit",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_activity&option=limit",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        },
+                        {
+                          "key": "option",
+                          "value": "limit"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: filter",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_activity&option=filter",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        },
+                        {
+                          "key": "option",
+                          "value": "filter"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/activity?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "activity"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/activity?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "activity"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Pushes and pull requests",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/activity?username={{username}}&filter=push,pr&limit=8&timestamps=true",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "activity"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "filter",
+                          "value": "push,pr"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "8"
+                        },
+                        {
+                          "key": "timestamps",
+                          "value": "true"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/activity?username={{username}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "activity"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_activity",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/activity",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "activity"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_activity",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_activity&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_activity"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown filter -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/activity?username={{username}}&filter=nope&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "activity"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "filter",
+                          "value": "nope"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
                 }
               ]
             }
-          }
+          ]
+        },
+        {
+          "name": "calendar",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
+                {
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_calendar",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_calendar&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: limit",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_calendar&option=limit",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        },
+                        {
+                          "key": "option",
+                          "value": "limit"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: scale",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_calendar&option=scale",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        },
+                        {
+                          "key": "option",
+                          "value": "scale"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/calendar?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "calendar"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/calendar?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "calendar"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Three years, accent",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/calendar?username={{username}}&limit=3&scale=accent",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "calendar"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "3"
+                        },
+                        {
+                          "key": "scale",
+                          "value": "accent"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Every year",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/calendar?username={{username}}&limit=0",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "calendar"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "0"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_calendar",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/calendar",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "calendar"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_calendar",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_calendar&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_calendar"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown scale -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/calendar?username={{username}}&scale=nope&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "calendar"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "scale",
+                          "value": "nope"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
