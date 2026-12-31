@@ -22,9 +22,10 @@ use crate::{
     card::{
         AchievementsData, AchievementsRanking, AvatarSource, ChatAvatar, ChatData,
         GIST_COUNTS_QUERY, GistData, HeroData, MAX_REPOSITORY_PAGES, MetricsActivityCandidate,
-        MetricsActivityData, MetricsActivityOptions, OCTOCAT_QUERY, ORGANIZATIONS_QUERY,
-        PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY, REPOSITORIES_QUERY,
-        SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY, UserStats, parse_repositories_page,
+        MetricsActivityData, MetricsActivityOptions, MetricsCalendarData, OCTOCAT_QUERY,
+        ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY,
+        REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY, UserStats,
+        parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -189,6 +190,12 @@ impl Collector {
                 "the streak card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
             );
         }
+        let years = self.contribution_years(username, today).await?;
+        self.days_of_years(username, &years, today).await
+    }
+
+    /// The years `username` has contributions in, oldest first.
+    async fn contribution_years(&self, username: &str, today: NaiveDate) -> Result<Vec<i32>> {
         const QUERY: &str =
             "query($login:String!){user(login:$login){contributionsCollection{contributionYears}}}";
         let payload = serde_json::json!({ "query": QUERY, "variables": { "login": username } });
@@ -224,6 +231,16 @@ impl Collector {
         years.sort_unstable();
         years.dedup();
 
+        Ok(years)
+    }
+
+    /// Every day of `years` up to `today`, oldest first.
+    async fn days_of_years(
+        &self,
+        username: &str,
+        years: &[i32],
+        today: NaiveDate,
+    ) -> Result<Vec<(NaiveDate, u32)>> {
         let mut days: Vec<(NaiveDate, u32)> = Vec::new();
         for batch in years.chunks(8) {
             let mut set = JoinSet::new();
@@ -246,6 +263,35 @@ impl Collector {
         days.sort_by_key(|(date, _)| *date);
         days.dedup_by_key(|(date, _)| *date);
         Ok(days)
+    }
+
+    /// The calendar of the last `limit` years of `login`, or of every year when
+    /// `limit` is zero. Years before the first contribution are left out.
+    pub async fn metrics_calendar(
+        &self,
+        login: &str,
+        limit: u32,
+        today: NaiveDate,
+    ) -> Result<MetricsCalendarData> {
+        if !self.authenticated {
+            bail!(
+                "the metrics_calendar card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let last = today.year();
+        let oldest = self
+            .contribution_years(login, today)
+            .await?
+            .first()
+            .copied()
+            .unwrap_or(last);
+        let first = match i32::try_from(limit) {
+            Ok(limit) if limit > 0 => (last - limit + 1).max(oldest),
+            _ => oldest,
+        };
+        let years: Vec<i32> = (first..=last).collect();
+        let days = self.days_of_years(login, &years, today).await?;
+        Ok(MetricsCalendarData::new(login, &days, first, last))
     }
 
     /// The numbers of the stats card for `login`: one GraphQL request for the
