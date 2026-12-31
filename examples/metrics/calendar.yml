@@ -1,0 +1,85 @@
+# Copy to .github/workflows/metrics-calendar.yml in your profile repository.
+#
+# card: metrics_calendar. The contribution calendar of a user (from lowlighter/metrics).
+# Set user. Options go in metrics_calendar_options. A token is required.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics calendar card
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The current year.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_calendar
+          filename: metrics_calendar-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (light, dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_calendar
+          theme: dracula
+          filename: metrics_calendar-theme.svg
+          output_action: commit
+
+      # limit: years shown, 1 to 20.
+      - name: limit
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_calendar
+          metrics_calendar_options: limit=3
+          filename: metrics_calendar-limit.svg
+          output_action: commit
+
+      # limit=0: every year since the first contribution.
+      - name: every-year
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_calendar
+          metrics_calendar_options: limit=0
+          filename: metrics_calendar-every-year.svg
+          output_action: commit
+
+      # scale: green (GitHub colors) or accent (the accent of the theme).
+      - name: scale
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_calendar
+          metrics_calendar_options: scale=accent
+          filename: metrics_calendar-scale.svg
+          output_action: commit
+
+      # hide_border: no border.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_calendar
+          metrics_calendar_options: hide_border=true
+          filename: metrics_calendar-hide_border.svg
+          output_action: commit
