@@ -79,6 +79,10 @@ pub use metrics::{
         MetricsActivityOptions, Span as MetricsActivitySpan,
         Visibility as MetricsActivityVisibility, render_metrics_activity,
     },
+    calendar::{
+        MAX_YEARS as METRICS_CALENDAR_MAX_YEARS, MetricsCalendarData, MetricsCalendarOptions,
+        MetricsCalendarYear, Scale as MetricsCalendarScale, render_metrics_calendar,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,
