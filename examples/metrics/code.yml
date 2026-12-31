@@ -1,0 +1,120 @@
+# Copy to .github/workflows/metrics-code.yml in your profile repository.
+#
+# card: metrics_code. A code snippet from a recent commit of a user (from lowlighter/metrics).
+# Set user. Options go in metrics_code_options. Only public repositories are used
+# unless you add visibility=all.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics code card
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A snippet from the pushes of the past 14 days.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          filename: metrics_code-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (light, dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          theme: dracula
+          filename: metrics_code-theme.svg
+          output_action: commit
+
+      # lines: lines of code shown, 1 to 60.
+      - name: lines
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: lines=24
+          filename: metrics_code-lines.svg
+          output_action: commit
+
+      # days: oldest push in days, 0 for any age GitHub still has.
+      - name: days
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: days=0
+          filename: metrics_code-days.svg
+          output_action: commit
+
+      # languages: pick only from these.
+      - name: languages
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: languages=rust,python
+          filename: metrics_code-languages.svg
+          output_action: commit
+
+      # skipped: repositories to leave out.
+      - name: skipped
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: skipped=dotfiles,owner/name
+          filename: metrics_code-skipped.svg
+          output_action: commit
+
+      # authoring: more commit names or emails that are you.
+      - name: authoring
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: authoring=me@example.com
+          filename: metrics_code-authoring.svg
+          output_action: commit
+
+      # hide_border: no border.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: hide_border=true
+          filename: metrics_code-hide_border.svg
+          output_action: commit
+
+      # visibility: all also uses private repositories the token can read. Their
+      # code is then visible to everyone who sees the card.
+      - name: visibility
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_code
+          metrics_code_options: visibility=all
+          filename: metrics_code-visibility.svg
+          output_action: commit
