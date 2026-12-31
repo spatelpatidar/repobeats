@@ -5469,6 +5469,92 @@
       ]
     },
     {
+      "name": "metrics_calendar",
+      "item": [
+        {
+          "name": "Card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/calendar?username=octocat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "calendar"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Three years, accent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/calendar?username=octocat&limit=3&scale=accent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "calendar"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                },
+                {
+                  "key": "limit",
+                  "value": "3"
+                },
+                {
+                  "key": "scale",
+                  "value": "accent"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Data (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics/calendar?username=octocat&format=json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics",
+                "calendar"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "octocat"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "hero",
       "item": [
         {

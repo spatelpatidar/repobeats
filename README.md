@@ -4,7 +4,7 @@
 
 # Repobeats
 
-GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
+GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
 
 There is no sign-in, no GitHub App to install, no hosted service and no database. The Action runs on your runner as a prebuilt Docker image, reads the repository with a token you provide, and writes an SVG file. Your token and your repository data never go to a third party; the only network calls are to `api.github.com`.
 
@@ -111,6 +111,12 @@ Recent activity of a GitHub user, a port of the activity plugin of lowlighter/me
 
 <img alt="Recent activity card" src="docs/assets/metrics-activity-default.svg">
 
+### [`card: metrics_calendar`](docs/cards/metrics/calendar.md)
+
+The contribution calendar of several years, a port of the calendar plugin of lowlighter/metrics.
+
+<img alt="Contributions calendar card" src="docs/assets/metrics-calendar-default.svg">
+
 Nineteen themes are built in on the activity, contributors and overview cards, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
 
 ## Use it
@@ -162,6 +168,7 @@ Then embed the file:
 | [`arcade`](docs/cards/arcade.md) | The contribution calendar as a container crane (2D or 3D), snake, brick breaker, Pac-Man, Tetris, car race, fishing game, code forest, aquarium or pixel city. |
 | [`metrics_achievements`](docs/cards/metrics/achievements.md) | GitHub achievements with ranks, from lowlighter/metrics. |
 | [`metrics_activity`](docs/cards/metrics/activity.md) | Recent activity of a GitHub user, from lowlighter/metrics. |
+| [`metrics_calendar`](docs/cards/metrics/calendar.md) | Contribution calendar of a GitHub user, from lowlighter/metrics. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides
