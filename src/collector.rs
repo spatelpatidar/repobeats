@@ -22,10 +22,11 @@ use crate::{
     card::{
         AchievementsData, AchievementsRanking, AvatarSource, ChatAvatar, ChatData,
         GIST_COUNTS_QUERY, GistData, HeroData, MAX_REPOSITORY_PAGES, MetricsActivityCandidate,
-        MetricsActivityData, MetricsActivityOptions, MetricsCalendarData, OCTOCAT_QUERY,
-        ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY,
-        REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY, UserStats,
-        parse_repositories_page,
+        MetricsActivityData, MetricsActivityOptions, MetricsCalendarData, MetricsCodeData,
+        MetricsCodeOptions, MetricsCodePush, MetricsCodeSnippet, MetricsCodeVisibility,
+        OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData,
+        RANKING_QUERY, REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY,
+        UserStats, daily_seed, parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -463,6 +464,91 @@ impl Collector {
         Ok(MetricsActivityData {
             login: login.to_owned(),
             events,
+        })
+    }
+
+    /// A snippet from a recent commit of `login` for the `metrics_code` card.
+    /// The pushes are tried in an order that changes once a day, until a commit
+    /// holds a file that can be shown.
+    pub async fn metrics_code(
+        &self,
+        login: &str,
+        options: &MetricsCodeOptions,
+    ) -> Result<MetricsCodeData> {
+        /// Pushes asked about before giving up.
+        const PUSHES: usize = 8;
+
+        let now = Utc::now();
+        let mut pushes = Vec::new();
+        for page in 1..=3 {
+            let route = format!("/users/{login}/events?per_page=100&page={page}");
+            let answer = match self.get_json(&route, "events").await {
+                Ok(answer) => answer,
+                Err(error) if page == 1 => return Err(error),
+                Err(error) => {
+                    eprintln!("repobeats: older events left out: {error:#}");
+                    break;
+                }
+            };
+            let list = answer.as_array().map(Vec::as_slice).unwrap_or_default();
+            pushes.extend(
+                list.iter()
+                    .filter_map(|event| MetricsCodePush::read(event, options, now)),
+            );
+            if list.len() < 100 {
+                break;
+            }
+        }
+
+        let seed = daily_seed(login, now.date_naive());
+        let start = match pushes.len() {
+            0 => 0,
+            count => (seed % count as u64) as usize,
+        };
+        pushes.rotate_left(start);
+        let mut snippet = None;
+        for push in pushes.iter().take(PUSHES) {
+            // an event says the repository was public then; ask what it is now
+            if options.visibility == MetricsCodeVisibility::Public {
+                let route = format!("/repos/{}", push.repo);
+                match self.get_json(&route, "repository").await {
+                    Ok(repo) if repo["private"] == false => {}
+                    _ => continue,
+                }
+            }
+            let shas = match push.compare_route() {
+                Some(route) => match self.get_json(&route, "commits of a push").await {
+                    Ok(compare) => MetricsCodeSnippet::own_commits(&compare, login, options),
+                    Err(error) => {
+                        eprintln!("repobeats: a push left out: {error:#}");
+                        continue;
+                    }
+                },
+                None => vec![push.head().to_owned()],
+            };
+            // two commits of a push are enough to find something in
+            for offset in 0..shas.len().min(2) {
+                let index = (seed as usize).wrapping_add(offset) % shas.len();
+                let route = push.commit_route(&shas[index]);
+                match self.get_json(&route, "commit").await {
+                    Ok(commit) => {
+                        snippet = MetricsCodeSnippet::from_commit(
+                            &commit, &push.repo, login, options, seed,
+                        );
+                    }
+                    Err(error) => eprintln!("repobeats: a commit left out: {error:#}"),
+                }
+                if snippet.is_some() {
+                    break;
+                }
+            }
+            if snippet.is_some() {
+                break;
+            }
+        }
+        Ok(MetricsCodeData {
+            login: login.to_owned(),
+            snippet,
         })
     }
 
