@@ -873,10 +873,23 @@ async fn health() -> &'static str {
 async fn log_requests(request: axum::extract::Request, next: middleware::Next) -> Response {
     let method = request.method().clone();
     let path = request.uri().path().to_owned();
+    // Read the headers before `.await`: a borrow of the request held
+    // across it would make the future non-Send.
+    let (agent, ip) = {
+        let header = |name: &str| {
+            request
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("-")
+                .to_owned()
+        };
+        (header("user-agent"), header("x-forwarded-for"))
+    };
     let start = std::time::Instant::now();
     let response = next.run(request).await;
     eprintln!(
-        "repobeats-server: {method} {path} -> {} in {:?}",
+        "repobeats-server: {method} {path} -> {} in {:?} | agent={agent} | ip={ip}",
         response.status().as_u16(),
         start.elapsed()
     );
