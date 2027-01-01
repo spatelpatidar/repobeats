@@ -7393,6 +7393,645 @@
               ]
             }
           ]
+        },
+        {
+          "name": "contributors",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
+                {
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: limit",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors&option=limit",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        },
+                        {
+                          "key": "option",
+                          "value": "limit"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: base",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors&option=base",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        },
+                        {
+                          "key": "option",
+                          "value": "base"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: sections",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors&option=sections",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        },
+                        {
+                          "key": "option",
+                          "value": "sections"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo={{repo}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "{{repo}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo={{repo}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "{{repo}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "With commit counts",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo={{repo}}&contributions=true&limit=10",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "{{repo}}"
+                        },
+                        {
+                          "key": "contributions",
+                          "value": "true"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "10"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "With categories",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo={{repo}}&sections=contributors,categories",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "{{repo}}"
+                        },
+                        {
+                          "key": "sections",
+                          "value": "contributors,categories"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo={{repo}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "{{repo}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_contributors",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_contributors&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_contributors"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Limit out of range -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo={{repo}}&limit=0&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "{{repo}}"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "0"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Repository without owner -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/contributors?repo=repobeats&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "contributors"
+                      ],
+                      "query": [
+                        {
+                          "key": "repo",
+                          "value": "repobeats"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },

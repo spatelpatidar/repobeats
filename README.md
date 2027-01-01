@@ -4,7 +4,7 @@
 
 # Repobeats
 
-GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar, code), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
+GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar, code, contributors), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
 
 There is no sign-in, no GitHub App to install, no hosted service and no database. The Action runs on your runner as a prebuilt Docker image, reads the repository with a token you provide, and writes an SVG file. Your token and your repository data never go to a third party; the only network calls are to `api.github.com`.
 
@@ -105,6 +105,12 @@ Ranked trophies for a GitHub profile, a port of github-profile-trophy with its 2
 
 <img alt="Trophy card" src="docs/assets/trophy-default.svg">
 
+### [`card: metrics_achievements`](docs/cards/metrics/achievements.md)
+
+GitHub achievements of a profile with ranks, a port of the achievements plugin of lowlighter/metrics.
+
+<img alt="Achievements card" src="docs/assets/metrics-achievements-default.svg">
+
 ### [`card: metrics_activity`](docs/cards/metrics/activity.md)
 
 Recent activity of a GitHub user, a port of the activity plugin of lowlighter/metrics.
@@ -122,6 +128,12 @@ The contribution calendar of several years, a port of the calendar plugin of low
 A snippet from a recent commit, a port of the code plugin of lowlighter/metrics.
 
 <img alt="Code snippet card" src="docs/assets/metrics-code-default.svg">
+
+### [`card: metrics_contributors`](docs/cards/metrics/contributors.md)
+
+Who authored the commits of a repository, a port of the contributors plugin of lowlighter/metrics.
+
+<img alt="Metrics contributors card" src="docs/assets/metrics-contributors-default.svg">
 
 Nineteen themes are built in on the activity, contributors and overview cards, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
 
@@ -176,6 +188,7 @@ Then embed the file:
 | [`metrics_activity`](docs/cards/metrics/activity.md) | Recent activity of a GitHub user, from lowlighter/metrics. |
 | [`metrics_calendar`](docs/cards/metrics/calendar.md) | Contribution calendar of a GitHub user, from lowlighter/metrics. |
 | [`metrics_code`](docs/cards/metrics/code.md) | A code snippet from a recent commit, from lowlighter/metrics. |
+| [`metrics_contributors`](docs/cards/metrics/contributors.md) | Who authored the commits of a repository, from lowlighter/metrics. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides

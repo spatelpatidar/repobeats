@@ -24,9 +24,10 @@ use crate::{
         GIST_COUNTS_QUERY, GistData, HeroData, MAX_REPOSITORY_PAGES, MetricsActivityCandidate,
         MetricsActivityData, MetricsActivityOptions, MetricsCalendarData, MetricsCodeData,
         MetricsCodeOptions, MetricsCodePush, MetricsCodeSnippet, MetricsCodeVisibility,
-        OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData,
-        RANKING_QUERY, REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY,
-        UserStats, daily_seed, parse_repositories_page,
+        MetricsContributorsData, MetricsContributorsOptions, MetricsContributorsSection,
+        MetricsContributorsTally, OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY,
+        PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY, REPOSITORIES_QUERY, SPONSORS_QUERY,
+        TROPHY_QUERY, TrophyData, USER_QUERY, UserStats, daily_seed, parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -550,6 +551,115 @@ impl Collector {
             login: login.to_owned(),
             snippet,
         })
+    }
+
+    /// Who authored the commits of `repository`, for the `metrics_contributors`
+    /// card: the repository, up to ten pages of its commits, one request per
+    /// picture, and with the `categories` section one request per commit of the
+    /// newest ones. `public_only` refuses a private repository like a missing
+    /// one.
+    pub async fn metrics_contributors(
+        &self,
+        repository: &RepositoryName,
+        options: &MetricsContributorsOptions,
+        public_only: bool,
+    ) -> Result<MetricsContributorsData> {
+        /// Pages of 100 commits read at most.
+        const PAGES: usize = 10;
+        /// Commits whose files are read for the categories.
+        const FILES_OF: usize = 50;
+
+        let repo = self
+            .get_json(&format!("/repos/{repository}"), "repository")
+            .await?;
+        if public_only && repo["private"] != false {
+            bail!(
+                "GitHub returned 404 for contributors: repository `{repository}` was not found or is private"
+            );
+        }
+        let base = match &options.base {
+            Some(base) => {
+                let route = format!("/repos/{repository}/commits/{base}");
+                let commit = self.get_json(&route, "base commit").await?;
+                let sha = commit["sha"]
+                    .as_str()
+                    .context("GitHub sent the base commit in an unexpected shape")?;
+                Some(sha.to_owned())
+            }
+            None => None,
+        };
+        let head = options.head.as_ref().map_or_else(String::new, |head| {
+            let encoded: String = form_urlencoded::byte_serialize(head.as_bytes()).collect();
+            format!("&sha={encoded}")
+        });
+
+        let mut tally = MetricsContributorsTally::default();
+        let mut truncated = false;
+        for page in 1..=PAGES {
+            let route = format!("/repos/{repository}/commits?per_page=100&page={page}{head}");
+            let answer = match self.client.get::<Value, _, ()>(&route, None::<&()>).await {
+                Ok(answer) => answer,
+                // 409 means the repository has no commits yet.
+                Err(error) if status(&error) == Some(409) => break,
+                Err(error) => {
+                    let hint = request_hint("commits", &error);
+                    return Err(anyhow::Error::new(error).context(hint));
+                }
+            };
+            let list = answer.as_array().map(Vec::as_slice).unwrap_or_default();
+            if tally.add(list, base.as_deref(), options) || list.len() < 100 {
+                break;
+            }
+            truncated = page == PAGES;
+        }
+
+        let shown_head = options
+            .head
+            .clone()
+            .or_else(|| repo["default_branch"].as_str().map(str::to_owned))
+            .unwrap_or_else(|| "HEAD".to_owned());
+        let name = repo["full_name"]
+            .as_str()
+            .map_or_else(|| repository.to_string(), str::to_owned);
+        let (mut data, authored) = tally.finish(name, shown_head, truncated, options);
+
+        if options.shows(MetricsContributorsSection::Categories) {
+            let mut changes = Vec::new();
+            for (sha, login) in authored.into_iter().take(FILES_OF) {
+                let route = format!("/repos/{repository}/commits/{sha}");
+                match self.get_json(&route, "files of a commit").await {
+                    Ok(commit) => {
+                        let files = commit["files"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|file| file["filename"].as_str().map(str::to_owned))
+                            .collect();
+                        changes.push((login, files));
+                    }
+                    Err(error) => {
+                        eprintln!("repobeats: the files of a commit left out: {error:#}");
+                        // the rate limit is spent: the rest would fail too
+                        if format!("{error}").contains("403") {
+                            break;
+                        }
+                    }
+                }
+            }
+            data.categorize(&changes, options);
+        }
+
+        for contributor in &mut data.contributors {
+            let Some(url) = &contributor.avatar_url else {
+                continue;
+            };
+            let separator = if url.contains('?') { '&' } else { '?' };
+            match self.picture(&format!("{url}{separator}s=44")).await {
+                Ok(picture) => contributor.avatar = Some(picture),
+                Err(error) => eprintln!("repobeats: an avatar left out: {error:#}"),
+            }
+        }
+        Ok(data)
     }
 
     async fn optional_graphql(&self, query: &str, variables: &Value, what: &str) -> Option<Value> {
