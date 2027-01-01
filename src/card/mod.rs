@@ -89,6 +89,12 @@ pub use metrics::{
         MetricsCodePush, MetricsCodeSnippet, Visibility as MetricsCodeVisibility, daily_seed,
         render_metrics_code,
     },
+    contributors::{
+        Category as MetricsContributorsCategory, MAX_LIMIT as METRICS_CONTRIBUTORS_MAX_LIMIT,
+        MetricsCategory, MetricsContributor, MetricsContributorsData, MetricsContributorsOptions,
+        MetricsContributorsTally, Section as MetricsContributorsSection, glob_match,
+        render_metrics_contributors,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,
