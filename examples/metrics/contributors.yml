@@ -1,0 +1,120 @@
+# Copy to .github/workflows/metrics-contributors.yml in your repository.
+#
+# card: metrics_contributors. Who authored the commits of a repository (from
+# lowlighter/metrics). Without repo it draws the repository the workflow runs in.
+# Options go in metrics_contributors_options.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics contributors card
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  contributors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Everyone who authored a commit of this repository.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          filename: metrics_contributors-basic.svg
+          output_action: commit
+
+      # repo: another repository.
+      - name: repo
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          repo: spatelpatidar/repobeats
+          filename: metrics_contributors-repo.svg
+          output_action: commit
+
+      # theme: an overview card theme (light, dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          theme: dracula
+          filename: metrics_contributors-theme.svg
+          output_action: commit
+
+      # contributions: the number of commits of each.
+      - name: contributions
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "contributions=true"
+          filename: metrics_contributors-contributions.svg
+          output_action: commit
+
+      # base and head: only the commits after base, up to head (commits, tags or branches).
+      - name: base and head
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "base=v0.4.0&head=main"
+          filename: metrics_contributors-range.svg
+          output_action: commit
+
+      # ignored: logins or commit emails to leave out.
+      - name: ignored
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "ignored=dependabot[bot],github-actions[bot]"
+          filename: metrics_contributors-ignored.svg
+          output_action: commit
+
+      # limit: contributors shown, 1 to 100.
+      - name: limit
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "limit=10"
+          filename: metrics_contributors-limit.svg
+          output_action: commit
+
+      # sections: add who changed which files. It reads the newest 50 commits, one request each.
+      - name: sections
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "sections=contributors,categories"
+          filename: metrics_contributors-sections.svg
+          output_action: commit
+
+      # categories: your own names and file patterns, Name:glob|glob;Name:glob.
+      - name: categories
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "sections=categories&categories=Docs:docs/**|*.md;Rust:**/*.rs;Other:**"
+          filename: metrics_contributors-categories.svg
+          output_action: commit
+
+      # hide_border: no border.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          card: metrics_contributors
+          metrics_contributors_options: "hide_border=true"
+          filename: metrics_contributors-hide_border.svg
+          output_action: commit
