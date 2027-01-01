@@ -870,6 +870,19 @@ async fn health() -> &'static str {
     "ok"
 }
 
+async fn log_requests(request: axum::extract::Request, next: middleware::Next) -> Response {
+    let method = request.method().clone();
+    let path = request.uri().path().to_owned();
+    let start = std::time::Instant::now();
+    let response = next.run(request).await;
+    eprintln!(
+        "repobeats-server: {method} {path} -> {} in {:?}",
+        response.status().as_u16(),
+        start.elapsed()
+    );
+    response
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     let token = ["REPOBEATS_TOKEN", "GITHUB_TOKEN"]
@@ -950,6 +963,7 @@ async fn main() -> Result<()> {
             Arc::new(ApiAccess::from_env()?),
             api_access::guard,
         ))
+        .layer(middleware::from_fn(log_requests))
         .with_state(app);
 
     let port = env::var("PORT")
