@@ -195,6 +195,7 @@ pub fn options_of(kind: CardKind) -> Vec<Value> {
         CardKind::MetricsActivity => activity_feed_server::options(),
         CardKind::MetricsCalendar => calendar_years_server::options(),
         CardKind::MetricsCode => code_snippet_server::options(),
+        CardKind::MetricsContributors => contributors_of_server::options(),
     };
     options.extend(animation());
     options
@@ -207,8 +208,8 @@ mod tests {
     use crate::languages_server::parse_languages_request;
     use repobeats::card::{
         AchievementsOptions, ArcadeOptions, ChatOptions, GistOptions, HeroOptions,
-        MetricsActivityOptions, MetricsCalendarOptions, MetricsCodeOptions, PinOptions,
-        StatsOptions, StreakOptions, TrophyOptions,
+        MetricsActivityOptions, MetricsCalendarOptions, MetricsCodeOptions,
+        MetricsContributorsOptions, PinOptions, StatsOptions, StreakOptions, TrophyOptions,
     };
 
     /// Runs `query` through the parsers the route of `kind` uses.
@@ -246,6 +247,10 @@ mod tests {
             CardKind::MetricsActivity => MetricsActivityOptions::from_query(query).map(drop),
             CardKind::MetricsCalendar => MetricsCalendarOptions::from_query(query).map(drop),
             CardKind::MetricsCode => MetricsCodeOptions::from_query(query).map(drop),
+            CardKind::MetricsContributors => {
+                parse_repo_request(&repo, kind)?;
+                MetricsContributorsOptions::from_query(query).map(drop)
+            }
         }
     }
 
@@ -366,6 +371,10 @@ mod tests {
             (
                 CardKind::MetricsCode,
                 include_str!("../card/metrics/code/options.rs"),
+            ),
+            (
+                CardKind::MetricsContributors,
+                include_str!("../card/metrics/contributors/options.rs"),
             ),
         ];
         for (kind, source) in sources {

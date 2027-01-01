@@ -1216,10 +1216,10 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
         <main class="column">
             <section class="intro">
                 <h1>Repobeats Metrics</h1>
-                <p class="tagline">The cards of lowlighter/metrics for a GitHub profile, ready to drop into your README.</p>
+                <p class="tagline">The cards of lowlighter/metrics for a GitHub profile or repository, ready to drop into your README.</p>
 
                 <form class="build" id="build-form" autocomplete="off">
-                    <label class="sr-only" for="username">GitHub username</label>
+                    <label class="sr-only" for="username" id="target-label">GitHub username</label>
                     <div class="field">
                         <span class="field__prefix" aria-hidden="true">github.com/</span>
                         <input type="text" id="username" name="username" placeholder="octocat" spellcheck="false" autocapitalize="off" required />
@@ -1263,7 +1263,7 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
                         <p class="hint">Exactly what will render in your README.</p>
                         <div class="preview preview--wide" id="preview" data-state="empty">
                             <img id="preview-image" alt="" hidden />
-                            <p class="preview__empty">Enter a username and press <em>Build card</em>.</p>
+                            <p class="preview__empty">Enter <span id="target-kind">a username</span> and press <em>Build card</em>.</p>
                         </div>
                         <div class="preview__links">
                             <a class="link-button" id="open-link" href="#" target="_blank" rel="noopener" hidden>Open image ↗</a>
@@ -1306,11 +1306,30 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
         <script>
 (function () {
     const $ = (id) => document.getElementById(id);
-    const USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+    // what a card is about: the option its schema marks as required
+    const TARGETS = {
+        username: {
+            pattern: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/,
+            label: 'GitHub username',
+            placeholder: 'octocat',
+            kind: 'a username',
+            missing: 'Enter a GitHub username.',
+            reading: 'Reading the profile…',
+        },
+        repo: {
+            pattern: /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/,
+            label: 'GitHub repository',
+            placeholder: 'octocat/hello-world',
+            kind: 'a repository',
+            missing: 'Enter a repository as owner/name.',
+            reading: 'Reading the repository…',
+        },
+    };
+    let targetName = 'username';
+    const built = { username: '', repo: '' };
     let cards = [];
     let current = null;
     let themes = [];
-    let user = '';
     let theme = '';
     let objectUrl = '';
     let requestId = 0;
@@ -1414,9 +1433,28 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
         return element('label', { className: 'control' }, element('span', { className: 'control__label', textContent: title(name) }), input);
     }
 
+    /** Fits the box at the top to what the card is about. */
+    function setTarget(name) {
+        if (name === targetName) return;
+        targetName = name;
+        const target = TARGETS[name];
+        $('target-label').textContent = target.label;
+        $('username').placeholder = target.placeholder;
+        $('username').value = built[name];
+        $('target-kind').textContent = target.kind;
+        // the other kind of card left its picture and snippet behind
+        requestId++;
+        setStatus('');
+        clearPreview();
+        $('markdown').value = '';
+        $('copy-button').disabled = true;
+        $('open-link').hidden = true;
+    }
+
     async function select(card) {
         current = card;
         $('picker-value').textContent = card.name;
+        setTarget(card.options.some((o) => o.name === 'repo' && o.required) ? 'repo' : 'username');
         $('docs-link').href = `https://github.com/spatelpatidar/repobeats/blob/main/docs/cards/metrics/${card.id}.md`;
         try {
             themes = await (await fetch('/themes?card=' + card.card)).json();
@@ -1427,8 +1465,8 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
         $('basic').textContent = '';
         $('advanced-fields').textContent = '';
         for (const option of card.options) {
-            // the username is at the top of the page; one animation switch is enough
-            if (option.name === 'username' || option.name === 'disable_animations') continue;
+            // the username or repository is at the top of the page; one animation switch is enough
+            if (['username', 'repo', 'disable_animations'].includes(option.name)) continue;
             const advanced = option.advanced || option.name === 'animate';
             $(advanced ? 'advanced-fields' : 'basic').append(field(option));
         }
@@ -1456,8 +1494,8 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
     /* ---------- Card and snippet ---------- */
 
     const cardUrl = () => {
-        const params = new URLSearchParams([['username', user], ...optionParams()]);
-        return `${location.origin}/metrics/${current.id}?${params}`;
+        const params = new URLSearchParams([[targetName, built[targetName]], ...optionParams()]);
+        return `${location.origin}/metrics/${current.id}?${String(params).replace(/%2F/g, '/')}`;
     };
 
     const workflow = () => {
@@ -1479,7 +1517,7 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
             '      - uses: spatelpatidar/repobeats@main',
             '        with:',
             '          token: ${{ secrets.METRICS_TOKEN }}',
-            `          user: ${user}`,
+            `          ${targetName === 'repo' ? 'repo' : 'user'}: ${built[targetName]}`,
             `          card: ${current.card}`,
         ];
         const options = String(optionParams()).replace(/%2C/g, ',');
@@ -1489,13 +1527,14 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
     };
 
     const updateSnippet = () => {
-        if (!user || !current) return;
+        if (!built[targetName] || !current) return;
         const url = cardUrl();
-        const what = `${user} ${current.name.toLowerCase()}`;
+        const what = `${built[targetName]} ${current.name.toLowerCase()}`;
+        const link = `https://github.com/${built[targetName]}`;
         const mode = document.querySelector('input[name="deploy"]:checked').value;
         $('markdown').value = {
-            markdown: () => `[![${what}](${url})](https://github.com/${user})`,
-            html: () => `<a href="https://github.com/${user}"><img src="${url.replace(/&/g, '&amp;')}" alt="${what}" /></a>`,
+            markdown: () => `[![${what}](${url})](${link})`,
+            html: () => `<a href="${link}"><img src="${url.replace(/&/g, '&amp;')}" alt="${what}" /></a>`,
             actions: workflow,
         }[mode]();
         $('markdown').rows = mode === 'actions' ? 20 : 5;
@@ -1524,10 +1563,10 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
             if (objectUrl) URL.revokeObjectURL(objectUrl);
             objectUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
             image.src = objectUrl;
-            image.alt = `${user} ${current.name.toLowerCase()}`;
+            image.alt = `${built[targetName]} ${current.name.toLowerCase()}`;
             image.hidden = false;
             $('preview').dataset.state = 'ready';
-            setStatus(`Showing ${user}.`);
+            setStatus(`Showing ${built[targetName]}.`);
         } catch (error) {
             if (id !== requestId) return;
             clearPreview();
@@ -1537,21 +1576,21 @@ details.group summary { cursor: pointer; margin-bottom: 12px; }
 
     function onChange() {
         updateSnippet();
-        if (!user || !current) return;
+        if (!built[targetName] || !current) return;
         clearTimeout(timer);
         timer = setTimeout(refresh, 350);
     }
 
     $('build-form').addEventListener('submit', (event) => {
         event.preventDefault();
-        const value = $('username').value.trim().replace(/^@|^https?:\/\/github\.com\/|\/+$/g, '');
-        if (!USER_PATTERN.test(value)) {
-            setStatus('Enter a GitHub username.', 'error');
+        const value = $('username').value.trim().replace(/^@|^https?:\/\/github\.com\/|\/+$|\.git$/g, '');
+        if (!TARGETS[targetName].pattern.test(value)) {
+            setStatus(TARGETS[targetName].missing, 'error');
             $('username').focus();
             return;
         }
-        user = value;
-        setStatus('Reading the profile…');
+        built[targetName] = value;
+        setStatus(TARGETS[targetName].reading);
         updateSnippet();
         if (current) refresh();
     });

@@ -88,9 +88,9 @@ use repobeats::{
     card::{
         AchievementsData, ActivityTheme, CARDS, CardKind, CardOptions, CardSize, ChatData,
         ColorScheme, ContributorsTheme, GistData, HeroData, MetricsActivityData,
-        MetricsCalendarData, MetricsCodeData, OverviewTheme, PeriodDays, PinData, TrophyData,
-        UserStats, activity_theme_ids, card_ids, contributors_theme_ids, overview_theme_ids,
-        parse_activity_locale, parse_activity_theme, parse_contributors_locale,
+        MetricsCalendarData, MetricsCodeData, MetricsContributorsData, OverviewTheme, PeriodDays,
+        PinData, TrophyData, UserStats, activity_theme_ids, card_ids, contributors_theme_ids,
+        overview_theme_ids, parse_activity_locale, parse_activity_theme, parse_contributors_locale,
         parse_contributors_theme, parse_overview_locale, parse_overview_theme, render_graph_error,
     },
     collector::Collector,
@@ -117,6 +117,8 @@ mod calendar_years_server;
 mod chat_server;
 #[path = "../card/metrics/code/server.rs"]
 mod code_snippet_server;
+#[path = "../card/metrics/contributors/server.rs"]
+mod contributors_of_server;
 #[path = "../card/contributors/server.rs"]
 mod contributors_server;
 #[path = "../card/gist/server.rs"]
@@ -270,6 +272,7 @@ struct App {
     metrics_calendar: Memo<MetricsCalendarData>,
     /// By login, day and the options that pick the snippet.
     metrics_code: Memo<MetricsCodeData>,
+    metrics_contributors: Memo<MetricsContributorsData>,
     /// Collectors with the spare tokens of the trophy card.
     spare_collectors: Vec<Collector>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
@@ -674,7 +677,8 @@ fn card_locales(kind: CardKind) -> Option<serde_json::Value> {
         | CardKind::MetricsAchievements
         | CardKind::MetricsActivity
         | CardKind::MetricsCalendar
-        | CardKind::MetricsCode => None,
+        | CardKind::MetricsCode
+        | CardKind::MetricsContributors => None,
     }
 }
 
@@ -834,7 +838,8 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
         CardKind::MetricsAchievements
         | CardKind::MetricsActivity
         | CardKind::MetricsCalendar
-        | CardKind::MetricsCode => achievements_server::themes(),
+        | CardKind::MetricsCode
+        | CardKind::MetricsContributors => achievements_server::themes(),
     }
 }
 
@@ -899,6 +904,7 @@ async fn main() -> Result<()> {
         metrics_activity: Memo::new(),
         metrics_calendar: Memo::new(),
         metrics_code: Memo::new(),
+        metrics_contributors: Memo::new(),
         spare_collectors: ["GITHUB_TOKEN1", "GITHUB_TOKEN2"]
             .iter()
             .filter_map(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
@@ -930,6 +936,7 @@ async fn main() -> Result<()> {
         .merge(activity_feed_server::routes())
         .merge(calendar_years_server::routes())
         .merge(code_snippet_server::routes())
+        .merge(contributors_of_server::routes())
         .route("/locales", get(locales))
         .route("/cards", get(cards))
         .route("/options", get(options))
