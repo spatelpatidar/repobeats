@@ -13,6 +13,8 @@ pub mod code;
 pub mod contributors;
 pub mod discussions;
 pub mod followup;
+pub mod gists;
+pub mod habits;
 pub(crate) mod look;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -80,8 +82,18 @@ pub const METRICS_CARDS: [MetricsCard; 45] = [
         group: GITHUB,
         ready: true,
     },
-    soon("gists", "Gists", GITHUB),
-    soon("habits", "Habits", GITHUB),
+    MetricsCard {
+        id: "gists",
+        name: "Gists",
+        group: GITHUB,
+        ready: true,
+    },
+    MetricsCard {
+        id: "habits",
+        name: "Habits",
+        group: GITHUB,
+        ready: true,
+    },
     soon("introduction", "Introduction", GITHUB),
     soon("isocalendar", "Isometric calendar", GITHUB),
     soon("languages", "Languages", GITHUB),

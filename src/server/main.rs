@@ -89,9 +89,9 @@ use repobeats::{
         AchievementsData, ActivityTheme, CARDS, CardKind, CardOptions, CardSize, ChatData,
         ColorScheme, ContributorsTheme, GistData, HeroData, MetricsActivityData,
         MetricsCalendarData, MetricsCodeData, MetricsContributorsData, MetricsDiscussionsData,
-        MetricsFollowupData, OverviewTheme, PeriodDays, PinData, TrophyData, UserStats,
-        activity_theme_ids, card_ids, contributors_theme_ids, overview_theme_ids,
-        parse_activity_locale, parse_activity_theme, parse_contributors_locale,
+        MetricsFollowupData, MetricsGistsData, MetricsHabitsData, OverviewTheme, PeriodDays,
+        PinData, TrophyData, UserStats, activity_theme_ids, card_ids, contributors_theme_ids,
+        overview_theme_ids, parse_activity_locale, parse_activity_theme, parse_contributors_locale,
         parse_contributors_theme, parse_overview_locale, parse_overview_theme, render_graph_error,
     },
     collector::Collector,
@@ -128,8 +128,12 @@ mod discussions_server;
 mod followup_server;
 #[path = "../card/gist/server.rs"]
 mod gist_server;
+#[path = "../card/metrics/gists/server.rs"]
+mod gists_of_server;
 #[path = "../card/graph/server.rs"]
 mod graph_server;
+#[path = "../card/metrics/habits/server.rs"]
+mod habits_server;
 #[path = "../card/hero/server.rs"]
 mod hero_server;
 #[path = "../card/languages/server.rs"]
@@ -280,6 +284,8 @@ struct App {
     metrics_contributors: Memo<MetricsContributorsData>,
     metrics_discussions: Memo<MetricsDiscussionsData>,
     metrics_followup: Memo<MetricsFollowupData>,
+    metrics_gists: Memo<MetricsGistsData>,
+    metrics_habits: Memo<MetricsHabitsData>,
     /// Collectors with the spare tokens of the trophy card.
     spare_collectors: Vec<Collector>,
     /// Owners the repository cards may be drawn for. Empty allows every owner.
@@ -687,7 +693,9 @@ fn card_locales(kind: CardKind) -> Option<serde_json::Value> {
         | CardKind::MetricsCode
         | CardKind::MetricsContributors
         | CardKind::MetricsDiscussions
-        | CardKind::MetricsFollowup => None,
+        | CardKind::MetricsFollowup
+        | CardKind::MetricsGists
+        | CardKind::MetricsHabits => None,
     }
 }
 
@@ -850,7 +858,9 @@ fn themes_of(kind: CardKind) -> Vec<serde_json::Value> {
         | CardKind::MetricsCode
         | CardKind::MetricsContributors
         | CardKind::MetricsDiscussions
-        | CardKind::MetricsFollowup => achievements_server::themes(),
+        | CardKind::MetricsFollowup
+        | CardKind::MetricsGists
+        | CardKind::MetricsHabits => achievements_server::themes(),
     }
 }
 
@@ -944,6 +954,8 @@ async fn main() -> Result<()> {
         metrics_contributors: Memo::new(),
         metrics_discussions: Memo::new(),
         metrics_followup: Memo::new(),
+        metrics_gists: Memo::new(),
+        metrics_habits: Memo::new(),
         spare_collectors: ["GITHUB_TOKEN1", "GITHUB_TOKEN2"]
             .iter()
             .filter_map(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
@@ -978,6 +990,8 @@ async fn main() -> Result<()> {
         .merge(contributors_of_server::routes())
         .merge(discussions_server::routes())
         .merge(followup_server::routes())
+        .merge(gists_of_server::routes())
+        .merge(habits_server::routes())
         .route("/locales", get(locales))
         .route("/cards", get(cards))
         .route("/options", get(options))

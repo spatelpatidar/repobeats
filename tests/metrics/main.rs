@@ -7,3 +7,5 @@ mod code_card;
 mod contributors_card;
 mod discussions_card;
 mod followup_card;
+mod gists_card;
+mod habits_card;

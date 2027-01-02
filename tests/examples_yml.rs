@@ -3,7 +3,7 @@
 use repobeats::card::{
     AchievementsOptions, MetricsActivityOptions, MetricsCalendarOptions, MetricsCodeOptions,
     MetricsContributorsOptions, MetricsDiscussionsOptions, MetricsFollowupOptions,
-    parse_achievements_theme,
+    MetricsGistsOptions, MetricsHabitsOptions, parse_achievements_theme,
 };
 use repobeats::card::{
     ArcadeOptions, CardStyle, ChatOptions, ChatTheme, GistOptions, GistTheme, GraphOptions,
@@ -102,6 +102,8 @@ fn parse_options(key: &str, value: &str) -> Result<(), String> {
         "metrics_contributors_options" => check!(MetricsContributorsOptions),
         "metrics_discussions_options" => check!(MetricsDiscussionsOptions),
         "metrics_followup_options" => check!(MetricsFollowupOptions),
+        "metrics_gists_options" => check!(MetricsGistsOptions),
+        "metrics_habits_options" => check!(MetricsHabitsOptions),
         "hero_options" => check!(HeroOptions),
         "chat_options" => check!(ChatOptions),
         "style_options" => check!(CardStyle),
@@ -125,7 +127,9 @@ fn theme_is_known(card: &str, theme: &str) -> bool {
         | "metrics_code"
         | "metrics_contributors"
         | "metrics_discussions"
-        | "metrics_followup" => parse_achievements_theme(theme).is_some(),
+        | "metrics_followup"
+        | "metrics_gists"
+        | "metrics_habits" => parse_achievements_theme(theme).is_some(),
         "hero" => find_hero_theme(theme).is_some(),
         "chat" => ChatTheme::parse(theme).is_some(),
         // arcade reads its theme from the options string
@@ -134,7 +138,7 @@ fn theme_is_known(card: &str, theme: &str) -> bool {
 }
 
 /// card name -> example file
-const CARDS: [(&str, &str); 20] = [
+const CARDS: [(&str, &str); 22] = [
     ("activity", "activity.yml"),
     ("contributors", "contributors.yml"),
     ("overview", "overview.yml"),
@@ -155,6 +159,8 @@ const CARDS: [(&str, &str); 20] = [
     ("metrics_contributors", "metrics/contributors.yml"),
     ("metrics_discussions", "metrics/discussions.yml"),
     ("metrics_followup", "metrics/followup.yml"),
+    ("metrics_gists", "metrics/gists.yml"),
+    ("metrics_habits", "metrics/habits.yml"),
 ];
 
 fn example(file: &str) -> std::path::PathBuf {

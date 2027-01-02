@@ -9,7 +9,7 @@ Every input of the Action. The same options exist on the command line (see [Loca
 | `token` | empty | See [Tokens](tokens.md). |
 | `user` | current repo owner | Only needed when `repo` is a bare name. |
 | `repo` | current repository | `owner/name`, or a bare name together with `user`. |
-| `card` | `activity` | `activity`, `languages`, `contributors`, `overview`, `graph`, `streak`, `stats`, `pin`, `gist`, `trophy`, `hero`, `arcade`, `metrics_achievements`, `metrics_activity`, `metrics_calendar`, `metrics_code`, `metrics_contributors`, `metrics_discussions` or `metrics_followup`. See [Cards](README.md#cards). |
+| `card` | `activity` | `activity`, `languages`, `contributors`, `overview`, `graph`, `streak`, `stats`, `pin`, `gist`, `trophy`, `hero`, `arcade`, `metrics_achievements`, `metrics_activity`, `metrics_calendar`, `metrics_code`, `metrics_contributors`, `metrics_discussions`, `metrics_followup`, `metrics_gists` or `metrics_habits`. See [Cards](README.md#cards). |
 | `theme` | the card's first theme (`light`; `github` on the graph) | `light`, `dark`, `github-dimmed`, `dracula`, `nord`, `tokyo-night`, `solarized-light`, `aurora`, `neon-nights`, `sunset`, `emerald`, `ultraviolet`, `cyber-lime`, `crimson`, `gold-rush`, `bubblegum`, `mint-fresh`, `sky-pop`, `citrus`. See [Themes and colors](themes-and-colors.md). |
 | `colors` | empty | 4 or 5 hex codes. Replaces `theme`. See [Custom colors](themes-and-colors.md#custom-colors). |
 | `animate` | `true` | `false` writes a static card. See [Animation](animation.md). |
@@ -31,6 +31,8 @@ Every input of the Action. The same options exist on the command line (see [Loca
 | `metrics_contributors_options` | empty | Only for `card: metrics_contributors`. A query string such as `base=v1.0.0&contributions=true`. See [Metrics contributors card](cards/metrics/contributors.md). |
 | `metrics_discussions_options` | empty | Only for `card: metrics_discussions`. A query string such as `categories_limit=5`. See [Metrics discussions card](cards/metrics/discussions.md). |
 | `metrics_followup_options` | empty | Only for `card: metrics_followup`. A query string such as `sections=repositories,user`. See [Metrics follow-up card](cards/metrics/followup.md). |
+| `metrics_gists_options` | empty | Only for `card: metrics_gists`. A query string such as `theme=dracula`. See [Metrics gists card](cards/metrics/gists.md). |
+| `metrics_habits_options` | empty | Only for `card: metrics_habits`. A query string such as `charts=true`. See [Metrics coding habits card](cards/metrics/habits.md). |
 | `chat_options` | empty | Only for `card: chat`. A query string such as `layout=whatsapp&theme=emerald&locale=fr`. Set `user`. See [Chat card](cards/chat.md). |
 | `chat_messages` | empty | Only for `card: chat`. Lines starting with `<` (visitor) or `>` (you), 5 per side. See [Chat card](cards/chat.md). |
 | `chat_file` | empty | Only for `card: chat`. Path of a JSON file with `name`, `status`, `label`, `avatar`, `messages` and `locales`. See [Chat card](cards/chat.md). |

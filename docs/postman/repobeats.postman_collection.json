@@ -9110,6 +9110,1096 @@
               ]
             }
           ]
+        },
+        {
+          "name": "gists",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
+                {
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_gists",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_gists"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_gists&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_gists"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: hide_border",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_gists&option=hide_border",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_gists"
+                        },
+                        {
+                          "key": "option",
+                          "value": "hide_border"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/gists?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "gists"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/gists?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "gists"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Without border",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/gists?username={{username}}&theme=dracula&hide_border=true",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "gists"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        },
+                        {
+                          "key": "hide_border",
+                          "value": "true"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/gists?username={{username}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "gists"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_gists",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_gists"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/gists",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "gists"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_gists",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_gists"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_gists&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_gists"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Bad boolean -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/gists?username={{username}}&hide_border=maybe&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "gists"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "hide_border",
+                          "value": "maybe"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "habits",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
+                {
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_habits",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_habits&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: charts",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_habits&option=charts",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        },
+                        {
+                          "key": "option",
+                          "value": "charts"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: days",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_habits&option=days",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        },
+                        {
+                          "key": "option",
+                          "value": "days"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "With charts",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}&charts=true",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "charts",
+                          "value": "true"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Charts only, trimmed",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}&charts=true&facts=false&trim=true",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "charts",
+                          "value": "true"
+                        },
+                        {
+                          "key": "facts",
+                          "value": "false"
+                        },
+                        {
+                          "key": "trim",
+                          "value": "true"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "UTC offset",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}&utc_offset=5",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "utc_offset",
+                          "value": "5"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_habits",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_habits",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_habits&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_habits"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Days out of range -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/habits?username={{username}}&days=31&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "habits"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "days",
+                          "value": "31"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },

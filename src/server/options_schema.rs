@@ -198,6 +198,8 @@ pub fn options_of(kind: CardKind) -> Vec<Value> {
         CardKind::MetricsContributors => contributors_of_server::options(),
         CardKind::MetricsDiscussions => discussions_server::options(),
         CardKind::MetricsFollowup => followup_server::options(),
+        CardKind::MetricsGists => gists_of_server::options(),
+        CardKind::MetricsHabits => habits_server::options(),
     };
     options.extend(animation());
     options
@@ -211,8 +213,9 @@ mod tests {
     use repobeats::card::{
         AchievementsOptions, ArcadeOptions, ChatOptions, GistOptions, HeroOptions,
         MetricsActivityOptions, MetricsCalendarOptions, MetricsCodeOptions,
-        MetricsContributorsOptions, MetricsDiscussionsOptions, MetricsFollowupOptions, PinOptions,
-        StatsOptions, StreakOptions, TrophyOptions,
+        MetricsContributorsOptions, MetricsDiscussionsOptions, MetricsFollowupOptions,
+        MetricsGistsOptions, MetricsHabitsOptions, PinOptions, StatsOptions, StreakOptions,
+        TrophyOptions,
     };
 
     /// Runs `query` through the parsers the route of `kind` uses.
@@ -252,6 +255,8 @@ mod tests {
             CardKind::MetricsCode => MetricsCodeOptions::from_query(query).map(drop),
             CardKind::MetricsDiscussions => MetricsDiscussionsOptions::from_query(query).map(drop),
             CardKind::MetricsFollowup => MetricsFollowupOptions::from_query(query).map(drop),
+            CardKind::MetricsGists => MetricsGistsOptions::from_query(query).map(drop),
+            CardKind::MetricsHabits => MetricsHabitsOptions::from_query(query).map(drop),
             CardKind::MetricsContributors => {
                 parse_repo_request(&repo, kind)?;
                 MetricsContributorsOptions::from_query(query).map(drop)
@@ -388,6 +393,14 @@ mod tests {
             (
                 CardKind::MetricsFollowup,
                 include_str!("../card/metrics/followup/options.rs"),
+            ),
+            (
+                CardKind::MetricsGists,
+                include_str!("../card/metrics/gists/options.rs"),
+            ),
+            (
+                CardKind::MetricsHabits,
+                include_str!("../card/metrics/habits/options.rs"),
             ),
         ];
         for (kind, source) in sources {

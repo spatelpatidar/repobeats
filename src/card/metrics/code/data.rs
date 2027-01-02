@@ -281,7 +281,7 @@ fn diff_lines(patch: &str, limit: usize) -> (Vec<MetricsCodeLine>, bool) {
 }
 
 /// The language of a file, from its extension.
-fn language(path: &str) -> Option<&'static str> {
+pub(crate) fn language(path: &str) -> Option<&'static str> {
     let name = path.rsplit('/').next().unwrap_or(path);
     if name.eq_ignore_ascii_case("Dockerfile") {
         return Some("Dockerfile");

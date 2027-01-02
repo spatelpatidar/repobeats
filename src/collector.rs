@@ -5,6 +5,8 @@
 //! repositories (anonymous requests, lower rate limit). No OAuth flow, GitHub
 //! App or server is involved, and nothing is sent anywhere except api.github.com.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use http_body_util::BodyExt;
@@ -14,7 +16,6 @@ use octocrab::{
     params::{Direction, State, issues::Sort},
 };
 use serde::de::DeserializeOwned;
-
 use serde_json::Value;
 use tokio::task::JoinSet;
 
@@ -27,9 +28,11 @@ use crate::{
         MetricsContributorsData, MetricsContributorsOptions, MetricsContributorsSection,
         MetricsContributorsTally, MetricsDiscussionsData, MetricsDiscussionsTally,
         MetricsFollowupData, MetricsFollowupOptions, MetricsFollowupSection, MetricsFollowupStatus,
-        MetricsIssueCounts, MetricsPullCounts, OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY,
-        PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY, REPOSITORIES_QUERY, SPONSORS_QUERY,
-        TROPHY_QUERY, TrophyData, USER_QUERY, UserStats, daily_seed, parse_repositories_page,
+        MetricsGistsData, MetricsHabitsData, MetricsHabitsOptions, MetricsHabitsPush,
+        MetricsHabitsTally, MetricsHabitsVisibility, MetricsIssueCounts, MetricsPullCounts,
+        OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY, PROFILE_QUERY, PROJECTS_QUERY, PinData,
+        RANKING_QUERY, REPOSITORIES_QUERY, SPONSORS_QUERY, TROPHY_QUERY, TrophyData, USER_QUERY,
+        UserStats, daily_seed, parse_repositories_page,
     },
     domain::RepositoryName,
     model::{
@@ -964,6 +967,156 @@ impl Collector {
             };
         }
         Ok(result)
+    }
+
+    /// The gists of `login`, up to 1,000. `public_only` leaves secret gists
+    /// out. This needs a token.
+    pub async fn metrics_gists(&self, login: &str, public_only: bool) -> Result<MetricsGistsData> {
+        const PAGES: usize = 10;
+        const GISTS: &str = "query($login:String!,$after:String,$privacy:GistPrivacy!){user(login:$login){gists(first:100,after:$after,privacy:$privacy,orderBy:{field:UPDATED_AT,direction:DESC}){totalCount pageInfo{hasNextPage endCursor}nodes{isFork stargazerCount forks{totalCount}comments{totalCount}files(limit:100){name}}}}}";
+
+        if !self.authenticated {
+            bail!(
+                "the metrics_gists card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let privacy = if public_only { "PUBLIC" } else { "ALL" };
+        let mut gists = MetricsGistsData::new(login);
+        let mut after: Option<String> = None;
+        for page in 1..=PAGES {
+            let payload = serde_json::json!({
+                "query": GISTS,
+                "variables": { "login": login, "after": after, "privacy": privacy },
+            });
+            let data = self.graphql_data(&payload, "gists", login).await?;
+            let user = answer(&data, "user");
+            if user.is_null() {
+                bail!("GitHub returned 404 for gists: user `{login}` does not exist");
+            }
+            let list = &user["gists"];
+            let nodes = list["nodes"]
+                .as_array()
+                .context("GitHub sent the gists in an unexpected shape")?;
+            gists.gists = list["totalCount"].as_u64().unwrap_or(0);
+            gists.add(nodes);
+            if list["pageInfo"]["hasNextPage"] != true {
+                break;
+            }
+            after = list["pageInfo"]["endCursor"].as_str().map(str::to_owned);
+            gists.truncated = page == PAGES;
+        }
+        Ok(gists)
+    }
+
+    /// When `login` pushes and what their recent commits look like, for the
+    /// `metrics_habits` card: up to three pages of events, then at most 60
+    /// requests for the commits, newest first.
+    pub async fn metrics_habits(
+        &self,
+        login: &str,
+        options: &MetricsHabitsOptions,
+    ) -> Result<MetricsHabitsData> {
+        /// Requests for commits and comparisons.
+        const REQUESTS: usize = 60;
+        /// Repositories asked whether they are still public.
+        const REPOSITORIES: usize = 30;
+
+        let now = Utc::now();
+        let from = options.from.min(300) as usize;
+        let mut pushes = Vec::new();
+        for page in 1..=from.div_ceil(100) {
+            let route = format!("/users/{login}/events?per_page=100&page={page}");
+            let answer = match self.get_json(&route, "events").await {
+                Ok(answer) => answer,
+                Err(error) if page == 1 => return Err(error),
+                Err(error) => {
+                    eprintln!("repobeats: older events left out: {error:#}");
+                    break;
+                }
+            };
+            let list = answer.as_array().map(Vec::as_slice).unwrap_or_default();
+            pushes.extend(
+                list.iter()
+                    .take(from - (page - 1) * 100)
+                    .filter_map(|event| MetricsHabitsPush::read(event, login, options, now)),
+            );
+            if list.len() < 100 {
+                break;
+            }
+        }
+
+        // an event says the repository was public then; ask what it is now
+        if options.visibility == MetricsHabitsVisibility::Public {
+            let mut public: HashMap<String, bool> = HashMap::new();
+            for push in &pushes {
+                if public.len() < REPOSITORIES && !public.contains_key(&push.repo) {
+                    let route = format!("/repos/{}", push.repo);
+                    let is_public = self
+                        .get_json(&route, "repository")
+                        .await
+                        .is_ok_and(|repo| repo["private"] == false);
+                    public.insert(push.repo.clone(), is_public);
+                }
+            }
+            pushes.retain(|push| public.get(&push.repo) == Some(&true));
+        }
+
+        let mut tally = MetricsHabitsTally::new(login, options);
+        for push in &pushes {
+            tally.push(push);
+        }
+        let mut budget = REQUESTS;
+        let patches = options.facts || options.charts;
+        for push in pushes.iter().filter(|_| patches) {
+            if budget == 0 {
+                tally.truncated();
+                break;
+            }
+            let shas: Vec<String> = match push.compare_route() {
+                Some(route) => {
+                    budget -= 1;
+                    let compare = match self.get_json(&route, "commits of a push").await {
+                        Ok(compare) => compare,
+                        Err(error) => {
+                            eprintln!("repobeats: a push left out: {error:#}");
+                            continue;
+                        }
+                    };
+                    let all = compare["commits"]
+                        .as_array()
+                        .map(Vec::as_slice)
+                        .unwrap_or_default();
+                    // when every commit is the user's and new, the changes of the
+                    // comparison are theirs: no request per commit
+                    if !all.is_empty() && all.iter().all(|commit| tally.wants(commit)) {
+                        all.iter().for_each(|commit| tally.commit(commit));
+                        tally.files(&compare["files"]);
+                        continue;
+                    }
+                    all.iter()
+                        .filter(|commit| tally.wants(commit))
+                        .filter_map(|commit| commit["sha"].as_str().map(str::to_owned))
+                        .collect()
+                }
+                None => vec![push.head().to_owned()],
+            };
+            for sha in shas {
+                if budget == 0 {
+                    tally.truncated();
+                    break;
+                }
+                budget -= 1;
+                match self.get_json(&push.commit_route(&sha), "commit").await {
+                    Ok(commit) if tally.wants(&commit) => {
+                        tally.commit(&commit);
+                        tally.files(&commit["files"]);
+                    }
+                    Ok(_) => {}
+                    Err(error) => eprintln!("repobeats: a commit left out: {error:#}"),
+                }
+            }
+        }
+        Ok(tally.finish())
     }
 
     async fn optional_graphql(&self, query: &str, variables: &Value, what: &str) -> Option<Value> {

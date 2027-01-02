@@ -1,0 +1,75 @@
+# Copy to .github/workflows/metrics-gists.yml in your repository.
+#
+# card: metrics_gists. The gists of a user with their files, comments,
+# stargazers and forks (from lowlighter/metrics). Needs a token.
+# Options go in metrics_gists_options.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics gists card
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  gists:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Default card, the look of the plugin.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_gists
+          filename: metrics_gists-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_gists
+          theme: dracula
+          filename: metrics_gists-theme.svg
+          output_action: commit
+
+      # hide_border: no border with a theme.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_gists
+          theme: dracula
+          metrics_gists_options: "hide_border=true"
+          filename: metrics_gists-hide_border.svg
+          output_action: commit
+
+      # theme given inside the options.
+      - name: theme in options
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_gists
+          metrics_gists_options: "theme=nord"
+          filename: metrics_gists-nord.svg
+          output_action: commit
+
+      # Another user's public gists.
+      - name: another user
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: octocat
+          card: metrics_gists
+          filename: metrics_gists-octocat.svg
+          output_action: commit

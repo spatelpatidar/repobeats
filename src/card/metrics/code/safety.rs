@@ -2,7 +2,7 @@
 //! only keeps the card from putting an obvious mistake on display.
 
 /// Generated, bundled and key files.
-pub(super) fn skip_file(path: &str) -> bool {
+pub(crate) fn skip_file(path: &str) -> bool {
     let path = path.to_ascii_lowercase();
     let name = path.rsplit('/').next().unwrap_or(&path);
     name.starts_with(".env")
