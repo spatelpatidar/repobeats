@@ -1,0 +1,87 @@
+# Copy to .github/workflows/metrics-followup.yml in your repository.
+#
+# card: metrics_followup. Open, closed and merged issues and pull requests of a user
+# (from lowlighter/metrics). Needs a token.
+# Options go in metrics_followup_options.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics followup card
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  followup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Default card, the look of the plugin.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_followup
+          filename: metrics_followup-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_followup
+          theme: dracula
+          filename: metrics_followup-theme.svg
+          output_action: commit
+
+      # sections: repositories (yours), user (what you opened), or both.
+      - name: sections
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_followup
+          metrics_followup_options: "sections=repositories,user"
+          filename: metrics_followup-sections.svg
+          output_action: commit
+
+      # indepth: split into community and collaborators, 20 repositories at most.
+      - name: indepth
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_followup
+          metrics_followup_options: "indepth=true"
+          filename: metrics_followup-indepth.svg
+          output_action: commit
+
+      # archived: false leaves archived repositories out.
+      - name: archived
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_followup
+          metrics_followup_options: "archived=false"
+          filename: metrics_followup-archived.svg
+          output_action: commit
+
+      # hide_border: no border with a theme.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_followup
+          theme: dracula
+          metrics_followup_options: "hide_border=true"
+          filename: metrics_followup-hide_border.svg
+          output_action: commit

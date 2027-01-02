@@ -4,7 +4,7 @@
 
 # Repobeats
 
-GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar, code, contributors), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
+GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar, code, contributors, discussions, followup), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
 
 There is no sign-in, no GitHub App to install, no hosted service and no database. The Action runs on your runner as a prebuilt Docker image, reads the repository with a token you provide, and writes an SVG file. Your token and your repository data never go to a third party; the only network calls are to `api.github.com`.
 
@@ -135,6 +135,18 @@ Who authored the commits of a repository, a port of the contributors plugin of l
 
 <img alt="Metrics contributors card" src="docs/assets/metrics-contributors-default.svg">
 
+### [`card: metrics_discussions`](docs/cards/metrics/discussions.md)
+
+Discussions started, comments, answers, upvotes and categories, a port of the discussions plugin of lowlighter/metrics.
+
+<img alt="Discussions card" src="docs/assets/metrics-discussions-default.svg">
+
+### [`card: metrics_followup`](docs/cards/metrics/followup.md)
+
+Open, closed and merged issues and pull requests, a port of the follow-up plugin of lowlighter/metrics.
+
+<img alt="Follow-up card" src="docs/assets/metrics-followup-default.svg">
+
 Nineteen themes are built in on the activity, contributors and overview cards, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
 
 ## Use it
@@ -189,6 +201,8 @@ Then embed the file:
 | [`metrics_calendar`](docs/cards/metrics/calendar.md) | Contribution calendar of a GitHub user, from lowlighter/metrics. |
 | [`metrics_code`](docs/cards/metrics/code.md) | A code snippet from a recent commit, from lowlighter/metrics. |
 | [`metrics_contributors`](docs/cards/metrics/contributors.md) | Who authored the commits of a repository, from lowlighter/metrics. |
+| [`metrics_discussions`](docs/cards/metrics/discussions.md) | Discussion numbers of a user, from lowlighter/metrics. |
+| [`metrics_followup`](docs/cards/metrics/followup.md) | State of issues and pull requests, from lowlighter/metrics. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides

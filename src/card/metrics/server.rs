@@ -37,3 +37,25 @@ async fn cards() -> Response {
         .collect();
     json(StatusCode::OK, LIST_CACHE, &list)
 }
+
+/// The user and the look a query asks for, or the answer that says what is
+/// wrong with it.
+pub(crate) fn user_request(query: &str) -> Result<(String, CardOptions), Box<Response>> {
+    let pairs = form_urlencoded::parse(query.as_bytes())
+        .map(|(key, value)| (key.to_ascii_lowercase(), value.trim().to_owned()))
+        .filter(|(_, value)| !value.is_empty())
+        .collect::<Vec<_>>();
+    let get = |name: &str| {
+        pairs
+            .iter()
+            .rev()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    };
+    let wrong = |error: ParamError| Box::new(failure(StatusCode::BAD_REQUEST, &error.to_string()));
+    let username = get("username").or_else(|| get("user")).unwrap_or_default();
+    let login = parse_username(username)
+        .map_err(|_| wrong(invalid("username", username, "use a GitHub username")))?;
+    let card = card_options(&get).map_err(wrong)?;
+    Ok((login, card))
+}

@@ -9,15 +9,16 @@ use repobeats::{
         ContributorsTheme, GistOptions, GraphOptions, HeroOptions, LanguagesOptions,
         LanguagesSubject, MetricsActivityOptions, MetricsActivityVisibility,
         MetricsCalendarOptions, MetricsCodeOptions, MetricsCodeVisibility,
-        MetricsContributorsOptions, OverviewTheme, PeriodDays, PinOptions, StatsOptions,
-        StreakOptions, SvgCardRenderer, TrophyOptions, activity_theme_ids, card_ids,
-        compute_streak, contributors_theme_ids, graph_dates, overview_theme_ids,
-        parse_activity_locale, parse_activity_theme, parse_contributors_locale,
-        parse_contributors_theme, parse_gist_id, parse_overview_locale, parse_overview_theme,
-        render_arcade, render_chat, render_contributors, render_gist, render_graph, render_hero,
-        render_languages, render_metrics_achievements, render_metrics_activity,
-        render_metrics_calendar, render_metrics_code, render_metrics_contributors, render_overview,
-        render_pin, render_stats, render_streak, render_trophy,
+        MetricsContributorsOptions, MetricsDiscussionsOptions, MetricsFollowupOptions,
+        OverviewTheme, PeriodDays, PinOptions, StatsOptions, StreakOptions, SvgCardRenderer,
+        TrophyOptions, activity_theme_ids, card_ids, compute_streak, contributors_theme_ids,
+        graph_dates, overview_theme_ids, parse_activity_locale, parse_activity_theme,
+        parse_contributors_locale, parse_contributors_theme, parse_gist_id, parse_overview_locale,
+        parse_overview_theme, render_arcade, render_chat, render_contributors, render_gist,
+        render_graph, render_hero, render_languages, render_metrics_achievements,
+        render_metrics_activity, render_metrics_calendar, render_metrics_code,
+        render_metrics_contributors, render_metrics_discussions, render_metrics_followup,
+        render_overview, render_pin, render_stats, render_streak, render_trophy,
     },
     collector::Collector,
     domain::{RepositoryName, parse_username},
@@ -44,7 +45,7 @@ Usage: repobeats [--repo OWNER/NAME] [--user OWNER]
                  [--metrics-achievements-options \"display=compact&threshold=C\"]
                  [--metrics-activity-options \"limit=5&filter=push,pr\"]
                  [--metrics-calendar-options \"limit=3&scale=accent\"]
-                 [--metrics-contributors-options QUERY] [--metrics-code-options \"lines=20&languages=rust\"]
+                 [--metrics-contributors-options QUERY] [--metrics-discussions-options QUERY] [--metrics-followup-options QUERY] [--metrics-code-options \"lines=20&languages=rust\"]
                  [--trophy-options \"theme=onedark&column=4\"]
                  [--hero-options \"theme=ember&portrait_color=original\"] [--hero-image PHOTO]
                  [--arcade-options \"game=crane&view=3d\"]
@@ -192,6 +193,8 @@ struct Args {
     metrics_calendar_options: Option<String>,
     metrics_code_options: Option<String>,
     metrics_contributors_options: Option<String>,
+    metrics_discussions_options: Option<String>,
+    metrics_followup_options: Option<String>,
     style_options: Option<String>,
     gist_id: Option<String>,
     gist_options: Option<String>,
@@ -234,6 +237,8 @@ impl Args {
                 "--metrics-calendar-options" => &mut args.metrics_calendar_options,
                 "--metrics-code-options" => &mut args.metrics_code_options,
                 "--metrics-contributors-options" => &mut args.metrics_contributors_options,
+                "--metrics-discussions-options" => &mut args.metrics_discussions_options,
+                "--metrics-followup-options" => &mut args.metrics_followup_options,
                 "--style-options" => &mut args.style_options,
                 "--gist-id" => &mut args.gist_id,
                 "--gist-options" => &mut args.gist_options,
@@ -358,6 +363,12 @@ async fn repository_card(
             bail!("the metrics_code card is of a user, not a repository")
         }
         CardKind::MetricsContributors => bail!("the metrics_contributors card is drawn by `run`"),
+        CardKind::MetricsDiscussions => {
+            bail!("the metrics_discussions card is of a user, not a repository")
+        }
+        CardKind::MetricsFollowup => {
+            bail!("the metrics_followup card is of a user, not a repository")
+        }
     })
 }
 
@@ -385,6 +396,8 @@ async fn run() -> Result<()> {
         | CardKind::MetricsCalendar
         | CardKind::MetricsCode
         | CardKind::MetricsContributors
+        | CardKind::MetricsDiscussions
+        | CardKind::MetricsFollowup
         | CardKind::Trophy => theme_arg,
         CardKind::Activity => {
             themes.activity = repository_theme(
@@ -631,6 +644,42 @@ async fn run() -> Result<()> {
             MetricsContributorsOptions::from_query(&query)
         })
         .transpose()?;
+    let discussions_of = (options.kind == CardKind::MetricsDiscussions)
+        .then(|| {
+            let query = pick(
+                args.metrics_discussions_options.take(),
+                "METRICS_DISCUSSIONS_OPTIONS",
+            )
+            .unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside the options wins.
+            let query = match graph_theme.clone() {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            MetricsDiscussionsOptions::from_query(&query)
+        })
+        .transpose()?;
+    let followup_of = (options.kind == CardKind::MetricsFollowup)
+        .then(|| {
+            let query = pick(
+                args.metrics_followup_options.take(),
+                "METRICS_FOLLOWUP_OPTIONS",
+            )
+            .unwrap_or_default();
+            // `--theme` goes first, so a `theme=` inside the options wins.
+            let query = match graph_theme.clone() {
+                Some(theme) => format!(
+                    "theme={}&{query}",
+                    form_urlencoded::byte_serialize(theme.as_bytes()).collect::<String>()
+                ),
+                None => query,
+            };
+            MetricsFollowupOptions::from_query(&query)
+        })
+        .transpose()?;
     let trophy = (options.kind == CardKind::Trophy)
         .then(|| {
             let query = pick(args.trophy_options.take(), "TROPHY_OPTIONS").unwrap_or_default();
@@ -792,6 +841,16 @@ async fn run() -> Result<()> {
             .metrics_contributors(&repository, &contributors, false)
             .await?;
         render_metrics_contributors(&data, options, &contributors)
+    } else if let Some(discussions) = discussions_of {
+        let login = username(&mut args)?;
+        eprintln!("repobeats: collecting the discussions of {login}");
+        let data = collector.metrics_discussions(&login, false).await?;
+        render_metrics_discussions(&data, options, &discussions)
+    } else if let Some(followup) = followup_of {
+        let login = username(&mut args)?;
+        eprintln!("repobeats: counting the issues and pull requests of {login}");
+        let data = collector.metrics_followup(&login, &followup, false).await?;
+        render_metrics_followup(&data, options, &followup)
     } else if let Some(trophy) = trophy {
         let login = username(&mut args)?;
         eprintln!("repobeats: collecting the trophies of {login}");

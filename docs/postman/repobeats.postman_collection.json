@@ -8032,6 +8032,1084 @@
               ]
             }
           ]
+        },
+        {
+          "name": "discussions",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
+                {
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_discussions",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_discussions"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_discussions&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_discussions"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: categories_limit",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_discussions&option=categories_limit",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_discussions"
+                        },
+                        {
+                          "key": "option",
+                          "value": "categories_limit"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Four categories",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions?username={{username}}&categories_limit=4",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "categories_limit",
+                          "value": "4"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Without categories",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions?username={{username}}&categories=false",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "categories",
+                          "value": "false"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions?username={{username}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_discussions",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_discussions"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_discussions",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_discussions"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_discussions&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_discussions"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Limit out of range -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/discussions?username={{username}}&categories_limit=101&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "discussions"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "categories_limit",
+                          "value": "101"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "followup",
+          "item": [
+            {
+              "name": "API (key needed)",
+              "item": [
+                {
+                  "name": "All options",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_followup",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_followup&option=theme",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        },
+                        {
+                          "key": "option",
+                          "value": "theme"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: sections",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_followup&option=sections",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        },
+                        {
+                          "key": "option",
+                          "value": "sections"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Option: indepth",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_followup&option=indepth",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        },
+                        {
+                          "key": "option",
+                          "value": "indepth"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Data (JSON)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup?username={{username}}&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Public",
+              "item": [
+                {
+                  "name": "Card SVG",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup?username={{username}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Both sections",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup?username={{username}}&sections=repositories,user",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "sections",
+                          "value": "repositories,user"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "In depth",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup?username={{username}}&indepth=true",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "indepth",
+                          "value": "true"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Card SVG with theme",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup?username={{username}}&theme=dracula",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "theme",
+                          "value": "dracula"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Themes",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/themes?card=metrics_followup",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "themes"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Metrics page",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Errors",
+              "item": [
+                {
+                  "name": "No key -> 401",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_followup",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown option -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/options?card=metrics_followup&option=wrong",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "options"
+                      ],
+                      "query": [
+                        {
+                          "key": "card",
+                          "value": "metrics_followup"
+                        },
+                        {
+                          "key": "option",
+                          "value": "wrong"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Unknown section -> 400",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/metrics/followup?username={{username}}&sections=all&format=json",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "metrics",
+                        "followup"
+                      ],
+                      "query": [
+                        {
+                          "key": "username",
+                          "value": "{{username}}"
+                        },
+                        {
+                          "key": "sections",
+                          "value": "all"
+                        },
+                        {
+                          "key": "format",
+                          "value": "json"
+                        }
+                      ]
+                    },
+                    "description": ""
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
