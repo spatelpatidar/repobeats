@@ -1,0 +1,76 @@
+# Copy to .github/workflows/metrics-discussions.yml in your repository.
+#
+# card: metrics_discussions. Discussions started, comments, answers, upvotes and categories
+# of a user (from lowlighter/metrics). Needs a token.
+# Options go in metrics_discussions_options.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics discussions card
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  discussions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Default card, the look of the plugin.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_discussions
+          filename: metrics_discussions-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_discussions
+          theme: dracula
+          filename: metrics_discussions-theme.svg
+          output_action: commit
+
+      # categories: false leaves the categories out.
+      - name: categories
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_discussions
+          metrics_discussions_options: "categories=false"
+          filename: metrics_discussions-categories.svg
+          output_action: commit
+
+      # categories_limit: categories shown, 0 for all.
+      - name: categories_limit
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_discussions
+          metrics_discussions_options: "categories_limit=4"
+          filename: metrics_discussions-categories_limit.svg
+          output_action: commit
+
+      # hide_border: no border with a theme.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_discussions
+          theme: dracula
+          metrics_discussions_options: "hide_border=true"
+          filename: metrics_discussions-hide_border.svg
+          output_action: commit
