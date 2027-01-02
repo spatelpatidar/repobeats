@@ -21,3 +21,4 @@ pub use data::{
 };
 pub use options::{MAX_DAYS, MAX_LINES, MetricsCodeOptions, Visibility};
 pub use render::render_metrics_code;
+pub(crate) use {data::language, safety::skip_file};

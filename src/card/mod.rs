@@ -104,6 +104,15 @@ pub use metrics::{
         MetricsFollowupData, MetricsFollowupOptions, MetricsFollowupSection, MetricsFollowupStatus,
         MetricsIssueCounts, MetricsPullCounts, render_metrics_followup,
     },
+    gists::{MetricsGistsData, MetricsGistsOptions, render_metrics_gists},
+    habits::{
+        MAX_DAYS as METRICS_HABITS_MAX_DAYS, MAX_FROM as METRICS_HABITS_MAX_FROM,
+        MAX_LANGUAGES as METRICS_HABITS_MAX_LANGUAGES,
+        MAX_UTC_OFFSET as METRICS_HABITS_MAX_UTC_OFFSET,
+        MIN_UTC_OFFSET as METRICS_HABITS_MIN_UTC_OFFSET, MetricsHabitsData, MetricsHabitsLanguage,
+        MetricsHabitsOptions, MetricsHabitsPush, MetricsHabitsTally,
+        Visibility as MetricsHabitsVisibility, render_metrics_habits,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,
