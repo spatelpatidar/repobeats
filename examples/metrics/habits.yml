@@ -1,0 +1,175 @@
+# Copy to .github/workflows/metrics-habits.yml in your repository.
+#
+# card: metrics_habits. Facts and charts about the recent commits of a user
+# (from lowlighter/metrics).
+# Options go in metrics_habits_options.
+#
+# Every step below shows ONE option, so you can copy only the steps you need.
+name: Metrics habits card
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for output_action: commit
+
+jobs:
+  habits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Default card, the look of the plugin.
+      - name: Basic
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          filename: metrics_habits-basic.svg
+          output_action: commit
+
+      # theme: an overview card theme (dark, dracula, nord, tokyo-night, ...).
+      - name: theme
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          theme: dracula
+          filename: metrics_habits-theme.svg
+          output_action: commit
+
+      # charts: activity per hour, per day and per language.
+      - name: charts
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "charts=true"
+          filename: metrics_habits-charts.svg
+          output_action: commit
+
+      # facts: false leaves the facts out.
+      - name: facts
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "charts=true&facts=false"
+          filename: metrics_habits-facts.svg
+          output_action: commit
+
+      # trim: drop the empty hours at both ends of the chart.
+      - name: trim
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "charts=true&trim=true"
+          filename: metrics_habits-trim.svg
+          output_action: commit
+
+      # days: age of the pushes, 30 at most.
+      - name: days
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "days=30"
+          filename: metrics_habits-days.svg
+          output_action: commit
+
+      # from: events read. GitHub keeps 300.
+      - name: from
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "from=300"
+          filename: metrics_habits-from.svg
+          output_action: commit
+
+      # skipped: repositories to leave out.
+      - name: skipped
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "skipped=my-fork,owner/repo"
+          filename: metrics_habits-skipped.svg
+          output_action: commit
+
+      # languages_limit: languages in the chart, 0 for all.
+      - name: languages_limit
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "charts=true&languages_limit=4"
+          filename: metrics_habits-languages_limit.svg
+          output_action: commit
+
+      # languages_threshold: smallest share shown.
+      - name: languages_threshold
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "charts=true&languages_threshold=5%25"
+          filename: metrics_habits-languages_threshold.svg
+          output_action: commit
+
+      # utc_offset: hours from UTC for the time of day.
+      - name: utc_offset
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "utc_offset=5"
+          filename: metrics_habits-utc_offset.svg
+          output_action: commit
+
+      # authoring: also count commits with these names or emails.
+      - name: authoring
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "authoring=you@example.com"
+          filename: metrics_habits-authoring.svg
+          output_action: commit
+
+      # visibility: all also reads private repositories the token may read.
+      - name: visibility
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          metrics_habits_options: "visibility=all"
+          filename: metrics_habits-visibility.svg
+          output_action: commit
+
+      # hide_border: no border with a theme.
+      - name: hide_border
+        uses: spatelpatidar/repobeats@v0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          user: ${{ github.repository_owner }}
+          card: metrics_habits
+          theme: dracula
+          metrics_habits_options: "hide_border=true"
+          filename: metrics_habits-hide_border.svg
+          output_action: commit
