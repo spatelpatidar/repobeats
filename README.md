@@ -4,7 +4,7 @@
 
 # Repobeats
 
-GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar, code, contributors, discussions, followup), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
+GitHub repository cards (activity, arcade, chat, contributors, gist, graph, hero, languages, metrics (achievements, activity, calendar, code, contributors, discussions, followup, gists, habits), overview, pin, stats, streak, trophy), generated as SVG files by a GitHub Action in your own workflow.
 
 There is no sign-in, no GitHub App to install, no hosted service and no database. The Action runs on your runner as a prebuilt Docker image, reads the repository with a token you provide, and writes an SVG file. Your token and your repository data never go to a third party; the only network calls are to `api.github.com`.
 
@@ -147,6 +147,18 @@ Open, closed and merged issues and pull requests, a port of the follow-up plugin
 
 <img alt="Follow-up card" src="docs/assets/metrics-followup-default.svg">
 
+### [`card: metrics_gists`](docs/cards/metrics/gists.md)
+
+Gists with their files, comments, stargazers and forks, a port of the gists plugin of lowlighter/metrics.
+
+<img alt="Gists card" src="docs/assets/metrics-gists-default.svg">
+
+### [`card: metrics_habits`](docs/cards/metrics/habits.md)
+
+Facts and charts about your recent commits, a port of the habits plugin of lowlighter/metrics.
+
+<img alt="Coding habits card" src="docs/assets/metrics-habits-default.svg">
+
 Nineteen themes are built in on the activity, contributors and overview cards, and you can set your own colors: see [Themes and colors](docs/themes-and-colors.md).
 
 ## Use it
@@ -203,6 +215,8 @@ Then embed the file:
 | [`metrics_contributors`](docs/cards/metrics/contributors.md) | Who authored the commits of a repository, from lowlighter/metrics. |
 | [`metrics_discussions`](docs/cards/metrics/discussions.md) | Discussion numbers of a user, from lowlighter/metrics. |
 | [`metrics_followup`](docs/cards/metrics/followup.md) | State of issues and pull requests, from lowlighter/metrics. |
+| [`metrics_gists`](docs/cards/metrics/gists.md) | Gist numbers of a user, from lowlighter/metrics. |
+| [`metrics_habits`](docs/cards/metrics/habits.md) | Coding habits of a user, from lowlighter/metrics. |
 | [`chat`](docs/cards/chat.md) | A chat conversation about a profile: GitHub name and picture, 5 + 5 messages, locales, themes, WhatsApp / iMessage / Instagram / Telegram / Messenger layouts. |
 
 ### Guides
