@@ -95,6 +95,15 @@ pub use metrics::{
         MetricsContributorsTally, Section as MetricsContributorsSection, glob_match,
         render_metrics_contributors,
     },
+    discussions::{
+        MAX_CATEGORIES_LIMIT as METRICS_DISCUSSIONS_MAX_LIMIT, MetricsDiscussionCategory,
+        MetricsDiscussionsData, MetricsDiscussionsOptions, MetricsDiscussionsTally,
+        render_metrics_discussions,
+    },
+    followup::{
+        MetricsFollowupData, MetricsFollowupOptions, MetricsFollowupSection, MetricsFollowupStatus,
+        MetricsIssueCounts, MetricsPullCounts, render_metrics_followup,
+    },
 };
 pub use options::{
     CARDS, CardInfo, CardKind, CardOptions, CardSize, PeriodDays, PeriodDaysError, card_ids,
