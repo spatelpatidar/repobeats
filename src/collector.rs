@@ -25,7 +25,9 @@ use crate::{
         MetricsActivityData, MetricsActivityOptions, MetricsCalendarData, MetricsCodeData,
         MetricsCodeOptions, MetricsCodePush, MetricsCodeSnippet, MetricsCodeVisibility,
         MetricsContributorsData, MetricsContributorsOptions, MetricsContributorsSection,
-        MetricsContributorsTally, OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY,
+        MetricsContributorsTally, MetricsDiscussionsData, MetricsDiscussionsTally,
+        MetricsFollowupData, MetricsFollowupOptions, MetricsFollowupSection, MetricsFollowupStatus,
+        MetricsIssueCounts, MetricsPullCounts, OCTOCAT_QUERY, ORGANIZATIONS_QUERY, PACKAGES_QUERY,
         PROFILE_QUERY, PROJECTS_QUERY, PinData, RANKING_QUERY, REPOSITORIES_QUERY, SPONSORS_QUERY,
         TROPHY_QUERY, TrophyData, USER_QUERY, UserStats, daily_seed, parse_repositories_page,
     },
@@ -41,6 +43,12 @@ pub struct Collector {
     client: Octocrab,
     max_pages: u32,
     authenticated: bool,
+}
+
+/// `name` of a GraphQL answer, with or without its `data` around it.
+fn answer<'a>(data: &'a Value, name: &str) -> &'a Value {
+    let found = &data["data"][name];
+    if found.is_null() { &data[name] } else { found }
 }
 
 impl Collector {
@@ -660,6 +668,302 @@ impl Collector {
             }
         }
         Ok(data)
+    }
+
+    /// The discussions of `login` for the `metrics_discussions` card: their
+    /// totals, then up to ten pages of discussions and of comments.
+    /// `public_only` leaves out what is in private repositories. GraphQL
+    /// refuses anonymous requests, so this needs a token.
+    pub async fn metrics_discussions(
+        &self,
+        login: &str,
+        public_only: bool,
+    ) -> Result<MetricsDiscussionsData> {
+        const PAGES: usize = 10;
+        const TOTALS: &str = "query($login:String!){user(login:$login){started:repositoryDiscussions{totalCount}comments:repositoryDiscussionComments{totalCount}answers:repositoryDiscussionComments(onlyAnswers:true){totalCount}}}";
+        const DISCUSSIONS: &str = "query($login:String!,$after:String){user(login:$login){list:repositoryDiscussions(first:100,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){pageInfo{hasNextPage endCursor}nodes{upvoteCount category{emojiHTML name}repository{isPrivate}}}}}";
+        const COMMENTS: &str = "query($login:String!,$after:String){user(login:$login){list:repositoryDiscussionComments(first:100,after:$after){pageInfo{hasNextPage endCursor}nodes{upvoteCount isAnswer discussion{repository{isPrivate}}}}}}";
+
+        if !self.authenticated {
+            bail!(
+                "the metrics_discussions card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let payload = serde_json::json!({ "query": TOTALS, "variables": { "login": login } });
+        let data = self.graphql_data(&payload, "discussions", login).await?;
+        let user = answer(&data, "user");
+        if user.is_null() {
+            bail!("GitHub returned 404 for discussions: user `{login}` does not exist");
+        }
+        let totals = ["started", "comments", "answers"]
+            .map(|name| user[name]["totalCount"].as_u64().unwrap_or(0));
+
+        let mut tally = MetricsDiscussionsTally::new(login, public_only);
+        let mut truncated = false;
+        for (query, comments) in [(DISCUSSIONS, false), (COMMENTS, true)] {
+            let mut after: Option<String> = None;
+            for page in 1..=PAGES {
+                let payload = serde_json::json!({
+                    "query": query,
+                    "variables": { "login": login, "after": after },
+                });
+                let data = self.graphql_data(&payload, "discussions", login).await?;
+                let list = &answer(&data, "user")["list"];
+                let nodes = list["nodes"]
+                    .as_array()
+                    .context("GitHub sent the discussions in an unexpected shape")?;
+                if comments {
+                    tally.comments(nodes);
+                } else {
+                    tally.discussions(nodes);
+                }
+                if list["pageInfo"]["hasNextPage"] != true {
+                    break;
+                }
+                after = list["pageInfo"]["endCursor"].as_str().map(str::to_owned);
+                truncated |= page == PAGES;
+            }
+        }
+        Ok(tally.finish(totals, truncated))
+    }
+
+    /// The counts of the `metrics_followup` card: up to five pages of the
+    /// repositories `login` owns, and one search request for what the user
+    /// opened. With `indepth` the repositories are searched one by one, at most
+    /// twenty. `public_only` counts public repositories only. This needs a
+    /// token.
+    pub async fn metrics_followup(
+        &self,
+        login: &str,
+        options: &MetricsFollowupOptions,
+        public_only: bool,
+    ) -> Result<MetricsFollowupData> {
+        const PAGES: usize = 5;
+        /// Repositories searched one by one.
+        const INDEPTH: usize = 20;
+        const NAME: &str = "query($login:String!){repositoryOwner(login:$login){login ... on User{name}... on Organization{name}}}";
+
+        if !self.authenticated {
+            bail!(
+                "the metrics_followup card needs a GitHub token (REPOBEATS_TOKEN or GITHUB_TOKEN): GitHub's GraphQL API refuses anonymous requests"
+            );
+        }
+        let payload = serde_json::json!({ "query": NAME, "variables": { "login": login } });
+        let data = self.graphql_data(&payload, "follow-up", login).await?;
+        let owner = answer(&data, "repositoryOwner");
+        let Some(found) = owner["login"].as_str() else {
+            bail!("GitHub returned 404 for follow-up: user `{login}` does not exist");
+        };
+        let mut result = MetricsFollowupData {
+            login: found.to_owned(),
+            name: owner["name"]
+                .as_str()
+                .filter(|name| !name.trim().is_empty())
+                .unwrap_or(found)
+                .to_owned(),
+            ..Default::default()
+        };
+
+        if options.shows(MetricsFollowupSection::Repositories) {
+            let mut filters = String::new();
+            if public_only {
+                filters.push_str(",privacy:PUBLIC");
+            }
+            if !options.archived {
+                filters.push_str(",isArchived:false");
+            }
+            let query = format!(
+                "query($login:String!,$after:String){{repositoryOwner(login:$login){{repositories(ownerAffiliations:OWNER,isFork:false{filters},first:100,after:$after,orderBy:{{field:PUSHED_AT,direction:DESC}}){{pageInfo{{hasNextPage endCursor}}nodes{{nameWithOwner isPrivate io:issues(states:OPEN){{totalCount}}ic:issues(states:CLOSED){{totalCount}}po:pullRequests(states:OPEN){{totalCount}}pc:pullRequests(states:CLOSED){{totalCount}}pm:pullRequests(states:MERGED){{totalCount}}}}}}}}}}"
+            );
+            let mut after: Option<String> = None;
+            let mut totals = MetricsFollowupStatus::default();
+            // repositories with anything to search, in the order pushed
+            let mut busy = Vec::new();
+            for page in 1..=PAGES {
+                let payload = serde_json::json!({
+                    "query": query,
+                    "variables": { "login": login, "after": after },
+                });
+                let data = self.graphql_data(&payload, "follow-up", login).await?;
+                let list = &answer(&data, "repositoryOwner")["repositories"];
+                let nodes = list["nodes"]
+                    .as_array()
+                    .context("GitHub sent the repositories in an unexpected shape")?;
+                for node in nodes {
+                    if public_only && node["isPrivate"] != false {
+                        continue;
+                    }
+                    let count = |name: &str| node[name]["totalCount"].as_u64().unwrap_or(0);
+                    let issues = MetricsIssueCounts {
+                        open: count("io"),
+                        closed: count("ic"),
+                        ..Default::default()
+                    };
+                    let pulls = MetricsPullCounts {
+                        open: count("po"),
+                        closed: count("pc"),
+                        merged: count("pm"),
+                        drafts: 0,
+                    };
+                    result.counted += 1;
+                    totals.issues.add(issues);
+                    totals.pulls.add(pulls);
+                    if issues.total() + pulls.total() > 0
+                        && let Some(name) = node["nameWithOwner"].as_str()
+                    {
+                        busy.push(name.to_owned());
+                    }
+                }
+                if list["pageInfo"]["hasNextPage"] != true {
+                    break;
+                }
+                after = list["pageInfo"]["endCursor"].as_str().map(str::to_owned);
+                result.truncated = page == PAGES;
+            }
+
+            if options.indepth {
+                // the searches give drafts and skipped too, so the totals come
+                // from the same repositories as the community's numbers
+                let mut all = MetricsFollowupStatus::default();
+                let mut community = MetricsFollowupStatus::default();
+                result.truncated |= busy.len() > INDEPTH;
+                result.counted = busy.len().min(INDEPTH) as u64;
+                for repository in busy.into_iter().take(INDEPTH) {
+                    let insiders = self.insiders(&repository, public_only).await;
+                    let without: String = insiders
+                        .iter()
+                        .map(|login| format!(" -author:{login}"))
+                        .collect();
+                    let scopes = [
+                        format!("repo:{repository}"),
+                        format!("repo:{repository}{without}"),
+                    ];
+                    let [every, outside] = self.statuses(login, &scopes).await?;
+                    all.issues.add(every.issues);
+                    all.pulls.add(every.pulls);
+                    community.issues.add(outside.issues);
+                    community.pulls.add(outside.pulls);
+                }
+                result.repositories = Some(all);
+                result.community = Some(community);
+            } else {
+                result.repositories = Some(totals);
+            }
+        }
+
+        if options.shows(MetricsFollowupSection::User) {
+            let mut scope = format!("author:{found}", found = result.login);
+            if public_only {
+                scope.push_str(" is:public");
+            }
+            if !options.archived {
+                scope.push_str(" archived:false");
+            }
+            let [status] = self.statuses(login, &[scope]).await?;
+            result.user = Some(status);
+        }
+        Ok(result)
+    }
+
+    /// Who counts as an insider of `repository`: its collaborators, which
+    /// GitHub only lists to who may push to it, or else just the owner. The
+    /// server (`public_only`) does not ask, as the list is not public.
+    async fn insiders(&self, repository: &str, public_only: bool) -> Vec<String> {
+        const QUERY: &str = "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){collaborators(first:50){nodes{login}}}}";
+        let Some((owner, name)) = repository.split_once('/') else {
+            return Vec::new();
+        };
+        if !public_only {
+            let variables = serde_json::json!({ "owner": owner, "name": name });
+            if let Some(data) = self
+                .optional_graphql(QUERY, &variables, "the collaborators")
+                .await
+            {
+                let list: Vec<String> = data["repository"]["collaborators"]["nodes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|node| node["login"].as_str().map(str::to_owned))
+                    .collect();
+                if !list.is_empty() {
+                    return list;
+                }
+            }
+        }
+        vec![owner.to_owned()]
+    }
+
+    /// The issues and pull requests of each of `scopes` (search qualifiers),
+    /// from one request with a search per number. The parts do not overlap.
+    async fn statuses<const N: usize>(
+        &self,
+        login: &str,
+        scopes: &[String; N],
+    ) -> Result<[MetricsFollowupStatus; N]> {
+        const PARTS: [&str; 8] = [
+            "is:issue is:open draft:false",
+            "is:issue is:open draft:true",
+            "is:issue is:closed -label:wontfix -label:duplicate",
+            "is:issue is:closed label:wontfix,duplicate",
+            "is:pr is:open draft:false",
+            "is:pr is:open draft:true",
+            "is:pr is:closed is:unmerged",
+            "is:pr is:merged",
+        ];
+        let mut variables = serde_json::Map::new();
+        let mut arguments = Vec::new();
+        let mut fields = String::new();
+        for (s, scope) in scopes.iter().enumerate() {
+            for (p, part) in PARTS.iter().enumerate() {
+                let name = format!("q{}", s * PARTS.len() + p);
+                variables.insert(name.clone(), format!("{scope} {part}").into());
+                arguments.push(format!("${name}:String!"));
+                fields.push_str(&format!(
+                    "{name}:search(query:${name},type:ISSUE,first:0){{issueCount}}"
+                ));
+            }
+        }
+        let query = format!("query({}){{{fields}}}", arguments.join(","));
+        let payload = serde_json::json!({ "query": query, "variables": variables });
+        let data = self.graphql_data(&payload, "follow-up", login).await?;
+        let data = if data["data"].is_null() {
+            &data
+        } else {
+            &data["data"]
+        };
+        let mut result = [MetricsFollowupStatus::default(); N];
+        for (s, status) in result.iter_mut().enumerate() {
+            let mut counts = [0; 8];
+            for (p, count) in counts.iter_mut().enumerate() {
+                let name = format!("q{}", s * PARTS.len() + p);
+                *count = data[name.as_str()]["issueCount"]
+                    .as_u64()
+                    .context("GitHub sent a search count in an unexpected shape")?;
+            }
+            let [
+                open,
+                drafts,
+                closed,
+                skipped,
+                pr_open,
+                pr_drafts,
+                pr_closed,
+                merged,
+            ] = counts;
+            status.issues = MetricsIssueCounts {
+                open,
+                closed,
+                drafts,
+                skipped,
+            };
+            status.pulls = MetricsPullCounts {
+                open: pr_open,
+                closed: pr_closed,
+                merged,
+                drafts: pr_drafts,
+            };
+        }
+        Ok(result)
     }
 
     async fn optional_graphql(&self, query: &str, variables: &Value, what: &str) -> Option<Value> {
